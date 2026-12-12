@@ -1286,3 +1286,34 @@ button:disabled {
   display: block;
   overflow-wrap: anywhere;
 }
+.views-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  background: #e8f3ed;
+  border-radius: 16px;
+  margin-top: 22px;
+  padding: 18px 24px;
+  color: var(--green);
+  flex-wrap: wrap;
+}
+.views-summary h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+.views-summary p {
+  font-size: 14px;
+}
+.views-summary strong {
+  font-size: 36px;
+  letter-spacing: -0.04em;
+}
+.view-count {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  color: var(--green);
+}

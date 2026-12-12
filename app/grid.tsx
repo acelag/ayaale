@@ -24,6 +24,20 @@ export default function Grid({
 
   const [selected, setSelected] = useState<Hotel>();
   const dialog = useRef<HTMLDialogElement>(null);
+  function openOffer(h: Hotel) {
+    if (!dialog.current || dialog.current.open) return;
+    setSelected(h);
+    dialog.current.showModal();
+    if (!owner)
+      void fetch("/api/offers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "view", id: h.id }),
+        keepalive: true,
+      }).catch(() => {
+        /* Analytics must not interrupt viewing an offer. */
+      });
+  }
   const { hotels, now, error } = useOffers();
   const active = (hotels ?? []).filter((h) => h.expires > now);
   const featured = kinds.flatMap((k) =>
@@ -89,10 +103,7 @@ export default function Grid({
             }}
             offers={featured}
             now={now}
-            open={(h) => {
-              setSelected(h);
-              dialog.current?.showModal();
-            }}
+            open={openOffer}
           />
         )}
         <div id="offers" className="offer-heading">
@@ -193,10 +204,7 @@ export default function Grid({
                 now={now}
                 liked={liked}
                 toggle={() => setSaved(liked ? saved.filter((n) => n !== h.id) : [...saved, h.id])}
-                details={() => {
-                  setSelected(h);
-                  dialog.current?.showModal();
-                }}
+                details={() => openOffer(h)}
               />
             );
           })}

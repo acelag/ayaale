@@ -102,7 +102,18 @@ export default function Editor() {
       <main className="admin">
         <div className="eyebrow">Hotel Admin</div>
         <h1>Manage offers</h1>
-        <p>Publish hotel deals and manage their availability.</p>
+        <section className="views-summary">
+          <div>
+            <h2>Product views</h2>
+            <p>
+              Each time a guest opens offer details counts as one view. Repeat views count. Admin
+              previews are excluded.
+            </p>
+          </div>
+          <strong>
+            {hotels ? money(hotels.reduce((sum, h) => sum + (h.views ?? 0), 0)) : "—"}
+          </strong>
+        </section>
 
         {error && <p role="alert">{error}</p>}
 
@@ -337,6 +348,21 @@ export default function Editor() {
                   {h.kind ?? "Stays"} · {h.city} · LKR {money(price(h))} / {unit(h)}
                 </small>
               </div>
+              <b className="view-count">
+                <svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  aria-hidden="true"
+                >
+                  <path d="M2 12Q12 -3 22 12Q12 27 2 12Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                {money(h.views ?? 0)} {h.views === 1 ? "view" : "views"}
+              </b>
               <span>{h.expires > now ? "Published" : "Expired"}</span>
 
               <>

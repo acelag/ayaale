@@ -1,4 +1,4 @@
-import { inventory, coverBytes, persist } from "./database";
+import { recordView, inventory, coverBytes, persist } from "./database";
 import { compressCover } from "./compress";
 import { cleanContact } from "../../contact";
 import { hash, matches, allowed, settings, session } from "../../gate";
@@ -20,6 +20,31 @@ async function read(): Promise<StoredOffer[]> {
   if (production) return (await inventory()).map((r) => r.payload);
   if (!existsSync(file)) save(seed(Date.now()));
   return JSON.parse(readFileSync(file, "utf8"));
+}
+const counterFile = ".stayday/views.json";
+function localViews(): Record<string, number> {
+  return existsSync(counterFile) ? JSON.parse(readFileSync(counterFile, "utf8")) : {};
+}
+async function managedOffers() {
+  if (production)
+    return (await inventory())
+      .filter((r) => assigned(r.payload))
+      .map((r) => ({ ...r.payload, views: r.views }));
+  const counts = localViews();
+  return (await read()).filter(assigned).map((h) => ({ ...h, views: counts[h.id] ?? 0 }));
+}
+async function view(id: string) {
+  if ((await session("hotel")) || (await session("super")))
+    return new Response(null, { status: 204 });
+  if (!(await allowed(await settings()))) return new Response(null, { status: 403 });
+  if (production) await recordView(id);
+  else if ((await read()).some((h) => h.id === id && h.expires > Date.now())) {
+    const counts = localViews();
+    counts[id] = (counts[id] ?? 0) + 1;
+    writeFileSync(counterFile + ".tmp", JSON.stringify(counts));
+    renameSync(counterFile + ".tmp", counterFile);
+  }
+  return new Response(null, { status: 204 });
 }
 const coverPrefix = "/api/offers?cover=";
 const localCover = /^\/api\/offers\?cover=[a-f0-9-]{36}$/;
@@ -57,11 +82,12 @@ export async function GET(req: Request) {
   const manage = new URL(req.url).searchParams.get("manage") === "1";
   if (!(manage ? await session("hotel") : await allowed(await settings())))
     return new Response(null, { status: 401, headers: { "Cache-Control": "no-store" } });
-  const rows = await read();
   return Response.json(
     manage
-      ? rows.filter(assigned)
-      : rows.filter((h) => h.expires > Date.now()).map((h) => ({ ...h, accountId: undefined })),
+      ? await managedOffers()
+      : (await read())
+          .filter((h) => h.expires > Date.now())
+          .map((h) => ({ ...h, accountId: undefined })),
     { headers: { "Cache-Control": "no-store" } },
   );
 }
@@ -97,6 +123,7 @@ export async function POST(req: Request) {
     }
   } else body = await req.json().catch(() => null);
   if (!body || typeof body.id !== "string") return fail("Invalid offer.");
+  if (body.action === "view" && !multipart && body.id.length <= 64) return view(body.id);
   const scoped = body.action === "contact" || body.action === "loadContact";
   if (scoped) {
     const [expiry, signature] = String(body.token).split(".");
@@ -194,7 +221,7 @@ export async function POST(req: Request) {
     !rows.some((h) => h.image === previous)
   )
     rmSync(pathFor(previous), { force: true });
-  return Response.json(rows.filter(assigned), {
+  return Response.json(await managedOffers(), {
     headers: upload ? { "X-Cover-Bytes": String(upload.length) } : {},
   });
 }

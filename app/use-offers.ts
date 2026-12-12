@@ -28,10 +28,16 @@ export function useOffers(manage = false) {
     }
     void refresh();
     const id = setInterval(() => setNow(Date.now()), 1000);
+    const poll = manage
+      ? setInterval(() => {
+          if (!document.hidden) void refresh();
+        }, 30000)
+      : undefined;
     window.addEventListener("focus", refresh);
     return () => {
       active = false;
       clearInterval(id);
+      clearInterval(poll);
       window.removeEventListener("focus", refresh);
     };
   }, [manage]);
