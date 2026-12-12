@@ -1,245 +1,244 @@
-import type { ReactNode } from "react";
+"use client";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { reportsPath, reportStatuses } from "@/lib/admin/reports";
-import { signOutPartner } from "@/lib/partner/actions";
-import { partnerSession } from "@/lib/partner/session";
-import { issueReasons } from "@/lib/reports/form";
-
-type QueueItem = { id: string; title: string; receivedAt: string };
-type Queue<T> = { total: number; items: T[] };
-type AdminOverview = {
-  launchTrial?: { allocated: number; limit: number; remaining: number } | null;
-  verifications: Queue<QueueItem & { district: string; kind: "initial" | "critical_change" }>;
-  offers: Queue<QueueItem & { property: string; revision: number }>;
-  reports: Queue<
-    QueueItem & {
-      property: string;
-      target: "property" | "offer";
-      priority: "high" | "medium" | "low";
-      status: keyof typeof reportStatuses;
-      reason: keyof typeof issueReasons;
-    }
-  >;
+import { useState } from "react";
+import { Card, price, money, type Hotel } from "../card";
+import { useOffers } from "../use-offers";
+const blank: Hotel = {
+  id: "",
+  name: "",
+  city: "",
+  category: "Beach",
+  room: "",
+  meal: "Breakfast included",
+  rate: 0,
+  discount: 20,
+  expires: 0,
+  image: "",
 };
-
-const labels = {
-  verifications: "Pending verifications",
-  offers: "Offers awaiting review",
-  reports: "Unresolved reports",
-};
-const number = new Intl.NumberFormat("en-LK");
-const sriLankaTime = new Intl.DateTimeFormat("en-LK", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Asia/Colombo",
-});
-
-function QueuePreview<T extends QueueItem>({
-  name,
-  queue,
-  detail,
-}: {
-  name: keyof typeof labels;
-  queue: Queue<T>;
-  detail: (item: T) => ReactNode;
-}) {
-  return (
-    <section aria-labelledby={name} className="min-w-0 rounded-lg border bg-card p-4 sm:p-5">
-      <h2 id={name} className="scroll-mt-4 text-xl font-semibold">
-        {labels[name]}
-      </h2>
-      {name === "verifications" && (
-        <Link
-          href="/admin/verifications"
-          className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4"
-        >
-          Open verification queue
-        </Link>
-      )}
-      {name === "offers" && (
-        <Link
-          href="/admin/offer-reviews"
-          className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4"
-        >
-          Open offer review queue
-        </Link>
-      )}
-      {name === "reports" && (
-        <Link
-          href={reportsPath}
-          className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4"
-        >
-          Open complaint moderation queue
-        </Link>
-      )}
-      {queue.items.length > 0 ? (
-        <>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Showing {number.format(queue.items.length)} of {number.format(queue.total)}.
-          </p>
-          <ul className="mt-2 divide-y">
-            {queue.items.map((item) => (
-              <li key={item.id} className="min-w-0 py-3">
-                <h3 className="break-words font-semibold">{item.title}</h3>
-                <p className="mt-1 break-words text-sm">{detail(item)}</p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Received{" "}
-                  <time dateTime={item.receivedAt}>
-                    {sriLankaTime.format(new Date(item.receivedAt))}
-                  </time>
-                </p>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : (
-        <p className="mt-3 text-sm text-muted-foreground">This queue is empty.</p>
-      )}
-    </section>
-  );
+const zone = 330 * 60000;
+function dateInput(ms: number) {
+  return new Date(ms + zone).toISOString().slice(0, 16);
 }
-
-export default async function AdminPage() {
-  const session = await partnerSession();
-  if (!session) redirect("/partner/sign-in?next=admin");
-  const { data, error } = await session.client.rpc("get_admin_overview");
-  if (!data && !error) notFound();
-  const overview = data as AdminOverview | null;
-
+export default function Admin() {
+  const { hotels, setHotels, now, error } = useOffers();
+  const [draft, setDraft] = useState(blank);
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+  const update = (patch: Partial<Hotel>) => {
+    setNotice("");
+    setDraft({ ...draft, ...patch });
+  };
+  async function submit(h: Hotel, remove = false) {
+    if (remove && !confirm("Delete the offer for " + h.name + "?")) return;
+    setBusy(true);
+    setNotice("");
+    try {
+      const res = await fetch("/api/offers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...h, remove }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setNotice(data.message);
+        return;
+      }
+      setHotels(data);
+      if (!remove || h.id === draft.id) setDraft(blank);
+      setNotice(h.name + (remove ? " deleted." : h.id ? " updated." : " published."));
+    } catch {
+      setNotice("Unable to save. Check your connection and retry.");
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
-    <section className="max-w-6xl">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold sm:text-3xl">Admin overview</h1>
-        <form action={signOutPartner}>
-          <Button type="submit" variant="outline">
-            Sign out
-          </Button>
-        </form>
-      </div>
-      <Link
-        href="/admin/ownership-claims"
-        className="mt-2 inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4"
-      >
-        Ownership claims
-      </Link>
-      {overview && (
-        <nav aria-label="Platform administration" className="mt-2 flex flex-wrap gap-x-5">
-          <Link
-            href="/admin/analytics"
-            className="inline-flex min-h-11 items-center underline underline-offset-4"
-          >
-            Platform analytics
+    <>
+      <header>
+        <nav>
+          <Link href="/" className="wordmark" aria-label="Ayaale home">
+            ayaale<span aria-hidden="true">.</span>
           </Link>
-          <Link
-            href="/admin/content-health"
-            className="inline-flex min-h-11 items-center underline underline-offset-4"
-          >
-            Content health
-          </Link>
-          <Link
-            href="/admin/newsletters"
-            className="inline-flex min-h-11 items-center underline underline-offset-4"
-          >
-            Marketing · Newsletters
-          </Link>
-          <Link
-            href="/admin/settings"
-            className="inline-flex min-h-11 items-center underline underline-offset-4"
-          >
-            Settings
+          <Link className="adminlink" href="/">
+            View offers →
           </Link>
         </nav>
-      )}
-      {overview ? (
-        <>
-          <p className="mt-2 text-muted-foreground">
-            Review queue summaries. Dates and times use Sri Lanka time.
-          </p>
-          <nav aria-label="Admin queues" className="mt-5 grid gap-3 sm:grid-cols-3">
-            {(Object.keys(labels) as (keyof typeof labels)[]).map((name) => (
-              <a
-                key={name}
-                href={`#${name}`}
-                className="block min-h-11 rounded-lg border bg-card p-4 hover:border-primary"
-              >
-                <span className="block text-sm font-semibold text-primary underline underline-offset-4">
-                  {labels[name]}
-                </span>
-                <span className="mt-1 block text-2xl font-semibold tabular-nums">
-                  {number.format(overview[name].total)}
-                </span>
-              </a>
-            ))}
-          </nav>
-          <section
-            aria-labelledby="launch-trial"
-            className="mt-5 rounded-lg border bg-card p-4 sm:p-5"
+      </header>
+      <main className="admin">
+        <div className="eyebrow">Ayaale admin</div>
+        <h1>Manage offers</h1>
+        <p>Publish hotel deals and manage their availability.</p>
+        {error && <p role="alert">{error}</p>}
+        <div className="editor">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submit(draft);
+            }}
           >
-            <h2 id="launch-trial" className="text-xl font-semibold">
-              Starter launch trials
-            </h2>
-            {overview.launchTrial ? (
-              <>
-                <p className="mt-2 font-semibold tabular-nums">
-                  {number.format(overview.launchTrial.allocated)} of{" "}
-                  {number.format(overview.launchTrial.limit)} trials allocated
-                </p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {overview.launchTrial.remaining === 0
-                    ? "All launch trials are allocated. Property approvals can continue."
-                    : `${number.format(overview.launchTrial.remaining)} ${overview.launchTrial.remaining === 1 ? "place" : "places"} remaining`}
-                </p>
-              </>
-            ) : (
-              <p className="mt-2 text-sm text-muted-foreground">
-                Trial allocation count is unavailable.
-              </p>
-            )}
-            <p className="mt-2 text-sm text-muted-foreground">
-              An eligible property’s six-month Starter trial starts on approval.
-            </p>
+            <h2>{draft.id ? "Edit offer" : "New offer"}</h2>
+            <fieldset disabled={busy}>
+              <label className="wide">
+                Hotel name
+                <input
+                  required
+                  maxLength={100}
+                  placeholder="e.g. Palm Bay Resort"
+                  value={draft.name}
+                  onChange={(e) => update({ name: e.target.value })}
+                />
+              </label>
+              <label>
+                City
+                <input
+                  required
+                  maxLength={100}
+                  placeholder="Bentota"
+                  value={draft.city}
+                  onChange={(e) => update({ city: e.target.value })}
+                />
+              </label>
+              <label>
+                Category
+                <select
+                  value={draft.category}
+                  onChange={(e) => update({ category: e.target.value })}
+                >
+                  {["Beach", "Hill country", "City"].map((v) => (
+                    <option key={v}>{v}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Room type
+                <input
+                  required
+                  maxLength={100}
+                  placeholder="Ocean view"
+                  value={draft.room}
+                  onChange={(e) => update({ room: e.target.value })}
+                />
+              </label>
+              <label>
+                Meal plan
+                <select value={draft.meal} onChange={(e) => update({ meal: e.target.value })}>
+                  {[
+                    "Room only",
+                    "Breakfast included",
+                    "Half board",
+                    "Full board",
+                    "All inclusive",
+                  ].map((v) => (
+                    <option key={v}>{v}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Nightly rate (LKR)
+                <input
+                  required
+                  type="number"
+                  min="1"
+                  max="99999999"
+                  placeholder="32000"
+                  value={draft.rate || ""}
+                  onChange={(e) => update({ rate: Number(e.target.value) })}
+                />
+              </label>
+              <label>
+                Discount (%)
+                <input
+                  required
+                  type="number"
+                  min="1"
+                  max="99"
+                  value={draft.discount || ""}
+                  onChange={(e) => update({ discount: Number(e.target.value) })}
+                />
+              </label>
+              <label className="wide">
+                Cover photo URL
+                <input
+                  required
+                  type="url"
+                  pattern="https://.+"
+                  maxLength={2048}
+                  placeholder="https://example.com/hotel.jpg"
+                  value={draft.image}
+                  onChange={(e) => update({ image: e.target.value })}
+                />
+              </label>
+              <label className="wide">
+                Offer ends (Sri Lanka time)
+                <input
+                  required
+                  type="datetime-local"
+                  min={now ? dateInput(now + 60000) : undefined}
+                  value={draft.expires ? dateInput(draft.expires) : ""}
+                  onChange={(e) => update({ expires: Date.parse(e.target.value + "+05:30") || 0 })}
+                />
+              </label>
+            </fieldset>
+            <div className="actions">
+              <button className="publish" disabled={busy || !hotels}>
+                {busy ? "Saving…" : draft.id ? "Save changes" : "Publish offer"}
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setDraft(blank);
+                  setNotice("");
+                }}
+              >
+                {draft.id ? "Cancel" : "Clear form"}
+              </button>
+            </div>
+            <div role="status">{notice}</div>
+          </form>
+          <section>
+            <h2>Live preview</h2>
+            <Card
+              h={{
+                ...draft,
+                name: draft.name || "Hotel name",
+                room: draft.room || "Room type",
+                city: draft.city || "City",
+                image: draft.image.startsWith("https://") ? draft.image : "",
+              }}
+              now={now}
+            />
+            <p>Expired offers disappear from the public grid automatically.</p>
           </section>
-          <div className="mt-5 grid items-start gap-3 lg:grid-cols-3">
-            <QueuePreview
-              name="verifications"
-              queue={overview.verifications}
-              detail={(item) => (
-                <>
-                  {item.kind === "initial" ? "New registration" : "Profile change"} ·{" "}
-                  {item.district}
-                </>
-              )}
-            />
-            <QueuePreview
-              name="offers"
-              queue={overview.offers}
-              detail={(item) => (
-                <>
-                  {item.property} ·{" "}
-                  {item.revision === 1 ? "New offer" : `Revision ${item.revision}`}
-                </>
-              )}
-            />
-            <QueuePreview
-              name="reports"
-              queue={overview.reports}
-              detail={(item) => (
-                <>
-                  {item.target === "offer" ? `Offer at ${item.property}` : "Property report"} ·{" "}
-                  {issueReasons[item.reason]} · {item.priority} priority ·{" "}
-                  {reportStatuses[item.status]}
-                </>
-              )}
-            />
-          </div>
-        </>
-      ) : (
-        <p role="alert" className="mt-4">
-          We couldn’t load the admin overview. Refresh to try again.
-        </p>
-      )}
-    </section>
+        </div>
+        <section className="inventory">
+          <h2>All offers ({hotels?.length ?? 0})</h2>
+          {hotels?.map((h) => (
+            <div className="row" key={h.id}>
+              <div>
+                <strong>{h.name}</strong>
+                <small>
+                  {h.city} · LKR {money(price(h))} / night
+                </small>
+              </div>
+              <span>{h.expires > now ? "Published" : "Expired"}</span>
+              <button
+                disabled={busy}
+                onClick={() => {
+                  setDraft(h);
+                  setNotice("");
+                  window.scrollTo(0, 0);
+                }}
+              >
+                Edit
+              </button>
+              <button disabled={busy} className="remove" onClick={() => void submit(h, true)}>
+                Delete
+              </button>
+            </div>
+          ))}
+        </section>
+      </main>
+    </>
   );
 }

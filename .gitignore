@@ -11,8 +11,6 @@ out/
 dist/
 build/
 coverage/
-playwright-report/
-test-results/
 *.tsbuildinfo
 *.log
 .vercel/
@@ -20,8 +18,4 @@ test-results/
 .DS_Store
 .idea/
 .vscode/
-.supabase/
-supabase/.temp/
-# Local backup exports, encrypted copies and verification receipts
-backups/
-*.ayaale-backup
+/.stayday/

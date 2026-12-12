@@ -1,0 +1,33 @@
+import { useEffect, useState } from "react";
+import type { Hotel } from "./card";
+export function useOffers() {
+  const [hotels, setHotels] = useState<Hotel[]>();
+  const [now, setNow] = useState(0);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    async function refresh() {
+      try {
+        const res = await fetch("/api/offers", { cache: "no-store" });
+        if (!res.ok) throw Error();
+        const data = await res.json();
+        if (active) {
+          setHotels(data);
+          setError("");
+          setNow(Date.now());
+        }
+      } catch {
+        if (active) setError("Could not load offers. Refresh to try again.");
+      }
+    }
+    void refresh();
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      active = false;
+      clearInterval(id);
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
+  return { hotels, setHotels, now, error };
+}
