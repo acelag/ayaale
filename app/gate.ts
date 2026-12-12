@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual, randomUUID } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync, renameSync, mkdirSync } from "node:fs";
 export type Settings = { locked: boolean; digest: string | null; revision: string };
 const file = ".stayday/settings.json";
-export const initial: Settings = { locked: true, digest: null, revision: "initial" };
+export const initial: Settings = { locked: false, digest: null, revision: "initial" };
 export function hash(value: string) {
   const key = process.env.AYAALE_KEY;
   if (!key) throw Error("Access key not configured");
@@ -57,12 +57,19 @@ export async function saveSettings(locked: boolean, pin: string) {
     revision: randomUUID(),
   });
 }
-export const cookieName = "ayaale-access";
-export function token(role: string, revision: string, expires: number) {
-  return expires + "." + hash(JSON.stringify([role, revision, expires]));
+export type Role = "hotel" | "super" | "guest";
+export const cookieName = (role: Role) => (role === "guest" ? "ayaale-access" : "ayaale-admin");
+export function token(role: Role, revision: string, expires: number) {
+  const version =
+    role === "super"
+      ? process.env.AYAALE_SUPER_ADMIN
+      : role === "hotel"
+        ? process.env.AYAALE_OWNER
+        : revision;
+  return expires + "." + hash(JSON.stringify([role, version, expires]));
 }
-export async function session(role: "owner" | "guest", revision = "") {
-  const raw = (await cookies()).get(cookieName)?.value;
+export async function session(role: Role, revision = "") {
+  const raw = (await cookies()).get(cookieName(role))?.value;
   if (!raw || !process.env.AYAALE_KEY) return false;
   const [expiry, signature] = raw.split(".");
   return (
@@ -71,5 +78,5 @@ export async function session(role: "owner" | "guest", revision = "") {
   );
 }
 export async function allowed(s: Settings | null) {
-  return (await session("owner")) || (!!s && (!s.locked || (await session("guest", s.revision))));
+  return (await session("super")) || (!!s && (!s.locked || (await session("guest", s.revision))));
 }

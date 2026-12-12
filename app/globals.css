@@ -547,7 +547,7 @@ button:disabled {
   gap: 12px;
   align-items: center;
 }
-.entry input[type="password"],
+.entry input:not([type="hidden"]),
 .pinrow input {
   min-width: 0;
   flex: 1;
@@ -1132,4 +1132,157 @@ button:disabled {
     font-size: 10px;
     padding: 2px 4px;
   }
+}
+.admin-login {
+  max-width: 420px;
+}
+.admin-login h1 {
+  font-size: 2.4rem;
+}
+.admin-login > p {
+  margin-top: 8px;
+  font-size: 1rem;
+}
+.admin-login .entry {
+  margin-top: 24px;
+}
+.admin-login .entry > div {
+  position: relative;
+}
+.admin-login .entry input:not([type="hidden"]) {
+  padding-right: 72px;
+}
+.admin-login .entry > div button {
+  position: absolute;
+  right: 0;
+  height: 100%;
+  padding: 0 15px;
+  color: var(--green);
+}
+.admin-login .publish {
+  margin-top: 20px;
+  width: 100%;
+  justify-content: center;
+}
+.back-home {
+  color: var(--green);
+  font-size: 14px;
+  margin-top: 24px;
+}
+.monitor {
+  margin: 32px 0;
+}
+.monitor .access-heading {
+  margin-bottom: 14px;
+}
+.services {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 18px;
+  margin-bottom: 10px;
+}
+.service {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: white;
+  padding: 22px;
+}
+.service-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.service-title h3 {
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.service-title span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  background: #f0f3ef;
+  border-radius: 30px;
+  font-size: 13px;
+  font-weight: 650;
+  padding: 5px 12px;
+}
+.service-title span:before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.service-title span[data-state] {
+  background: #fff1df;
+  color: #90460d;
+}
+.service-title span[data-state="Healthy"] {
+  color: #126338;
+  background: #e8f3ed;
+}
+.service a,
+.monitor button {
+  font-size: 14px;
+  color: var(--green);
+}
+.service a:hover,
+.monitor button:hover {
+  text-decoration: underline;
+}
+.service p {
+  margin: 20px 0 4px;
+  font-size: 15px;
+  color: #182c29;
+}
+.service b {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.cover-picker {
+  display: grid;
+  gap: 10px;
+  font-size: 14px;
+  min-width: 0;
+}
+.picker-row {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.editor .pick-file {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  padding: 12px 18px;
+  border-radius: 10px;
+  border: 1px dashed var(--green);
+  background: #eef6f1;
+  color: var(--green);
+}
+.editor .pick-file:hover {
+  background: #deeee6;
+}
+.editor .pick-file:focus-within {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+.editor .pick-file input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.cover-picker [role="alert"] {
+  color: #ac3232;
+}
+.cover-picker small {
+  display: block;
+  overflow-wrap: anywhere;
 }

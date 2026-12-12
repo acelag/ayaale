@@ -6,7 +6,13 @@ import Featured from "./featured";
 import Link from "next/link";
 import { kinds, unit, Contacts, Card, Icon, remaining, price, money, type Hotel } from "./card";
 import { useOffers } from "./use-offers";
-export default function Grid({ owner, privateView }: { owner: boolean; privateView: boolean }) {
+export default function Grid({
+  owner,
+  privateView,
+}: {
+  owner: "super" | "hotel" | null;
+  privateView: boolean;
+}) {
   const [query, setQuery] = useState("");
   const search = useRef<HTMLInputElement>(null);
   const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
@@ -55,8 +61,8 @@ export default function Grid({ owner, privateView }: { owner: boolean; privateVi
             ayaale<span aria-hidden="true">.</span>
           </Link>
           {owner && (
-            <Link className="adminlink" href="/admin">
-              Admin
+            <Link className="adminlink" href={owner === "super" ? "/super-admin" : "/admin"}>
+              {owner === "super" ? "Super Admin" : "Hotel Admin"}
             </Link>
           )}
           <button

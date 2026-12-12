@@ -1,7 +1,7 @@
 "use client";
 import { ContactFields } from "../contact-fields";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { kinds, unit, Card, price, money, type Hotel } from "../card";
 import { useOffers } from "../use-offers";
 const blank: Hotel = {
@@ -21,9 +21,22 @@ const zone = 330 * 60000;
 function dateInput(ms: number) {
   return new Date(ms + zone).toISOString().slice(0, 16);
 }
-export default function Editor({ children }: { children: React.ReactNode }) {
-  const { hotels, setHotels, now, error } = useOffers();
+export default function Editor() {
+  const { hotels, setHotels, now, error } = useOffers(true);
   const [draft, setDraft] = useState(blank);
+  const [photo, setPhoto] = useState<{ file: File; url: string }>();
+  const [photoError, setPhotoError] = useState("");
+  const savedPhoto = draft.image.startsWith("/api/offers?cover=");
+  useEffect(
+    () => () => {
+      if (photo) URL.revokeObjectURL(photo.url);
+    },
+    [photo],
+  );
+  function resetPhoto() {
+    setPhoto(undefined);
+    setPhotoError("");
+  }
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const update = (patch: Partial<Hotel>) => {
@@ -35,10 +48,17 @@ export default function Editor({ children }: { children: React.ReactNode }) {
     setBusy(true);
     setNotice("");
     try {
+      const payload = JSON.stringify({ ...h, remove });
+      const form = new FormData();
+      if (photo && !remove) {
+        form.set("offer", payload);
+        form.set("cover", photo.file);
+      }
       const res = await fetch("/api/offers", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...h, remove }),
+        ...(photo && !remove
+          ? { body: form }
+          : { headers: { "Content-Type": "application/json" }, body: payload }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -46,8 +66,16 @@ export default function Editor({ children }: { children: React.ReactNode }) {
         return;
       }
       setHotels(data);
-      if (!remove || h.id === draft.id) setDraft(blank);
-      setNotice(h.name + (remove ? " deleted." : h.id ? " updated." : " published."));
+      if (!remove || h.id === draft.id) {
+        resetPhoto();
+        setDraft(blank);
+      }
+      const bytes = Number(res.headers.get("X-Cover-Bytes"));
+      setNotice(
+        h.name +
+          (remove ? " deleted." : h.id ? " updated." : " published.") +
+          (bytes ? " Cover saved as WebP · " + Math.ceil(bytes / 1000) + " KB" : ""),
+      );
     } catch {
       setNotice("Unable to save. Check your connection and retry.");
     } finally {
@@ -64,14 +92,20 @@ export default function Editor({ children }: { children: React.ReactNode }) {
           <Link className="adminlink" href="/">
             View offers →
           </Link>
+          <form method="post" action="/access">
+            <button name="action" value="logout">
+              Sign out
+            </button>
+          </form>
         </nav>
       </header>
       <main className="admin">
-        <div className="eyebrow">Ayaale admin</div>
+        <div className="eyebrow">Hotel Admin</div>
         <h1>Manage offers</h1>
         <p>Publish hotel deals and manage their availability.</p>
-        {children}
+
         {error && <p role="alert">{error}</p>}
+
         <div className="editor">
           <form
             onSubmit={(e) => {
@@ -185,18 +219,66 @@ export default function Editor({ children }: { children: React.ReactNode }) {
                   onChange={(e) => update({ discount: Number(e.target.value) })}
                 />
               </label>
-              <label className="wide">
-                Cover photo URL
-                <input
-                  required
-                  type="url"
-                  pattern="https://.+"
-                  maxLength={2048}
-                  placeholder="https://example.com/hotel.jpg"
-                  value={draft.image}
-                  onChange={(e) => update({ image: e.target.value })}
-                />
-              </label>
+              <div className="wide cover-picker">
+                <strong>Cover photo</strong>
+                <div className="picker-row">
+                  <label className="pick-file">
+                    {photo || savedPhoto ? "Replace photo" : "Upload from device"}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (!file) return;
+                        setNotice("");
+                        if (
+                          !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+                          !file.size ||
+                          file.size > 10 * 1024 * 1024
+                        ) {
+                          setPhotoError("Choose a JPG, PNG or WebP up to 10 MB.");
+                          return;
+                        }
+                        setPhotoError("");
+                        setPhoto({ file, url: URL.createObjectURL(file) });
+                      }}
+                    />
+                  </label>
+                  {(photo || savedPhoto) && (
+                    <button
+                      type="button"
+                      className="remove"
+                      onClick={() => {
+                        if (!photo) update({ image: "" });
+                        resetPhoto();
+                      }}
+                    >
+                      {photo && draft.image ? "Undo upload" : "Remove"}
+                    </button>
+                  )}
+                </div>
+                <small>
+                  {photo?.file.name ??
+                    (savedPhoto ? "Saved cover photo" : "JPG, PNG or WebP · Up to 10 MB")}
+                </small>
+                <small>Uploaded photos are compressed to WebP, up to 200 KB.</small>
+                {photoError && <p role="alert">{photoError}</p>}
+                {!photo && !savedPhoto && (
+                  <label>
+                    Or paste an image URL
+                    <input
+                      required
+                      type="url"
+                      pattern="https://.+"
+                      maxLength={2048}
+                      placeholder="https://example.com/hotel.jpg"
+                      value={draft.image}
+                      onChange={(e) => update({ image: e.target.value })}
+                    />
+                  </label>
+                )}
+              </div>
               <label className="wide">
                 Offer ends (Sri Lanka time)
                 <input
@@ -217,6 +299,7 @@ export default function Editor({ children }: { children: React.ReactNode }) {
                 type="button"
                 disabled={busy}
                 onClick={() => {
+                  resetPhoto();
                   setDraft(blank);
                   setNotice("");
                 }}
@@ -234,15 +317,18 @@ export default function Editor({ children }: { children: React.ReactNode }) {
                 name: draft.name || "Venue name",
                 room: draft.room || (unit(draft) === "night" ? "Room type" : "Package"),
                 city: draft.city || "City",
-                image: draft.image.startsWith("https://") ? draft.image : "",
+                image:
+                  photo?.url ??
+                  (savedPhoto || draft.image.startsWith("https://") ? draft.image : ""),
               }}
               now={now}
             />
             <p>Expired offers disappear from the public grid automatically.</p>
           </section>
         </div>
+
         <section className="inventory">
-          <h2>All offers ({hotels?.length ?? 0})</h2>
+          <h2>Your offers ({hotels?.length ?? 0})</h2>
           {hotels?.map((h) => (
             <div className="row" key={h.id}>
               <div>
@@ -252,42 +338,46 @@ export default function Editor({ children }: { children: React.ReactNode }) {
                 </small>
               </div>
               <span>{h.expires > now ? "Published" : "Expired"}</span>
-              <button
-                disabled={busy}
-                onClick={() => {
-                  setDraft(h);
-                  setNotice("");
-                  window.scrollTo(0, 0);
-                }}
-              >
-                Edit
-              </button>
-              <button
-                disabled={busy}
-                onClick={async () => {
-                  const res = await fetch("/api/offers", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ action: "invite", id: h.id }),
-                  });
-                  const result = await res.json();
-                  if (!res.ok) {
-                    alert(result.message);
-                    return;
-                  }
-                  window.prompt(
-                    "Private contact settings for " +
-                      h.name +
-                      " · valid for 24 hours on this local server. Copy the link:",
-                    location.origin + "/hotel-contact#" + result.token,
-                  );
-                }}
-              >
-                Contact link
-              </button>
-              <button disabled={busy} className="remove" onClick={() => void submit(h, true)}>
-                Delete
-              </button>
+
+              <>
+                <button
+                  disabled={busy}
+                  onClick={() => {
+                    resetPhoto();
+                    setDraft(h);
+                    setNotice("");
+                    window.scrollTo(0, 0);
+                  }}
+                >
+                  Edit
+                </button>
+                <button
+                  disabled={busy}
+                  onClick={async () => {
+                    const res = await fetch("/api/offers", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ action: "invite", id: h.id }),
+                    });
+                    const result = await res.json();
+                    if (!res.ok) {
+                      alert(result.message);
+                      return;
+                    }
+                    window.prompt(
+                      "Private contact settings for " +
+                        h.name +
+                        " · valid for 24 hours. Copy the link:",
+                      location.origin + "/hotel-contact#" + result.token,
+                    );
+                  }}
+                >
+                  Contact link
+                </button>
+                <button disabled={busy} className="remove" onClick={() => void submit(h, true)}>
+                  Delete
+                </button>
+              </>
             </div>
           ))}
         </section>

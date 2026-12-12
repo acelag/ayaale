@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Hotel } from "./card";
-export function useOffers() {
+export function useOffers(manage = false) {
   const [hotels, setHotels] = useState<Hotel[]>();
   const [now, setNow] = useState(0);
   const [error, setError] = useState("");
@@ -8,7 +8,9 @@ export function useOffers() {
     let active = true;
     async function refresh() {
       try {
-        const res = await fetch("/api/offers", { cache: "no-store" });
+        const res = await fetch(manage ? "/api/offers?manage=1" : "/api/offers", {
+          cache: "no-store",
+        });
         if (res.status === 401) {
           window.location.reload();
           return;
@@ -32,6 +34,6 @@ export function useOffers() {
       clearInterval(id);
       window.removeEventListener("focus", refresh);
     };
-  }, []);
+  }, [manage]);
   return { hotels, setHotels, now, error };
 }

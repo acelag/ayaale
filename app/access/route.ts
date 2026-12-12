@@ -21,22 +21,25 @@ export async function POST(req: Request) {
   const action = form.get("action");
   if (action === "logout") {
     const res = go("/");
-    res.cookies.delete(cookieName);
+    res.cookies.delete(cookieName("guest"));
+    res.cookies.delete(cookieName("super"));
     return res;
   }
   if (action === "settings") {
-    if (!(await session("owner"))) return new Response(null, { status: 403 });
+    if (!(await session("super"))) return new Response(null, { status: 403 });
     const pin = String(form.get("pin") ?? "");
-    if (pin && !/^[0-9]{6,12}$/.test(pin)) return go("/admin?message=invalid");
+    if (pin && !/^[0-9]{6,12}$/.test(pin)) return go("/super-admin?message=invalid");
     try {
       await saveSettings(form.has("locked"), pin);
     } catch {
-      return go("/admin?message=failed");
+      return go("/super-admin?message=failed");
     }
-    return go("/admin?message=saved");
+    return go("/super-admin?message=saved");
   }
-  const owner = action === "owner";
-  const target = owner ? "/admin" : "/";
+  if (action !== "super" && action !== "hotel" && action !== "guest")
+    return new Response(null, { status: 400 });
+  const owner = action !== "guest";
+  const target = action === "super" ? "/super-admin" : owner ? "/admin" : "/";
   const now = Date.now();
   if (now >= reset) {
     reset = now + 600000;
@@ -54,24 +57,24 @@ export async function POST(req: Request) {
   if (!process.env.AYAALE_KEY || (!owner && !s)) return go(target + "?error=offline");
   if (
     !matches(
-      hash((owner ? "owner:" : "pin:") + secret),
-      owner ? process.env.AYAALE_OWNER : (s?.digest ?? process.env.AYAALE_INITIAL),
+      hash((action === "super" ? "super:" : owner ? "owner:" : "pin:") + secret),
+      action === "super"
+        ? process.env.AYAALE_SUPER_ADMIN
+        : owner
+          ? process.env.AYAALE_OWNER
+          : (s?.digest ?? process.env.AYAALE_INITIAL),
     )
   )
     return go(target + "?error=invalid");
   attempts.delete(bucket);
   const res = go(target);
   const maxAge = owner ? 28800 : 86400;
-  res.cookies.set(
-    cookieName,
-    token(owner ? "owner" : "guest", s?.revision ?? "", now + maxAge * 1000),
-    {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge,
-    },
-  );
+  res.cookies.set(cookieName(action), token(action, s?.revision ?? "", now + maxAge * 1000), {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge,
+  });
   return res;
 }

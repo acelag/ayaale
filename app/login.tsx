@@ -1,33 +1,50 @@
-export default function Login({ owner = false, error }: { owner?: boolean; error?: string }) {
+"use client";
+import { useState } from "react";
+export default function Login({
+  role = "guest",
+  error,
+}: {
+  role?: "guest" | "super" | "hotel";
+  error?: string;
+}) {
+  const owner = role !== "guest";
+  const [show, setShow] = useState(false);
   return (
     <form className="entry" method="post" action="/access">
-      <input type="hidden" name="action" value={owner ? "owner" : "guest"} />
-      <label htmlFor="secret">{owner ? "Owner password" : "Private preview PIN"}</label>
+      <input type="hidden" name="action" value={role} />
+      <label htmlFor="secret">{owner ? "Password" : "Private preview PIN"}</label>
       <div>
         <input
           id="secret"
-          type="password"
+          type={owner && show ? "text" : "password"}
           name="secret"
           required
           inputMode={owner ? "text" : "numeric"}
           autoComplete={owner ? "current-password" : "off"}
           pattern={owner ? undefined : "[0-9]{6,12}"}
           maxLength={owner ? 128 : 12}
-          placeholder={owner ? "Enter owner password" : "Enter PIN"}
+          placeholder={owner ? "Enter password" : "Enter PIN"}
         />
-        <button className="publish">{owner ? "Sign in" : "Enter"}</button>
+        {owner ? (
+          <button type="button" aria-controls="secret" onClick={() => setShow(!show)}>
+            {show ? "Hide" : "Show"}
+          </button>
+        ) : (
+          <button className="publish">Enter</button>
+        )}
       </div>
       {error && (
         <p role="alert">
           {error === "limited"
             ? "Too many attempts. Try again in 10 minutes."
             : error === "offline"
-              ? "Preview temporarily unavailable. Please try again later."
+              ? "Sign-in temporarily unavailable. Please try again later."
               : owner
                 ? "Incorrect password."
                 : "Incorrect PIN. Please try again."}
         </p>
       )}
+      {owner && <button className="publish">Sign in</button>}
     </form>
   );
 }

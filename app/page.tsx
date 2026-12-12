@@ -9,8 +9,8 @@ export default async function Home({
   searchParams: Promise<{ error?: string }>;
 }) {
   const s = await settings();
-  const owner = await session("owner");
-  if (await allowed(s)) return <Grid owner={owner} privateView={owner || !!s?.locked} />;
+  const owner = (await session("super")) ? "super" : (await session("hotel")) ? "hotel" : null;
+  if (await allowed(s)) return <Grid owner={owner} privateView={s?.locked ?? true} />;
   return (
     <main className="launch">
       <div className="wordmark">ayaale.</div>
