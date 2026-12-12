@@ -1,9 +1,11 @@
 "use client";
+import { ContactFields } from "../contact-fields";
 import Link from "next/link";
 import { useState } from "react";
-import { Card, price, money, type Hotel } from "../card";
+import { kinds, unit, Card, price, money, type Hotel } from "../card";
 import { useOffers } from "../use-offers";
 const blank: Hotel = {
+  kind: "Stays",
   id: "",
   name: "",
   city: "",
@@ -80,7 +82,24 @@ export default function Editor({ children }: { children: React.ReactNode }) {
             <h2>{draft.id ? "Edit offer" : "New offer"}</h2>
             <fieldset disabled={busy}>
               <label className="wide">
-                Hotel name
+                Offer type
+                <select
+                  value={draft.kind ?? "Stays"}
+                  onChange={(e) =>
+                    update({
+                      kind: e.target.value as Hotel["kind"],
+                      room: "",
+                      meal: e.target.value === "Stays" ? "Breakfast included" : "",
+                    })
+                  }
+                >
+                  {kinds.map((k) => (
+                    <option key={k}>{k}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="wide">
+                Venue name
                 <input
                   required
                   maxLength={100}
@@ -111,31 +130,40 @@ export default function Editor({ children }: { children: React.ReactNode }) {
                 </select>
               </label>
               <label>
-                Room type
+                {unit(draft) === "night" ? "Room type" : "Package"}
                 <input
                   required
                   maxLength={100}
-                  placeholder="Ocean view"
+                  placeholder={unit(draft) === "night" ? "Ocean view" : "Package name"}
                   value={draft.room}
                   onChange={(e) => update({ room: e.target.value })}
                 />
               </label>
               <label>
-                Meal plan
-                <select value={draft.meal} onChange={(e) => update({ meal: e.target.value })}>
-                  {[
-                    "Room only",
-                    "Breakfast included",
-                    "Half board",
-                    "Full board",
-                    "All inclusive",
-                  ].map((v) => (
-                    <option key={v}>{v}</option>
-                  ))}
-                </select>
+                {unit(draft) === "night" ? "Meal plan" : "Inclusions"}
+                {unit(draft) !== "night" ? (
+                  <input
+                    required
+                    maxLength={100}
+                    value={draft.meal}
+                    onChange={(e) => update({ meal: e.target.value })}
+                  />
+                ) : (
+                  <select value={draft.meal} onChange={(e) => update({ meal: e.target.value })}>
+                    {[
+                      "Room only",
+                      "Breakfast included",
+                      "Half board",
+                      "Full board",
+                      "All inclusive",
+                    ].map((v) => (
+                      <option key={v}>{v}</option>
+                    ))}
+                  </select>
+                )}
               </label>
               <label>
-                Nightly rate (LKR)
+                Rate per {unit(draft)} (LKR)
                 <input
                   required
                   type="number"
@@ -179,6 +207,7 @@ export default function Editor({ children }: { children: React.ReactNode }) {
                   onChange={(e) => update({ expires: Date.parse(e.target.value + "+05:30") || 0 })}
                 />
               </label>
+              <ContactFields value={draft.contact} change={(contact) => update({ contact })} />
             </fieldset>
             <div className="actions">
               <button className="publish" disabled={busy || !hotels}>
@@ -202,8 +231,8 @@ export default function Editor({ children }: { children: React.ReactNode }) {
             <Card
               h={{
                 ...draft,
-                name: draft.name || "Hotel name",
-                room: draft.room || "Room type",
+                name: draft.name || "Venue name",
+                room: draft.room || (unit(draft) === "night" ? "Room type" : "Package"),
                 city: draft.city || "City",
                 image: draft.image.startsWith("https://") ? draft.image : "",
               }}
@@ -219,7 +248,7 @@ export default function Editor({ children }: { children: React.ReactNode }) {
               <div>
                 <strong>{h.name}</strong>
                 <small>
-                  {h.city} · LKR {money(price(h))} / night
+                  {h.kind ?? "Stays"} · {h.city} · LKR {money(price(h))} / {unit(h)}
                 </small>
               </div>
               <span>{h.expires > now ? "Published" : "Expired"}</span>
@@ -232,6 +261,29 @@ export default function Editor({ children }: { children: React.ReactNode }) {
                 }}
               >
                 Edit
+              </button>
+              <button
+                disabled={busy}
+                onClick={async () => {
+                  const res = await fetch("/api/offers", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ action: "invite", id: h.id }),
+                  });
+                  const result = await res.json();
+                  if (!res.ok) {
+                    alert(result.message);
+                    return;
+                  }
+                  window.prompt(
+                    "Private contact settings for " +
+                      h.name +
+                      " · valid for 24 hours on this local server. Copy the link:",
+                    location.origin + "/hotel-contact#" + result.token,
+                  );
+                }}
+              >
+                Contact link
               </button>
               <button disabled={busy} className="remove" onClick={() => void submit(h, true)}>
                 Delete

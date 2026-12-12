@@ -1,0 +1,16 @@
+export type Contact = { method: "phone" | "whatsapp" | "both"; phone: string; whatsapp: string };
+export const initialContact: Contact = { method: "both", phone: "", whatsapp: "" };
+export function normalize(value: unknown) {
+  if (typeof value !== "string") return "";
+  const digits = value.replace(/[\s()-]/g, "");
+  if (/^0[1-9]\d{8}$/.test(digits)) return "+94" + digits.slice(1);
+  if (/^\+?94/.test(digits) && !/^\+?94[1-9]\d{8}$/.test(digits)) return "";
+  return /^\+?[1-9]\d{7,14}$/.test(digits) ? "+" + digits.replace(/^\+/, "") : "";
+}
+export function cleanContact(c?: Contact): Contact | null {
+  if (!c || !["phone", "whatsapp", "both"].includes(c.method)) return null;
+  const phone = c.method === "whatsapp" ? "" : normalize(c.phone);
+  const whatsapp = c.method === "phone" ? "" : normalize(c.whatsapp);
+  if ((c.method !== "whatsapp" && !phone) || (c.method !== "phone" && !whatsapp)) return null;
+  return { method: c.method, phone, whatsapp };
+}

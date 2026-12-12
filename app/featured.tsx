@@ -1,0 +1,171 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { unit, Icon, money, price, remaining, type Hotel } from "./card";
+
+const headlines: Record<string, string> = {
+  Beach: "by the sea.",
+  City: "in the city.",
+  "Hill country": "in the hills.",
+};
+export default function Featured({
+  offers,
+  now,
+  open,
+  browse,
+}: {
+  offers: Hotel[];
+  now: number;
+  open: (h: Hotel) => void;
+  browse: () => void;
+}) {
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [hover, setHover] = useState(false);
+  const start = useRef<number | null>(null);
+  const count = offers.length;
+  const current = index % count;
+  const hotel = offers[current];
+  useEffect(() => {
+    if (
+      paused ||
+      hover ||
+      count < 2 ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const id = setInterval(() => setIndex((i) => (i + 1) % count), 6500);
+    return () => clearInterval(id);
+  }, [paused, hover, count]);
+  function select(i: number) {
+    setPaused(true);
+    setIndex((i + count) % count);
+  }
+  if (!hotel) return null;
+  return (
+    <section
+      className="spotlight"
+      aria-label="Featured offers"
+      aria-roledescription="carousel"
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+      onFocus={() => setPaused(true)}
+    >
+      <div className="pitch">
+        <div className="eyebrow">Explore Sri Lanka</div>
+        <h1>
+          {hotel.kind === "Dining"
+            ? "A table"
+            : hotel.kind === "Day Outs"
+              ? "A day out"
+              : "A little longer"}
+          <br />
+          <span>{headlines[hotel.category] ?? "away."}</span>
+        </h1>
+        <p>
+          Discover stays, dining and day outs across Sri Lanka. Compare prices and see how long each
+          offer lasts.
+        </p>
+        <div className="hero-actions">
+          <a href="#offers" onClick={browse}>
+            Browse all offers <Icon kind="arrow" />
+          </a>
+          <button onClick={() => open(hotel)}>View offer</button>
+        </div>
+        <ul>
+          <li>Live countdowns</li>
+          <li>Prices in LKR</li>
+          <li>Save favourites</li>
+        </ul>
+      </div>
+      <div
+        className="showcase"
+        onTouchStart={(e) => {
+          start.current = e.touches[0].clientX;
+        }}
+        onTouchEnd={(e) => {
+          if (start.current !== null) {
+            const diff = start.current - e.changedTouches[0].clientX;
+            if (Math.abs(diff) > 50) select(current + Math.sign(diff));
+          }
+          start.current = null;
+        }}
+      >
+        <div className="deck">
+          {offers.slice(0, 3).map((_, i) => {
+            const h = offers[(current + i) % count];
+            return (
+              <div
+                key={h.id}
+                aria-hidden={i !== 0}
+                className={"poster layer" + i}
+                style={{
+                  backgroundImage:
+                    "linear-gradient(180deg, #09201c33,transparent 35%,#041d1bf5),url(" +
+                    JSON.stringify(h.image) +
+                    ")",
+                }}
+              >
+                {i === 0 && (
+                  <>
+                    <div className="hero-badges">
+                      <b>{h.discount}% OFF</b>
+                      <span>
+                        <Icon kind="clock" />
+                        {remaining(Math.ceil((h.expires - now) / 1000))}
+                      </span>
+                    </div>
+                    <div className="hero-info">
+                      <small>
+                        <Icon kind="pin" />
+                        {h.kind ?? "Stays"} · {h.city}, Sri Lanka
+                      </small>
+                      <h2>
+                        <button onClick={() => open(h)}>{h.name}</button>
+                      </h2>
+                      <div className="hero-rate">
+                        <span>
+                          <del>LKR {money(h.rate)}</del>
+                        </span>
+                        <strong>
+                          LKR {money(price(h))}
+                          <em> / {unit(h)}</em>
+                        </strong>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        {count > 1 && (
+          <div className="slide-controls">
+            <button aria-label="Previous offer" onClick={() => select(current - 1)}>
+              <Icon kind="arrow" />
+            </button>
+            <div className="indicators">
+              {offers.map((h, i) => (
+                <button
+                  key={h.id}
+                  aria-label={"Show " + h.name}
+                  aria-current={current === i}
+                  onClick={() => select(i)}
+                />
+              ))}
+            </div>
+            <button aria-label="Next offer" onClick={() => select(current + 1)}>
+              <Icon kind="arrow" />
+            </button>
+            <button
+              aria-label={paused ? "Play slideshow" : "Pause slideshow"}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setPaused(!paused)}
+            >
+              {paused ? "▶" : "Ⅱ"}
+            </button>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

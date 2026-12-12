@@ -1,4 +1,9 @@
+import { type Contact, normalize } from "./contact";
+export const kinds = ["Stays", "Dining", "Day Outs"] as const;
+export const unit = (h: Hotel) => (!h.kind || h.kind === "Stays" ? "night" : "person");
 export type Hotel = {
+  kind?: (typeof kinds)[number];
+  contact?: Contact;
   id: string;
   name: string;
   city: string;
@@ -12,6 +17,9 @@ export type Hotel = {
 };
 export const price = (h: Hotel) => Math.round(h.rate * (100 - h.discount)) / 100;
 const paths = {
+  call: "M5 3h4l2 5-3 2a15 15 0 0 0 6 6l2-3 5 2v4q0 2-3 2A18 18 0 0 1 3 6q0-3 2-3Z",
+  chat: "M4 16a9 9 0 1 1 4 4l-5 1Z M8 8l2 3-1 1 3 3 1-1 3 2",
+
   heart:
     "M20.8 4.8a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.4a5.5 5.5 0 0 0 0-7.8Z",
   pin: "M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0 M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
@@ -65,7 +73,7 @@ export function Card({
   details?: () => void;
 }) {
   return (
-    <article>
+    <article className="deal">
       <div
         className="photo"
         style={{
@@ -74,7 +82,9 @@ export function Card({
             "linear-gradient(155deg,#80c6bc,#18495b)",
         }}
       >
-        <b>{h.discount}% OFF</b>
+        <b>
+          {h.discount}% <span>OFF</span>
+        </b>
         {toggle && (
           <button
             className="like"
@@ -85,32 +95,81 @@ export function Card({
             <Icon kind="heart" />
           </button>
         )}
-        <span className="timer">
-          <Icon kind="clock" />
-          {h.expires ? remaining(Math.ceil((h.expires - now) / 1000)) : "Set end date"}
-        </span>
       </div>
       <div className="info">
+        <div className="deal-price">
+          <strong>
+            <span>LKR</span> {money(price(h))}
+          </strong>{" "}
+          / {unit(h)}
+        </div>
+        <div className="comparison">
+          <del>LKR {money(h.rate)}</del>
+          <b>Save LKR {money(Math.round((h.rate - price(h)) * 100) / 100)}</b>
+        </div>
+        <div className="offer-kind">{h.kind ?? "Stays"}</div>
+        <h2>{h.name}</h2>
         <small>
           <Icon kind="pin" />
-          {h.city}, Sri Lanka
+          {h.city} · {h.room} · {h.meal}
         </small>
-        <h2>{h.name}</h2>
-        <p>
-          {h.room} · {h.meal}
-        </p>
         <footer>
-          <div>
-            <del>LKR {money(h.rate)}</del>
-            <div>
-              <strong>LKR {money(price(h))}</strong> / night
-            </div>
-          </div>
+          <span className={h.expires && h.expires - now <= 86400000 ? "timer urgent" : "timer"}>
+            <Icon kind="clock" />
+            {h.expires ? remaining(Math.ceil((h.expires - now) / 1000)) : "Set end date"}
+          </span>
           <button className="details" disabled={!details} onClick={details}>
             Details <Icon kind="arrow" />
           </button>
         </footer>
+        <Contacts h={h} preview={!details} />
       </div>
     </article>
+  );
+}
+
+export function Contacts({ h, preview = false }: { h: Hotel; preview?: boolean }) {
+  const c = h.contact;
+  const phone = normalize(c?.phone),
+    wa = normalize(c?.whatsapp);
+  const text = encodeURIComponent(
+    "Hello " +
+      h.name +
+      ", is your " +
+      h.discount +
+      "% off offer for " +
+      h.room +
+      " at LKR " +
+      money(price(h)) +
+      " per " +
+      unit(h) +
+      " still available?",
+  );
+  const format = (n: string) =>
+    n ? n.replace(/^\+94(\d{2})(\d{3})(\d{4})$/, "+94 $1 $2 $3") : "Add number";
+  return (
+    <div className="contacts">
+      {c?.method !== "whatsapp" && (
+        <a aria-disabled={preview || !phone} href={!preview && phone ? "tel:" + phone : undefined}>
+          <Icon kind="call" />
+          <span>
+            Call <b>{c ? format(phone) : "Sample only"}</b>
+          </span>
+        </a>
+      )}
+      {c?.method !== "phone" && (
+        <a
+          aria-disabled={preview || !wa}
+          href={!preview && wa ? "https://wa.me/" + wa.slice(1) + "?text=" + text : undefined}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Icon kind="chat" />
+          <span>
+            WhatsApp<b>{c ? format(wa) : "Sample only"}</b>
+          </span>
+        </a>
+      )}
+    </div>
   );
 }
