@@ -1,244 +1,87 @@
-"use client";
+import { session, settings } from "../gate";
+import Login from "../login";
+import Editor from "./editor";
 import Link from "next/link";
-import { useState } from "react";
-import { Card, price, money, type Hotel } from "../card";
-import { useOffers } from "../use-offers";
-const blank: Hotel = {
-  id: "",
-  name: "",
-  city: "",
-  category: "Beach",
-  room: "",
-  meal: "Breakfast included",
-  rate: 0,
-  discount: 20,
-  expires: 0,
-  image: "",
-};
-const zone = 330 * 60000;
-function dateInput(ms: number) {
-  return new Date(ms + zone).toISOString().slice(0, 16);
-}
-export default function Admin() {
-  const { hotels, setHotels, now, error } = useOffers();
-  const [draft, setDraft] = useState(blank);
-  const [notice, setNotice] = useState("");
-  const [busy, setBusy] = useState(false);
-  const update = (patch: Partial<Hotel>) => {
-    setNotice("");
-    setDraft({ ...draft, ...patch });
-  };
-  async function submit(h: Hotel, remove = false) {
-    if (remove && !confirm("Delete the offer for " + h.name + "?")) return;
-    setBusy(true);
-    setNotice("");
-    try {
-      const res = await fetch("/api/offers", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...h, remove }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setNotice(data.message);
-        return;
-      }
-      setHotels(data);
-      if (!remove || h.id === draft.id) setDraft(blank);
-      setNotice(h.name + (remove ? " deleted." : h.id ? " updated." : " published."));
-    } catch {
-      setNotice("Unable to save. Check your connection and retry.");
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <>
-      <header>
-        <nav>
-          <Link href="/" className="wordmark" aria-label="Ayaale home">
-            ayaale<span aria-hidden="true">.</span>
-          </Link>
-          <Link className="adminlink" href="/">
-            View offers →
-          </Link>
-        </nav>
-      </header>
-      <main className="admin">
-        <div className="eyebrow">Ayaale admin</div>
-        <h1>Manage offers</h1>
-        <p>Publish hotel deals and manage their availability.</p>
-        {error && <p role="alert">{error}</p>}
-        <div className="editor">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void submit(draft);
-            }}
-          >
-            <h2>{draft.id ? "Edit offer" : "New offer"}</h2>
-            <fieldset disabled={busy}>
-              <label className="wide">
-                Hotel name
-                <input
-                  required
-                  maxLength={100}
-                  placeholder="e.g. Palm Bay Resort"
-                  value={draft.name}
-                  onChange={(e) => update({ name: e.target.value })}
-                />
-              </label>
-              <label>
-                City
-                <input
-                  required
-                  maxLength={100}
-                  placeholder="Bentota"
-                  value={draft.city}
-                  onChange={(e) => update({ city: e.target.value })}
-                />
-              </label>
-              <label>
-                Category
-                <select
-                  value={draft.category}
-                  onChange={(e) => update({ category: e.target.value })}
-                >
-                  {["Beach", "Hill country", "City"].map((v) => (
-                    <option key={v}>{v}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Room type
-                <input
-                  required
-                  maxLength={100}
-                  placeholder="Ocean view"
-                  value={draft.room}
-                  onChange={(e) => update({ room: e.target.value })}
-                />
-              </label>
-              <label>
-                Meal plan
-                <select value={draft.meal} onChange={(e) => update({ meal: e.target.value })}>
-                  {[
-                    "Room only",
-                    "Breakfast included",
-                    "Half board",
-                    "Full board",
-                    "All inclusive",
-                  ].map((v) => (
-                    <option key={v}>{v}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Nightly rate (LKR)
-                <input
-                  required
-                  type="number"
-                  min="1"
-                  max="99999999"
-                  placeholder="32000"
-                  value={draft.rate || ""}
-                  onChange={(e) => update({ rate: Number(e.target.value) })}
-                />
-              </label>
-              <label>
-                Discount (%)
-                <input
-                  required
-                  type="number"
-                  min="1"
-                  max="99"
-                  value={draft.discount || ""}
-                  onChange={(e) => update({ discount: Number(e.target.value) })}
-                />
-              </label>
-              <label className="wide">
-                Cover photo URL
-                <input
-                  required
-                  type="url"
-                  pattern="https://.+"
-                  maxLength={2048}
-                  placeholder="https://example.com/hotel.jpg"
-                  value={draft.image}
-                  onChange={(e) => update({ image: e.target.value })}
-                />
-              </label>
-              <label className="wide">
-                Offer ends (Sri Lanka time)
-                <input
-                  required
-                  type="datetime-local"
-                  min={now ? dateInput(now + 60000) : undefined}
-                  value={draft.expires ? dateInput(draft.expires) : ""}
-                  onChange={(e) => update({ expires: Date.parse(e.target.value + "+05:30") || 0 })}
-                />
-              </label>
-            </fieldset>
-            <div className="actions">
-              <button className="publish" disabled={busy || !hotels}>
-                {busy ? "Saving…" : draft.id ? "Save changes" : "Publish offer"}
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  setDraft(blank);
-                  setNotice("");
-                }}
-              >
-                {draft.id ? "Cancel" : "Clear form"}
-              </button>
-            </div>
-            <div role="status">{notice}</div>
-          </form>
-          <section>
-            <h2>Live preview</h2>
-            <Card
-              h={{
-                ...draft,
-                name: draft.name || "Hotel name",
-                room: draft.room || "Room type",
-                city: draft.city || "City",
-                image: draft.image.startsWith("https://") ? draft.image : "",
-              }}
-              now={now}
-            />
-            <p>Expired offers disappear from the public grid automatically.</p>
-          </section>
-        </div>
-        <section className="inventory">
-          <h2>All offers ({hotels?.length ?? 0})</h2>
-          {hotels?.map((h) => (
-            <div className="row" key={h.id}>
-              <div>
-                <strong>{h.name}</strong>
-                <small>
-                  {h.city} · LKR {money(price(h))} / night
-                </small>
-              </div>
-              <span>{h.expires > now ? "Published" : "Expired"}</span>
-              <button
-                disabled={busy}
-                onClick={() => {
-                  setDraft(h);
-                  setNotice("");
-                  window.scrollTo(0, 0);
-                }}
-              >
-                Edit
-              </button>
-              <button disabled={busy} className="remove" onClick={() => void submit(h, true)}>
-                Delete
-              </button>
-            </div>
-          ))}
-        </section>
+export const dynamic = "force-dynamic";
+export default async function Admin({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string; message?: string }>;
+}) {
+  const { error, message } = await searchParams;
+  if (!(await session("owner")))
+    return (
+      <main className="launch">
+        <Link className="wordmark" href="/">
+          ayaale.
+        </Link>
+        <h1>Admin sign in</h1>
+        <Login owner error={error} />
       </main>
-    </>
+    );
+  const s = await settings();
+  const panel = (
+    <section className="access-panel">
+      <div className="access-heading">
+        <h2>Site access</h2>
+        <form method="post" action="/access">
+          <button name="action" value="logout">
+            Sign out
+          </button>
+        </form>
+      </div>
+      {!s ? (
+        <p role="alert">Settings unavailable. Public access is blocked. Refresh to retry.</p>
+      ) : (
+        <form action="/access" method="post">
+          <input type="hidden" name="action" value="settings" />
+          <label className="switch">
+            <input type="checkbox" role="switch" name="locked" defaultChecked={s.locked} />
+            Maintenance mode
+          </label>
+          <p>
+            When enabled, visitors see the coming soon page and need a PIN. Turn it off to make
+            offers public.
+          </p>
+          <label htmlFor="pin">New visitor PIN</label>
+          <div className="pinrow">
+            <input
+              id="pin"
+              name="pin"
+              type="password"
+              inputMode="numeric"
+              autoComplete="new-password"
+              pattern="[0-9]{6,12}"
+              maxLength={12}
+              placeholder="6–12 digits"
+            />
+            <button className="publish">Save settings</button>
+          </div>
+          <small>Leave blank to keep the current PIN. Saving signs out preview visitors.</small>
+          {message && (
+            <p role="status">
+              {message === "saved"
+                ? "Settings saved."
+                : message === "invalid"
+                  ? "Enter 6–12 digits."
+                  : "Could not save settings."}
+            </p>
+          )}
+        </form>
+      )}
+    </section>
+  );
+  if (process.env.NODE_ENV === "development") return <Editor>{panel}</Editor>;
+  return (
+    <main className="admin">
+      <nav>
+        <Link href="/" className="wordmark">
+          ayaale.
+        </Link>
+        <Link href="/">View site →</Link>
+      </nav>
+      <h1>Site settings</h1>
+      {panel}
+    </main>
   );
 }

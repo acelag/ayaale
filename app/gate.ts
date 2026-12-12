@@ -1,0 +1,75 @@
+import { cookies } from "next/headers";
+import { createHmac, timingSafeEqual, randomUUID } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync, renameSync, mkdirSync } from "node:fs";
+export type Settings = { locked: boolean; digest: string | null; revision: string };
+const file = ".stayday/settings.json";
+export const initial: Settings = { locked: true, digest: null, revision: "initial" };
+export function hash(value: string) {
+  const key = process.env.AYAALE_KEY;
+  if (!key) throw Error("Access key not configured");
+  return createHmac("sha256", key).update(value).digest("hex");
+}
+export function matches(a: string, b?: string | null) {
+  return !!b && /^[a-f0-9]{64}$/.test(b) && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+}
+async function store(data?: Settings): Promise<Settings> {
+  if (process.env.NODE_ENV !== "production") {
+    if (data) {
+      mkdirSync(".stayday", { recursive: true });
+      writeFileSync(file + ".tmp", JSON.stringify(data));
+      renameSync(file + ".tmp", file);
+    }
+    return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : initial;
+  }
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !key) throw Error("Missing storage configuration");
+  const res = await fetch(url + "/rest/v1/ayaale_access_settings?id=eq.1", {
+    method: data ? "PATCH" : "GET",
+    cache: "no-store",
+    signal: AbortSignal.timeout(6000),
+    headers: {
+      apikey: key,
+      ...(key.startsWith("eyJ") ? { Authorization: "Bearer " + key } : {}),
+      "Content-Type": "application/json",
+      Prefer: "return=representation",
+    },
+    body: data ? JSON.stringify(data) : undefined,
+  });
+  if (!res.ok) throw Error("Settings response " + res.status);
+  const [row] = await res.json();
+  if (typeof row?.locked !== "boolean" || !row.revision) throw Error("Missing settings");
+  return row;
+}
+export async function settings() {
+  try {
+    return await store();
+  } catch (e) {
+    console.error("Access settings unavailable", e instanceof Error ? e.message : "");
+    return null;
+  }
+}
+export async function saveSettings(locked: boolean, pin: string) {
+  const current = await store();
+  return store({
+    locked,
+    digest: pin ? hash("pin:" + pin) : current.digest,
+    revision: randomUUID(),
+  });
+}
+export const cookieName = "ayaale-access";
+export function token(role: string, revision: string, expires: number) {
+  return expires + "." + hash(JSON.stringify([role, revision, expires]));
+}
+export async function session(role: "owner" | "guest", revision = "") {
+  const raw = (await cookies()).get(cookieName)?.value;
+  if (!raw || !process.env.AYAALE_KEY) return false;
+  const [expiry, signature] = raw.split(".");
+  return (
+    Number(expiry) > Date.now() &&
+    matches(token(role, revision, Number(expiry)).split(".")[1], signature)
+  );
+}
+export async function allowed(s: Settings | null) {
+  return (await session("owner")) || (!!s && (!s.locked || (await session("guest", s.revision))));
+}

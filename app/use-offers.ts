@@ -9,6 +9,10 @@ export function useOffers() {
     async function refresh() {
       try {
         const res = await fetch("/api/offers", { cache: "no-store" });
+        if (res.status === 401) {
+          window.location.reload();
+          return;
+        }
         if (!res.ok) throw Error();
         const data = await res.json();
         if (active) {

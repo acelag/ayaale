@@ -414,3 +414,153 @@ button:disabled {
     grid-template-columns: 100%;
   }
 }
+.launch {
+  max-width: 768px;
+  min-height: 100svh;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 56px 0;
+  width: min(768px, calc(100% - 48px));
+}
+.launch .eyebrow {
+  margin-top: 32px;
+  line-height: 20px;
+}
+.launch h1 {
+  font-size: clamp(36px, 8vw, 60px);
+  margin-top: 20px;
+}
+.launch > p {
+  max-width: 512px;
+  margin-top: 24px;
+  font-size: 18px;
+  line-height: 1.625;
+}
+.launch > strong {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--green);
+  margin-top: 28px;
+}
+.launch > small {
+  font-size: 14px;
+  margin-top: 8px;
+}
+.entry {
+  width: min(100%, 512px);
+  margin-top: 32px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+.entry label,
+.access-panel label {
+  padding: 0;
+  font-weight: 600;
+  font-size: 14px;
+  border: 0;
+  background: none;
+  color: var(--green);
+  margin-bottom: 9px;
+}
+.entry > div,
+.pinrow,
+.previewbar,
+.access-heading {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.entry input[type="password"],
+.pinrow input {
+  min-width: 0;
+  flex: 1;
+  background: white;
+  border: 1px solid #75847a;
+  border-radius: 10px;
+  padding: 10px 14px;
+  height: 46px;
+  outline-color: var(--green);
+}
+.entry [role="alert"],
+.access-panel [role="alert"] {
+  color: #a73122;
+  margin-top: 12px;
+}
+.previewbar {
+  justify-content: center;
+  background: #e8eeea;
+  color: var(--green);
+  font-size: 14px;
+  padding: 9px;
+}
+.previewbar button,
+.access-heading button {
+  text-decoration: underline;
+}
+.access-panel {
+  background: white;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  margin: 24px 0;
+}
+.access-heading {
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.access-panel p {
+  margin: 6px 0 20px;
+  font-size: 15px;
+}
+.access-panel .switch {
+  font-size: 16px;
+  cursor: pointer;
+}
+.switch input {
+  appearance: none;
+  cursor: pointer;
+  width: 42px;
+  height: 24px;
+  padding: 3px;
+  border-radius: 16px;
+  background: #75847a;
+}
+.switch input:checked {
+  background: var(--green);
+}
+.switch input:before {
+  display: block;
+  content: "";
+  background: white;
+  border-radius: 50%;
+  height: 18px;
+  width: 18px;
+}
+.switch input:checked:before {
+  transform: translateX(18px);
+}
+.pinrow {
+  max-width: 500px;
+  flex-wrap: wrap;
+}
+.pinrow input {
+  min-width: 128px;
+}
+.access-panel small {
+  margin-top: 10px;
+}
+@media (max-width: 420px) {
+  .pinrow .publish {
+    width: 100%;
+    justify-content: center;
+  }
+  .access-panel {
+    padding: 16px;
+  }
+  .launch {
+    padding: 36px 0;
+  }
+}

@@ -1,3 +1,4 @@
+import { allowed, settings, session } from "../../gate";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from "node:fs";
 import type { Hotel } from "../../card";
 import { seed } from "./seed";
@@ -11,10 +12,13 @@ function read(): Hotel[] {
   if (!existsSync(file)) save(seed(Date.now()));
   return JSON.parse(readFileSync(file, "utf8"));
 }
-export function GET() {
+export async function GET() {
+  if (!(await allowed(await settings())))
+    return new Response(null, { status: 401, headers: { "Cache-Control": "no-store" } });
   return Response.json(read(), { headers: { "Cache-Control": "no-store" } });
 }
 export async function POST(req: Request) {
+  if (!(await session("owner"))) return new Response(null, { status: 403 });
   const fail = (message: string, status = 400) => Response.json({ message }, { status });
   const host = req.headers.get("host");
   if (
