@@ -1,0 +1,346 @@
+.trips {
+  padding-bottom: 50px;
+  overflow-wrap: anywhere;
+}
+.trips nav,
+.trips .section-top,
+.trip-tools,
+.trip-actions,
+.cost-line,
+.local-tools {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+}
+.trips nav {
+  font-size: 14px;
+  color: var(--green);
+}
+.trips .wordmark {
+  margin-right: auto;
+}
+.trip-tools {
+  margin: 24px 0;
+}
+.trip-tools select {
+  max-width: 60%;
+  font-size: 16px;
+  text-overflow: ellipsis;
+}
+.trips button,
+.trips a {
+  color: var(--green);
+}
+.trips button:hover,
+.trips a:hover {
+  text-decoration: underline;
+}
+.trips button.primary {
+  background: var(--green);
+  color: white;
+  border-radius: 12px;
+  padding: 11px 16px;
+  justify-content: center;
+}
+.trips .journey {
+  border-radius: 24px;
+  overflow: hidden;
+  background: #0c493f url("/trips-landscape.svg") right center/auto 100% no-repeat;
+  color: white;
+  padding: 36px 4%;
+  position: relative;
+  isolation: isolate;
+}
+.journey:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #0c493f 0%, #0c493ff0 27%, transparent 75%);
+}
+.trip-kicker {
+  color: #ffeeaf;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+}
+.trips h1 {
+  font-size: clamp(40px, 5vw, 68px);
+  font-weight: 700;
+  margin: 6px 0 10px;
+  letter-spacing: -0.045em;
+}
+.trips .journey p {
+  color: white;
+  font-size: 16px;
+  line-height: 1.65;
+}
+.trip-actions {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+.trip-actions button {
+  border: 1px solid var(--line);
+  padding: 8px 14px;
+  border-radius: 24px;
+  background: white;
+  font-size: 13px;
+}
+.journey button {
+  background: #093f3890;
+  color: white;
+  border-color: #ffffff65;
+}
+.trips .sample-note {
+  margin: 12px 0;
+}
+.trips .workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 28px;
+  margin-top: 28px;
+}
+.trips h2 {
+  font-size: 23px;
+  margin: 0;
+}
+.trip-side section,
+.trip-day {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: white;
+  margin-bottom: 16px;
+  padding: 20px;
+}
+.trip-side .section-top {
+  margin-bottom: 18px;
+}
+.trip-side p,
+.plan p {
+  font-size: 14px;
+  white-space: pre-wrap;
+}
+.trips .sum {
+  color: var(--green);
+  display: block;
+  font-size: 30px;
+  letter-spacing: -1px;
+}
+.trips progress {
+  accent-color: var(--green);
+  width: 100%;
+  height: 14px;
+  margin: 6px 0;
+}
+.trips .cost-line {
+  font-size: 14px;
+  margin-top: 10px;
+}
+.trips .leg {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.trips .leg button,
+.trips .plan-body button {
+  text-align: left;
+}
+.trips .types {
+  margin: 16px 0;
+}
+.types button[aria-pressed="true"] {
+  background: #dcefe7;
+  border-color: #b0d9ca;
+}
+.trip-day h3 {
+  font-weight: 700;
+}
+.trip-day h3 span {
+  font-weight: 400;
+  font-size: 14px;
+  color: var(--muted);
+  margin-left: 8px;
+}
+.plan {
+  display: grid;
+  grid-template-columns: 60px 36px 1fr auto;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #e8eeea;
+  font-size: 14px;
+}
+.plan .symbol {
+  background: #e8f3ed;
+  color: var(--green);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 20px;
+}
+.plan .clock,
+.plan-cost {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.plan .clock small {
+  font-weight: 400;
+}
+.plan .plan-body button {
+  color: #182c29;
+  font-size: 16px;
+  font-weight: 700;
+  margin: 2px 0;
+}
+.plan-cost button {
+  margin: 6px 0 0 auto;
+}
+.trips .empty {
+  margin: 12px 0;
+  font-size: 14px;
+}
+.trips .local-tools {
+  border-top: 1px solid var(--line);
+  margin-top: 24px;
+  padding-top: 20px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.local-tools .trip-actions {
+  margin: 0;
+}
+.trips dialog {
+  width: min(94%, 570px);
+  padding: 24px;
+  max-height: 92dvh;
+  overflow: auto;
+}
+.trips dialog form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.trips dialog .section-top,
+.trips .full {
+  grid-column: 1/-1;
+}
+.trips dialog label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
+  gap: 6px;
+}
+.trips dialog :is(input:not([type="checkbox"]), textarea, select) {
+  border: 1px solid #b1c4ba;
+  border-radius: 9px;
+  font-size: 16px;
+  font-weight: 400;
+  width: 100%;
+  min-width: 0;
+  padding: 9px;
+}
+.trips dialog .booked {
+  display: flex;
+  align-self: end;
+  height: 44px;
+}
+.trips .warn,
+.trips [role="alert"] {
+  color: #ac322a;
+}
+@media (max-width: 900px) {
+  .trips .workspace {
+    grid-template-columns: 100%;
+  }
+  .trips main {
+    max-width: none;
+  }
+  .journey:before {
+    background: linear-gradient(90deg, #093f38ed, #093f3866);
+  }
+}
+@media (max-width: 600px) {
+  .trips .journey {
+    padding: 24px 16px;
+    background-position: 70% center;
+  }
+  .trip-actions button {
+    padding: 8px 10px;
+  }
+  .trip-day {
+    padding: 14px;
+  }
+  .plan {
+    grid-template-columns: 50px 1fr;
+    gap: 8px;
+  }
+  .plan .symbol {
+    display: none;
+  }
+  .plan-cost {
+    grid-column: 2;
+    display: flex;
+    align-items: center;
+  }
+  .plan-cost button {
+    margin: 0 0 0 auto;
+  }
+  .trips dialog {
+    padding: 16px;
+  }
+  .trips dialog form {
+    gap: 12px;
+  }
+  .trips nav {
+    gap: 10px;
+    font-size: 13px;
+  }
+  .trip-tools select {
+    font-size: 14px;
+  }
+  .trips button.primary {
+    padding: 10px 12px;
+  }
+}
+@media print {
+  .trips header,
+  .trips .trip-tools,
+  .trips .trip-actions,
+  .trips .local-tools,
+  .trips button:not(.plan-body button, .leg button),
+  .trips dialog {
+    display: none;
+  }
+  .trips .workspace {
+    display: block;
+  }
+  .trips .journey {
+    background: white;
+    color: black;
+    padding: 0;
+  }
+  .journey:before {
+    display: none;
+  }
+  .trips .journey p,
+  .trip-kicker {
+    color: black;
+  }
+  .trips .trip-day,
+  .trip-side section {
+    break-inside: avoid;
+  }
+  .trips main {
+    width: 100%;
+    max-width: none;
+  }
+}

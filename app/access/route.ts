@@ -40,6 +40,7 @@ export async function POST(req: Request) {
     return new Response(null, { status: 400 });
   const owner = action !== "guest";
   const target = action === "super" ? "/super-admin" : owner ? "/admin" : "/";
+  const retry = !owner && form.get("destination") === "trips" ? "/trips" : target;
   const now = Date.now();
   if (now >= reset) {
     reset = now + 600000;
@@ -49,12 +50,12 @@ export async function POST(req: Request) {
     target + (req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "local");
   const count = attempts.get(bucket) || 0;
   if (count >= 8 || (attempts.get(target + "total") || 0) >= 200)
-    return go(target + "?error=limited");
+    return go(retry + "?error=limited");
   attempts.set(bucket, count + 1);
   attempts.set(target + "total", (attempts.get(target + "total") || 0) + 1);
   const s = owner ? null : await settings();
   const secret = String(form.get("secret") ?? "");
-  if (!process.env.AYAALE_KEY || (!owner && !s)) return go(target + "?error=offline");
+  if (!process.env.AYAALE_KEY || (!owner && !s)) return go(retry + "?error=offline");
   if (
     !matches(
       hash((action === "super" ? "super:" : owner ? "owner:" : "pin:") + secret),
@@ -65,9 +66,9 @@ export async function POST(req: Request) {
           : (s?.digest ?? process.env.AYAALE_INITIAL),
     )
   )
-    return go(target + "?error=invalid");
+    return go(retry + "?error=invalid");
   attempts.delete(bucket);
-  const res = go(target);
+  const res = go(!owner && form.get("destination") === "trips" ? "/trips" : target);
   const maxAge = owner ? 28800 : 86400;
   res.cookies.set(cookieName(action), token(action, s?.revision ?? "", now + maxAge * 1000), {
     httpOnly: true,

@@ -1,9 +1,11 @@
 "use client";
 import { useState } from "react";
 export default function Login({
+  trips = false,
   role = "guest",
   error,
 }: {
+  trips?: boolean;
   role?: "guest" | "super" | "hotel";
   error?: string;
 }) {
@@ -11,6 +13,7 @@ export default function Login({
   const [show, setShow] = useState(false);
   return (
     <form className="entry" method="post" action="/access">
+      {trips && <input type="hidden" name="destination" value="trips" />}
       <input type="hidden" name="action" value={role} />
       <label htmlFor="secret">{owner ? "Password" : "Private preview PIN"}</label>
       <div>

@@ -74,6 +74,9 @@ export default function Grid({
           <Link href="/" className="wordmark" aria-label="Ayaale home">
             ayaale<span aria-hidden="true">.</span>
           </Link>
+          <Link href="/trips" className="text-sm font-semibold text-[#14624f] hover:underline">
+            Trips
+          </Link>
           {owner && (
             <Link className="adminlink" href={owner === "super" ? "/super-admin" : "/admin"}>
               {owner === "super" ? "Super Admin" : "Hotel Admin"}
