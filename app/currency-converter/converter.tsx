@@ -1,4 +1,5 @@
 "use client";
+import { PageView, track } from "../metrics";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import "./currency.css";
@@ -79,6 +80,7 @@ export default function Converter({ preview }: { preview: boolean }) {
     return () => controller.abort();
   }, [retry]);
   function choose(next: string[]) {
+    track("Currency selection");
     setCodes(next);
     try {
       localStorage.setItem(key, JSON.stringify(next));
@@ -108,6 +110,7 @@ export default function Converter({ preview }: { preview: boolean }) {
         </nav>
       </header>
       <main>
+        <PageView page="Converter" />
         <div className="eyebrow">Travel tools</div>
         <h1>Currency converter</h1>
         <p>Compare one amount across your destinations.</p>

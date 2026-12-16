@@ -1,4 +1,5 @@
 "use client";
+import { PageView, track } from "../metrics";
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import {
@@ -132,6 +133,7 @@ export default function Planner({ preview }: { preview: boolean }) {
         </nav>
       </header>
       <main>
+        <PageView page="Trips" />
         <div className="trip-tools">
           <select
             aria-label="My trips"
@@ -382,6 +384,7 @@ export default function Planner({ preview }: { preview: boolean }) {
             e.preventDefault();
             if (mode === "trip") {
               if (!valid(draft) || !draft.name.trim()) return;
+              if (!draft.id) track("Trip created");
               update({ ...draft, id: draft.id || crypto.randomUUID(), name: draft.name.trim() });
             } else {
               if (

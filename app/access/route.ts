@@ -41,9 +41,13 @@ export async function POST(req: Request) {
   const owner = action !== "guest";
   const target = action === "super" ? "/super-admin" : owner ? "/admin" : "/";
   const destination = form.get("destination");
-  const retry = !owner && (destination === "trips" || destination === "currency-converter")
-    ? `/${destination}`
-    : target;
+  const retry =
+    !owner &&
+    (destination === "trips" ||
+      destination === "currency-converter" ||
+      (typeof destination === "string" && /^offers\/[a-zA-Z0-9_-]{1,80}$/.test(destination)))
+      ? `/${destination}`
+      : target;
   const now = Date.now();
   if (now >= reset) {
     reset = now + 600000;

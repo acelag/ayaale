@@ -1,3 +1,4 @@
+import Analytics from "./analytics";
 import Status from "./status";
 import { session, settings } from "../gate";
 import Login from "../login";
@@ -86,7 +87,8 @@ export default async function Admin({
         <Link href="/">View site →</Link>
       </nav>
       <div className="eyebrow">Super Admin</div>
-      <h1>Site settings</h1>
+      <h1>Dashboard</h1>
+      <Analytics/>
       <Status />
       {panel}
     </main>

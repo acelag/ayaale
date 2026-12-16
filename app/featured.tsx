@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { unit, Icon, money, price, remaining, type Hotel } from "./card";
+import Link from "next/link";
+import { offerPath, unit, Icon, money, price, remaining, type Hotel } from "./card";
 
 const headlines: Record<string, string> = {
   Beach: "by the sea.",
@@ -10,12 +11,10 @@ const headlines: Record<string, string> = {
 export default function Featured({
   offers,
   now,
-  open,
   browse,
 }: {
   offers: Hotel[];
   now: number;
-  open: (h: Hotel) => void;
   browse: () => void;
 }) {
   const [index, setIndex] = useState(0);
@@ -69,7 +68,9 @@ export default function Featured({
           <a href="#offers" onClick={browse}>
             Browse all offers <Icon kind="arrow" />
           </a>
-          <button onClick={() => open(hotel)}>View offer</button>
+          <Link prefetch={false} href={offerPath(hotel)}>
+            View offer
+          </Link>
         </div>
         <ul>
           <li>Live countdowns</li>
@@ -120,7 +121,9 @@ export default function Featured({
                         {h.kind ?? "Stays"} · {h.city}, Sri Lanka
                       </small>
                       <h2>
-                        <button onClick={() => open(h)}>{h.name}</button>
+                        <Link prefetch={false} href={offerPath(h)}>
+                          {h.name}
+                        </Link>
                       </h2>
                       <div className="hero-rate">
                         <span>

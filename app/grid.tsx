@@ -1,10 +1,11 @@
 "use client";
+import { PageView, track } from "./metrics";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import Featured from "./featured";
 import Link from "next/link";
-import { kinds, unit, Contacts, Card, Icon, remaining, price, money, type Hotel } from "./card";
+import { kinds, Card, Icon, price } from "./card";
 import { useOffers } from "./use-offers";
 export default function Grid({
   owner,
@@ -19,25 +20,17 @@ export default function Grid({
   const [kind, setKind] = useState("All");
   const [category, setCategory] = useState("All offers");
   const [saved, setSaved] = useState<string[]>([]);
+  useEffect(() => {
+    queueMicrotask(() => {
+      try {
+        const ids = JSON.parse(sessionStorage.getItem("ayaale.saved") || "[]");
+        if (Array.isArray(ids)) setSaved(ids);
+      } catch {}
+    });
+  }, []);
   const [onlySaved, setOnlySaved] = useState(false);
   const [sort, setSort] = useState("Ending soon");
 
-  const [selected, setSelected] = useState<Hotel>();
-  const dialog = useRef<HTMLDialogElement>(null);
-  function openOffer(h: Hotel) {
-    if (!dialog.current || dialog.current.open) return;
-    setSelected(h);
-    dialog.current.showModal();
-    if (!owner)
-      void fetch("/api/offers", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "view", id: h.id }),
-        keepalive: true,
-      }).catch(() => {
-        /* Analytics must not interrupt viewing an offer. */
-      });
-  }
   const { hotels, now, error } = useOffers();
   const active = (hotels ?? []).filter((h) => h.expires > now);
   const featured = kinds.flatMap((k) =>
@@ -77,7 +70,12 @@ export default function Grid({
           <Link href="/trips" className="text-sm font-semibold text-[#14624f] hover:underline">
             Trips
           </Link>
-          <Link href="/currency-converter" className="text-sm font-semibold text-[#14624f] hover:underline">Currency</Link>
+          <Link
+            href="/currency-converter"
+            className="text-sm font-semibold text-[#14624f] hover:underline"
+          >
+            Currency
+          </Link>
           {owner && (
             <Link className="adminlink" href={owner === "super" ? "/super-admin" : "/admin"}>
               {owner === "super" ? "Super Admin" : "Hotel Admin"}
@@ -98,6 +96,7 @@ export default function Grid({
         </nav>
       </header>
       <main>
+        <PageView page="Home" />
         {!onlySaved && hotels && (
           <Featured
             browse={() => {
@@ -107,7 +106,6 @@ export default function Grid({
             }}
             offers={featured}
             now={now}
-            open={openOffer}
           />
         )}
         <div id="offers" className="offer-heading">
@@ -207,8 +205,15 @@ export default function Grid({
                 h={h}
                 now={now}
                 liked={liked}
-                toggle={() => setSaved(liked ? saved.filter((n) => n !== h.id) : [...saved, h.id])}
-                details={() => openOffer(h)}
+                toggle={() => {
+                  if (!liked) track("Save", h.id);
+                  const next = liked ? saved.filter((n) => n !== h.id) : [...saved, h.id];
+                  setSaved(next);
+                  try {
+                    sessionStorage.setItem("ayaale.saved", JSON.stringify(next));
+                  } catch {}
+                }}
+                details
               />
             );
           })}
@@ -236,29 +241,6 @@ export default function Grid({
         )}
         <aside>Sample offers · Confirm availability and rates with the venue.</aside>
       </main>
-      <dialog ref={dialog} aria-labelledby="hotel">
-        <button className="close" aria-label="Close" onClick={() => dialog.current?.close()}>
-          <Icon kind="close" />
-        </button>
-        {selected && (
-          <>
-            <small>{selected.city}, Sri Lanka</small>
-            <h2 id="hotel">{selected.name}</h2>
-            <p>
-              {selected.kind ?? "Stays"} · {selected.room}{" "}
-              {unit(selected) === "night" ? "· 2 adults" : ""} · {selected.meal}
-            </p>
-            <strong>
-              LKR {money(price(selected))} per {unit(selected)}
-            </strong>
-            <p>
-              Save LKR {money(selected.rate - price(selected))} per {unit(selected)}
-            </p>
-            <p>{remaining(Math.ceil((selected.expires - now) / 1000))}</p>
-            {selected.expires > now && <Contacts h={selected} />}
-          </>
-        )}
-      </dialog>
     </>
   );
 }

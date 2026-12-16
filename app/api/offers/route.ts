@@ -3,24 +3,9 @@ import { compressCover } from "./compress";
 import { cleanContact } from "../../contact";
 import { hash, matches, allowed, settings, session } from "../../gate";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, rmSync } from "node:fs";
-import { kinds, type Hotel } from "../../card";
-import { seed } from "./seed";
+import { kinds } from "../../card";
+import { assigned, hotelId, read, save } from "./store";
 const production = process.env.NODE_ENV === "production";
-const file = ".stayday/offers.json";
-// Existing local inventory belongs to the original hotel account.
-type StoredOffer = Hotel & { accountId?: string };
-const hotelId = "original-hotel";
-const assigned = (h: StoredOffer) => (h.accountId ?? hotelId) === hotelId;
-function save(rows: StoredOffer[]) {
-  mkdirSync(".stayday", { recursive: true });
-  writeFileSync(file + ".tmp", JSON.stringify(rows));
-  renameSync(file + ".tmp", file);
-}
-async function read(): Promise<StoredOffer[]> {
-  if (production) return (await inventory()).map((r) => r.payload);
-  if (!existsSync(file)) save(seed(Date.now()));
-  return JSON.parse(readFileSync(file, "utf8"));
-}
 const counterFile = ".stayday/views.json";
 function localViews(): Record<string, number> {
   return existsSync(counterFile) ? JSON.parse(readFileSync(counterFile, "utf8")) : {};

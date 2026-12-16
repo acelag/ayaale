@@ -1,3 +1,4 @@
+import { GoogleAnalytics } from "./google";
 import Grid from "./grid";
 import { allowed, settings, session } from "./gate";
 import Login from "./login";
@@ -10,7 +11,13 @@ export default async function Home({
 }) {
   const s = await settings();
   const owner = (await session("super")) ? "super" : (await session("hotel")) ? "hotel" : null;
-  if (await allowed(s)) return <Grid owner={owner} privateView={s?.locked ?? true} />;
+  if (await allowed(s))
+    return (
+      <>
+        <Grid owner={owner} privateView={s?.locked ?? true} />
+        {!owner && <GoogleAnalytics title="Home" />}
+      </>
+    );
   return (
     <main className="launch">
       <div className="wordmark">ayaale.</div>

@@ -1,5 +1,6 @@
+import { GoogleAnalytics } from "../google";
 import Link from "next/link";
-import { allowed, settings } from "../gate";
+import { allowed, settings, session } from "../gate";
 import Login from "../login";
 import Planner from "./planner";
 export const dynamic = "force-dynamic";
@@ -22,5 +23,11 @@ export default async function Trips({
         <Login trips error={s ? (await searchParams).error : "offline"} />
       </main>
     );
-  return <Planner preview={!!s?.locked} />;
+  const owner = (await session("hotel")) || (await session("super"));
+  return (
+    <>
+      <Planner preview={!!s?.locked} />
+      {!owner && <GoogleAnalytics title="Trips" />}
+    </>
+  );
 }

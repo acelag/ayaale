@@ -1,5 +1,6 @@
+import { GoogleAnalytics } from "../google";
 import Link from "next/link";
-import { allowed, settings } from "../gate";
+import { allowed, settings, session } from "../gate";
 import Login from "../login";
 import Converter from "./converter";
 export const dynamic = "force-dynamic";
@@ -25,5 +26,11 @@ export default async function Currency({
         <Login converter error={s ? (await searchParams).error : "offline"} />
       </main>
     );
-  return <Converter preview={!!s?.locked} />;
+  const owner = (await session("hotel")) || (await session("super"));
+  return (
+    <>
+      <Converter preview={!!s?.locked} />
+      {!owner && <GoogleAnalytics title="Currency converter" />}
+    </>
+  );
 }

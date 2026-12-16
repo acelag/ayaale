@@ -57,7 +57,7 @@
   min-width: 0;
   padding: 0 14px;
   height: 58px;
-  background: white;
+  background-color: white;
   color: #152e28;
   border-radius: 12px;
   font-size: 16px;
@@ -74,7 +74,7 @@
   letter-spacing: -0.03em;
 }
 .fx-toolbar select {
-  width: 165px;
+  width: 176px;
   height: 42px;
   color: var(--green);
   border: 1px solid var(--line);

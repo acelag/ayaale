@@ -1,3 +1,5 @@
+import { track } from "./metrics";
+import Link from "next/link";
 import { type Contact, normalize } from "./contact";
 export const kinds = ["Stays", "Dining", "Day Outs"] as const;
 export const unit = (h: Hotel) => (!h.kind || h.kind === "Stays" ? "night" : "person");
@@ -60,6 +62,7 @@ export function remaining(s: number) {
   );
 }
 export const money = (value: number) => value.toLocaleString("en-US");
+export const offerPath = (h: Hotel) => "/offers/" + encodeURIComponent(h.id);
 export function Card({
   h,
   now,
@@ -71,7 +74,7 @@ export function Card({
   now: number;
   liked?: boolean;
   toggle?: () => void;
-  details?: () => void;
+  details?: boolean;
 }) {
   return (
     <article className="deal">
@@ -86,6 +89,14 @@ export function Card({
         <b>
           {h.discount}% <span>OFF</span>
         </b>
+        {details && (
+          <Link
+            prefetch={false}
+            href={offerPath(h)}
+            aria-label={"View " + h.name}
+            className="absolute inset-0"
+          />
+        )}
         {toggle && (
           <button
             className="like"
@@ -109,7 +120,15 @@ export function Card({
           <b>Save LKR {money(Math.round((h.rate - price(h)) * 100) / 100)}</b>
         </div>
         <div className="offer-kind">{h.kind ?? "Stays"}</div>
-        <h2>{h.name}</h2>
+        <h2>
+          {details ? (
+            <Link prefetch={false} href={offerPath(h)}>
+              {h.name}
+            </Link>
+          ) : (
+            h.name
+          )}
+        </h2>
         <small>
           <Icon kind="pin" />
           {h.city} · {h.room} · {h.meal}
@@ -119,9 +138,19 @@ export function Card({
             <Icon kind="clock" />
             {h.expires ? remaining(Math.ceil((h.expires - now) / 1000)) : "Set end date"}
           </span>
-          <button className="details" disabled={!details} onClick={details}>
-            Details <Icon kind="arrow" />
-          </button>
+          {details ? (
+            <Link
+              prefetch={false}
+              className="details flex items-center gap-2 font-semibold"
+              href={offerPath(h)}
+            >
+              Details <Icon kind="arrow" />
+            </Link>
+          ) : (
+            <button className="details" disabled>
+              Details <Icon kind="arrow" />
+            </button>
+          )}
         </footer>
         <Contacts h={h} preview={!details} />
       </div>
@@ -151,7 +180,13 @@ export function Contacts({ h, preview = false }: { h: Hotel; preview?: boolean }
   return (
     <div className="contacts">
       {c?.method !== "whatsapp" && (
-        <a aria-disabled={preview || !phone} href={!preview && phone ? "tel:" + phone : undefined}>
+        <a
+          onClick={() => {
+            if (!preview && phone) track("Call", h.id);
+          }}
+          aria-disabled={preview || !phone}
+          href={!preview && phone ? "tel:" + phone : undefined}
+        >
           <Icon kind="call" />
           <span>
             Call <b>{c ? format(phone) : "Sample only"}</b>
@@ -160,6 +195,9 @@ export function Contacts({ h, preview = false }: { h: Hotel; preview?: boolean }
       )}
       {c?.method !== "phone" && (
         <a
+          onClick={() => {
+            if (!preview && wa) track("WhatsApp", h.id);
+          }}
           aria-disabled={preview || !wa}
           href={!preview && wa ? "https://wa.me/" + wa.slice(1) + "?text=" + text : undefined}
           target="_blank"

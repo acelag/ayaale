@@ -1,11 +1,13 @@
 "use client";
 import { useState } from "react";
 export default function Login({
+  offerId,
   trips = false,
   converter = false,
   role = "guest",
   error,
 }: {
+  offerId?: string;
   trips?: boolean;
   converter?: boolean;
   role?: "guest" | "super" | "hotel";
@@ -15,6 +17,7 @@ export default function Login({
   const [show, setShow] = useState(false);
   return (
     <form className="entry" method="post" action="/access">
+      {offerId && <input type="hidden" name="destination" value={`offers/${offerId}`} />}
       {converter && <input type="hidden" name="destination" value="currency-converter" />}
       {trips && <input type="hidden" name="destination" value="trips" />}
       <input type="hidden" name="action" value={role} />

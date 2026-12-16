@@ -1,0 +1,133 @@
+.analytics {
+  margin: 28px 0;
+  font-size: 14px;
+}
+.analytics-head,
+.analytics-head > div,
+.events,
+.axis,
+.stat-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.analytics-head {
+  margin-bottom: 10px;
+}
+.analytics-head button,
+.analytics-head select {
+  background-color: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding-block: 9px;
+  padding-left: 14px;
+  color: var(--green);
+}
+.analytics-head button {
+  padding-right: 14px;
+}
+.analytics h3 {
+  font-weight: 700;
+  font-size: 16px;
+  margin-bottom: 8px;
+}
+.stat-grid,
+.insights {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 16px 0;
+}
+.stat-grid > div,
+.insights > div,
+.analytics-table {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px;
+}
+.stat-grid > div:first-child {
+  background: var(--green);
+  color: white;
+}
+.stat-grid strong {
+  display: block;
+  font-size: 32px;
+  letter-spacing: -1px;
+}
+.insights {
+  grid-template-columns: 1.5fr 1fr 1fr 1fr;
+}
+.stat-line {
+  padding: 3px 0;
+}
+.trend {
+  display: flex;
+  align-items: end;
+  height: 102px;
+  gap: 3px;
+  margin: 18px 0 8px;
+}
+.trend > div {
+  flex: 1;
+  background: #24866d;
+  border-radius: 4px 4px 0 0;
+}
+.axis,
+.analytics p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.events {
+  justify-content: start;
+  margin-bottom: 28px;
+}
+.events span {
+  background: #e6f0eb;
+  color: #164b3c;
+  padding: 7px 12px;
+  border-radius: 20px;
+}
+.analytics-table {
+  padding: 0;
+  overflow: auto;
+  max-height: 310px;
+  margin: 10px 0;
+}
+.analytics table {
+  width: 100%;
+  white-space: nowrap;
+  text-align: right;
+}
+.analytics :is(th, td) {
+  padding: 12px;
+  border-bottom: 1px solid #edf1ee;
+}
+.analytics th {
+  position: sticky;
+  top: 0;
+  background: #eff4ef;
+}
+.analytics :is(th, td):first-child {
+  text-align: left;
+}
+.analytics td a {
+  color: var(--green);
+  text-decoration: underline;
+}
+@media (max-width: 900px) {
+  .stat-grid,
+  .insights {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 550px) {
+  .insights {
+    grid-template-columns: 1fr;
+  }
+  .stat-grid > div {
+    padding: 12px;
+  }
+}
