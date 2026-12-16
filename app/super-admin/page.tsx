@@ -1,4 +1,5 @@
 import Analytics from "./analytics";
+import SnowWidget from "./snow-widget";
 import Status from "./status";
 import { session, settings } from "../gate";
 import Login from "../login";
@@ -88,7 +89,8 @@ export default async function Admin({
       </nav>
       <div className="eyebrow">Super Admin</div>
       <h1>Dashboard</h1>
-      <Analytics/>
+      {s && <SnowWidget initial={s.snowfall === true} />}
+      <Analytics />
       <Status />
       {panel}
     </main>

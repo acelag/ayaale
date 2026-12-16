@@ -1,4 +1,5 @@
 import { accountCookie, flowCookie } from "../account/session";
+import { saveSnowfall } from "../gate";
 import { NextResponse } from "next/server";
 import { hash, matches, token, settings, session, saveSettings, cookieName } from "../gate";
 const attempts = new Map<string, number>();
@@ -27,6 +28,15 @@ export async function POST(req: Request) {
     res.cookies.delete(cookieName("guest"));
     res.cookies.delete(cookieName("super"));
     return res;
+  }
+  if (action === "snowfall") {
+    if (!(await session("super"))) return new Response(null, { status: 403 });
+    const value = form.get("enabled");
+    if (value !== "true" && value !== "false") return new Response(null, { status: 400 });
+    try {
+      if (await saveSnowfall(value === "true")) return new Response(null, { status: 204 });
+    } catch {}
+    return new Response(null, { status: 503 });
   }
   if (action === "settings") {
     if (!(await session("super"))) return new Response(null, { status: 403 });

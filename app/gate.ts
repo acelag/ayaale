@@ -2,7 +2,12 @@ import { member } from "./account/session";
 import { cookies } from "next/headers";
 import { createHmac, timingSafeEqual, randomUUID } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync, renameSync, mkdirSync } from "node:fs";
-export type Settings = { locked: boolean; digest: string | null; revision: string };
+export type Settings = {
+  snowfall?: boolean;
+  locked: boolean;
+  digest: string | null;
+  revision: string;
+};
 const file = ".stayday/settings.json";
 export const initial: Settings = { locked: false, digest: null, revision: "initial" };
 export function hash(value: string) {
@@ -13,11 +18,12 @@ export function hash(value: string) {
 export function matches(a: string, b?: string | null) {
   return !!b && /^[a-f0-9]{64}$/.test(b) && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 }
-async function store(data?: Settings): Promise<Settings> {
+async function store(data?: Partial<Settings>): Promise<Settings> {
   if (process.env.NODE_ENV !== "production") {
+    const current = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : initial;
     if (data) {
       mkdirSync(".stayday", { recursive: true });
-      writeFileSync(file + ".tmp", JSON.stringify(data));
+      writeFileSync(file + ".tmp", JSON.stringify({ ...current, ...data }));
       renameSync(file + ".tmp", file);
     }
     return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : initial;
@@ -49,6 +55,9 @@ export async function settings() {
     console.error("Access settings unavailable", e instanceof Error ? e.message : "");
     return null;
   }
+}
+export async function saveSnowfall(snowfall: boolean) {
+  return (await store({ snowfall })).snowfall === snowfall;
 }
 export async function saveSettings(locked: boolean, pin: string) {
   const current = await store();

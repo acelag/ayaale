@@ -1,4 +1,5 @@
 import { GoogleAnalytics } from "./google";
+import Snowfall from "./snowfall";
 import Grid from "./grid";
 import { allowed, settings, session } from "./gate";
 import Login from "./login";
@@ -14,12 +15,14 @@ export default async function Home({
   if (await allowed(s))
     return (
       <>
+        {s?.snowfall && <Snowfall />}
         <Grid owner={owner} privateView={s?.locked ?? true} />
         {!owner && <GoogleAnalytics title="Home" />}
       </>
     );
   return (
     <main className="launch">
+      {s?.snowfall && <Snowfall />}
       <div className="wordmark">ayaale.</div>
       <div className="eyebrow">Something good is on its way</div>
       <h1>
