@@ -1,3 +1,4 @@
+import { accountCookie, flowCookie } from "../account/session";
 import { NextResponse } from "next/server";
 import { hash, matches, token, settings, session, saveSettings, cookieName } from "../gate";
 const attempts = new Map<string, number>();
@@ -21,6 +22,8 @@ export async function POST(req: Request) {
   const action = form.get("action");
   if (action === "logout") {
     const res = go("/");
+    res.cookies.delete(accountCookie);
+    res.cookies.delete(flowCookie);
     res.cookies.delete(cookieName("guest"));
     res.cookies.delete(cookieName("super"));
     return res;
@@ -76,6 +79,10 @@ export async function POST(req: Request) {
     return go(retry + "?error=invalid");
   attempts.delete(bucket);
   const res = go(retry);
+  if (owner) {
+    res.cookies.delete(accountCookie);
+    res.cookies.delete(flowCookie);
+  }
   const maxAge = owner ? 28800 : 86400;
   res.cookies.set(cookieName(action), token(action, s?.revision ?? "", now + maxAge * 1000), {
     httpOnly: true,

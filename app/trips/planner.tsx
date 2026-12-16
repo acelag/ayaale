@@ -28,7 +28,12 @@ const airports = [
   "Singapore (SIN)",
   "Dubai (DXB)",
 ];
-export default function Planner({ preview }: { preview: boolean }) {
+export default function Planner({ preview, account }: { preview: boolean; account?: string }) {
+  const revision = useRef<string | null>(null);
+  const pending = useRef(Promise.resolve());
+  const [ready, setReady] = useState(!account);
+  const [saving, setSaving] = useState(false);
+  const [guest, setGuest] = useState(false);
   const [trips, setTrips] = useState<Trip[]>([]);
   const [selected, select] = useState("");
   const [notice, setNotice] = useState("Loading trips…");
@@ -40,6 +45,29 @@ export default function Planner({ preview }: { preview: boolean }) {
   const [filter, setFilter] = useState("All");
   const current = trips.find((t) => t.id === selected) ?? trips[0];
   useEffect(() => {
+    if (account) {
+      const c = new AbortController();
+      void fetch("/api/trips", { cache: "no-store", signal: c.signal })
+        .then(async (res) => {
+          if (!res.ok) throw Error();
+          const data = await res.json();
+          if (c.signal.aborted) return;
+          const list: Trip[] = data === null ? [sample] : data.plans;
+          if (!Array.isArray(list) || !list.every(valid)) throw Error();
+          revision.current = data?.revision ?? null;
+          setTrips(list);
+          select(list[0]?.id ?? "");
+          setReady(true);
+          setNotice("");
+          try {
+            setGuest(!!localStorage.getItem(key));
+          } catch {}
+        })
+        .catch(() => {
+          if (!c.signal.aborted) setNotice("Could not load your account trips. Refresh to retry.");
+        });
+      return () => c.abort();
+    }
     function load() {
       try {
         const saved = localStorage.getItem(key);
@@ -61,11 +89,47 @@ export default function Planner({ preview }: { preview: boolean }) {
       cancelAnimationFrame(frame);
       window.removeEventListener("storage", sync);
     };
-  }, []);
+  }, [account]);
+  useEffect(() => {
+    if (!saving) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = true;
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [saving]);
   function save(list: Trip[]) {
+    if (!ready) return;
     setTrips(list);
     select(list[0]?.id ?? "");
     try {
+      if (account) {
+        setSaving(true);
+        setNotice("Saving…");
+        const task = pending.current
+          .then(async () => {
+            const res = await fetch("/api/trips", {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ account, plans: list, revision: revision.current }),
+            });
+            if (!res.ok) throw Error();
+            revision.current = (await res.json()).revision;
+            if (pending.current === task) setNotice("");
+          })
+          .catch(() => {
+            if (pending.current === task)
+              setNotice(
+                "Changes were not saved. Download a backup before refreshing or signing in again.",
+              );
+          })
+          .finally(() => {
+            if (pending.current === task) setSaving(false);
+          });
+        pending.current = task;
+        return;
+      }
       localStorage.setItem(key, JSON.stringify(list));
       setNotice("");
     } catch {
@@ -123,7 +187,12 @@ export default function Planner({ preview }: { preview: boolean }) {
           <Link href="/">Offers</Link>
           <Link href="/currency-converter">Currency</Link>
           <strong>My trips</strong>
-          {preview && (
+          {!account && (
+            <Link href="/account" className="font-semibold underline">
+              Sign in / Register
+            </Link>
+          )}
+          {(preview || account) && (
             <form action="/access" method="post">
               <button name="action" value="logout">
                 Sign out
@@ -134,6 +203,46 @@ export default function Planner({ preview }: { preview: boolean }) {
       </header>
       <main>
         <PageView page="Trips" />
+        {!account && (
+          <div className="my-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#d5ded6] bg-white p-5">
+            <div>
+              <strong>Take your trips with you</strong>
+              <p>Sign in with Google or email to save plans across devices.</p>
+            </div>
+            <Link
+              className="rounded-xl bg-[#14624f] px-4 py-3 text-sm font-semibold text-white"
+              href="/account"
+            >
+              Sign in or register
+            </Link>
+          </div>
+        )}
+        {account && guest && ready && (
+          <button
+            className="my-4"
+            onClick={() => {
+              try {
+                const local = JSON.parse(localStorage.getItem(key) || "[]") as Trip[];
+                if (!Array.isArray(local) || !local.every(valid)) throw Error();
+                if (
+                  local.length &&
+                  confirm(
+                    "Copy " +
+                      local.length +
+                      " browser trips into this account? Only import your own plans.",
+                  )
+                ) {
+                  save([...local.map((t) => ({ ...t, id: crypto.randomUUID() })), ...trips]);
+                  setGuest(false);
+                }
+              } catch {
+                setNotice("Could not read browser trips.");
+              }
+            }}
+          >
+            Import guest trips from this browser
+          </button>
+        )}
         <div className="trip-tools">
           <select
             aria-label="My trips"
@@ -150,6 +259,7 @@ export default function Planner({ preview }: { preview: boolean }) {
             ))}
           </select>
           <button
+            disabled={!ready}
             className="primary"
             onClick={() => tripForm({ ...blank, start: new Date().toLocaleDateString("sv-SE") })}
           >
@@ -347,13 +457,21 @@ export default function Planner({ preview }: { preview: boolean }) {
           </>
         )}
         <div className="local-tools">
-          <p>Saved in this browser only. Download a backup to move your trips to another device.</p>
+          <p>
+            {account
+              ? "Private account trips · Changes save automatically."
+              : "Saved in this browser only. Download a backup to move your trips to another device."}
+          </p>
           <div className="trip-actions">
             <button disabled={!trips.length} onClick={backup}>
               Download backup
             </button>
-            <button onClick={() => picker.current?.click()}>Import trips</button>
-            <button onClick={() => tripForm({ ...sample, id: "" })}>Vietnam template</button>
+            <button disabled={!ready} onClick={() => picker.current?.click()}>
+              Import trips
+            </button>
+            <button disabled={!ready} onClick={() => tripForm({ ...sample, id: "" })}>
+              Vietnam template
+            </button>
           </div>
           <input
             hidden

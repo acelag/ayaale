@@ -1,22 +1,25 @@
 import { recordView, inventory, coverBytes, persist } from "./database";
 import { compressCover } from "./compress";
 import { cleanContact } from "../../contact";
-import { hash, matches, allowed, settings, session } from "../../gate";
+import { hotelAccount, hash, matches, allowed, settings, session } from "../../gate";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, rmSync } from "node:fs";
 import { kinds } from "../../card";
-import { assigned, hotelId, read, save } from "./store";
+import { assigned, read, save } from "./store";
 const production = process.env.NODE_ENV === "production";
 const counterFile = ".stayday/views.json";
 function localViews(): Record<string, number> {
   return existsSync(counterFile) ? JSON.parse(readFileSync(counterFile, "utf8")) : {};
 }
 async function managedOffers() {
+  const owner = await hotelAccount();
   if (production)
     return (await inventory())
-      .filter((r) => assigned(r.payload))
+      .filter((r) => assigned(r.payload, owner))
       .map((r) => ({ ...r.payload, views: r.views }));
   const counts = localViews();
-  return (await read()).filter(assigned).map((h) => ({ ...h, views: counts[h.id] ?? 0 }));
+  return (await read())
+    .filter((h) => assigned(h, owner))
+    .map((h) => ({ ...h, views: counts[h.id] ?? 0 }));
 }
 async function view(id: string) {
   if ((await session("hotel")) || (await session("super")))
@@ -45,7 +48,7 @@ export async function GET(req: Request) {
     if (
       !row ||
       !(
-        ((await session("hotel")) && assigned(row)) ||
+        assigned(row, await hotelAccount()) ||
         (row.expires > Date.now() && (await allowed(await settings())))
       )
     )
@@ -124,7 +127,8 @@ export async function POST(req: Request) {
   const conflict = () => fail("Offer changed. Refresh and try again.", 409);
   const index = rows.findIndex((h) => h.id === body.id);
   if (body.id && index < 0) return fail("This offer no longer exists.", 404);
-  if (!scoped && index >= 0 && !assigned(rows[index])) return fail("Offer unavailable.", 403);
+  if (!scoped && index >= 0 && !assigned(rows[index], await hotelAccount()))
+    return fail("Offer unavailable.", 403);
   if (body.action === "invite" && index >= 0) {
     const expiry = String(Date.now() + 86400000);
     return Response.json({
@@ -143,6 +147,8 @@ export async function POST(req: Request) {
     }
     return Response.json({ name: h.name, city: h.city, contact: h.contact });
   }
+  const hotelId = await hotelAccount();
+  if (!hotelId) return fail("Please sign in.", 403);
   const previous = rows[index]?.image;
   if (body.remove === true && index >= 0) rows.splice(index, 1);
   else {

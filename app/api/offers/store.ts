@@ -6,8 +6,9 @@ const production = process.env.NODE_ENV === "production";
 const file = ".stayday/offers.json";
 // Existing local inventory belongs to the original hotel account.
 type StoredOffer = Hotel & { accountId?: string };
-export const hotelId = "original-hotel";
-export const assigned = (h: StoredOffer) => (h.accountId ?? hotelId) === hotelId;
+const hotelId = "original-hotel";
+export const assigned = (h: StoredOffer, owner: string | null) =>
+  (h.accountId ?? hotelId) === owner;
 export function save(rows: StoredOffer[]) {
   mkdirSync(".stayday", { recursive: true });
   writeFileSync(file + ".tmp", JSON.stringify(rows));

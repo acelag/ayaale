@@ -2,6 +2,7 @@ import { GoogleAnalytics } from "../google";
 import Link from "next/link";
 import { allowed, settings, session } from "../gate";
 import Login from "../login";
+import { member } from "../account/session";
 import Planner from "./planner";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "My trips | Ayaale", robots: { index: false, follow: false } };
@@ -23,10 +24,11 @@ export default async function Trips({
         <Login trips error={s ? (await searchParams).error : "offline"} />
       </main>
     );
+  const user = await member();
   const owner = (await session("hotel")) || (await session("super"));
   return (
     <>
-      <Planner preview={!!s?.locked} />
+      <Planner key={user?.value ?? "guest"} account={user?.value} preview={!!s?.locked} />
       {!owner && <GoogleAnalytics title="Trips" />}
     </>
   );

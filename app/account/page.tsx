@@ -1,0 +1,87 @@
+import Link from "next/link";
+import "./account.css";
+const messages: Record<string, string> = {
+  sent: "Check your inbox. Open the link in this browser within one hour to finish signing in.",
+  google: "Google sign-in is not enabled yet. Continue with email instead.",
+  delivery: "We couldn’t send a link. Check the address or try again later.",
+  limit: "Too many requests. Wait a few minutes before requesting a new link.",
+  expired: "This sign-in link is invalid or expired. Start again in this browser.",
+  email: "Enter a valid email address.",
+  offline: "Sign-in is temporarily unavailable. Please try again.",
+};
+export const metadata = { title: "Sign in | Ayaale", robots: { index: false, follow: false } };
+export default async function Account({
+  searchParams,
+}: {
+  searchParams: Promise<{ role?: string; status?: string }>;
+}) {
+  const { role, status } = await searchParams;
+  const hotel = role === "hotel";
+  return (
+    <main className="member">
+      <Link className="wordmark" href="/">
+        ayaale.
+      </Link>
+      <section>
+        <div className="eyebrow">{hotel ? "Hotel owner" : "Traveller"}</div>
+        <h1>{hotel ? "Manage your offers" : "Take your trips with you"}</h1>
+        <p>
+          Sign in or create a free account.{" "}
+          {hotel
+            ? "Each account manages its own hotel offers."
+            : "Access your private plans across devices. Guest trips stay in this browser until you import them."}
+        </p>
+        {status && Object.hasOwn(messages, status) && (
+          <div className="message" role="status">
+            {messages[status]}
+          </div>
+        )}
+        <form method="post" action="/account/auth">
+          <input type="hidden" name="role" value={hotel ? "hotel" : "traveller"} />
+          <button name="provider" value="google" formNoValidate>
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="#4285F4"
+                d="M22.6 12.2c0-.8-.1-1.6-.2-2.2H12v4.2h6a5 5 0 0 1-2.2 3.4v2.8h3.6c2.1-2 3.2-4.8 3.2-8.2Z"
+              />
+              <path
+                fill="#34A853"
+                d="M12 23c3 0 5.6-1 7.4-2.6l-3.6-2.8A6.6 6.6 0 0 1 5.7 14H2v2.9A11 11 0 0 0 12 23Z"
+              />
+              <path fill="#FBBC05" d="M5.7 14a7 7 0 0 1 0-4H2a11 11 0 0 0 0 7Z" />
+              <path
+                fill="#EA4335"
+                d="M12 5.4c1.7 0 3.2.6 4.4 1.7l3.2-3.2A11 11 0 0 0 2 7l3.7 3A6.6 6.6 0 0 1 12 5.4Z"
+              />
+            </svg>
+            Continue with Google
+          </button>
+        </form>
+        <div className="divider">or</div>
+        <form method="post" action="/account/auth">
+          <input type="hidden" name="role" value={hotel ? "hotel" : "traveller"} />
+          <label htmlFor="address">Email address</label>
+          <input
+            id="address"
+            name="email"
+            autoComplete="email"
+            type="email"
+            placeholder="you@example.com"
+            maxLength={254}
+            required
+          />
+          <button className="email" name="provider" value="email">
+            Email me a sign-in link
+          </button>
+        </form>
+        <p>No password needed. New accounts are created when you verify your email.</p>
+        <Link href={hotel ? "/account" : "/account?role=hotel"}>
+          {hotel ? "Sign in as a traveller" : "Sign in as a hotel owner"}
+        </Link>
+      </section>
+      <Link href={hotel ? "/admin" : "/trips"}>
+        {hotel ? "← Back to Hotel Admin" : "Continue as guest →"}
+      </Link>
+    </main>
+  );
+}

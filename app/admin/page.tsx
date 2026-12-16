@@ -17,7 +17,15 @@ export default async function Admin({
         </Link>
         <h1>Hotel Admin sign in</h1>
         <p>Manage your offers and guest contact details.</p>
-        <Login role="hotel" error={error} />
+        <Link className="publish inline-flex justify-center" href="/account?role=hotel">
+          Sign in or register with email or Google
+        </Link>
+        <details open={!!error} className="my-5">
+          <summary className="cursor-pointer text-sm font-semibold">
+            Original hotel password login
+          </summary>
+          <Login role="hotel" error={error} />
+        </details>
         <Link className="back-home" href="/">
           ← Back to Ayaale
         </Link>

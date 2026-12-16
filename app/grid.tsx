@@ -76,6 +76,11 @@ export default function Grid({
           >
             Currency
           </Link>
+          {!owner && (
+            <Link className="text-sm font-semibold text-[#14624f]" href="/admin">
+              Hotel owners
+            </Link>
+          )}
           {owner && (
             <Link className="adminlink" href={owner === "super" ? "/super-admin" : "/admin"}>
               {owner === "super" ? "Super Admin" : "Hotel Admin"}

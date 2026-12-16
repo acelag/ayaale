@@ -1,3 +1,4 @@
+import { member } from "./account/session";
 import { cookies } from "next/headers";
 import { createHmac, timingSafeEqual, randomUUID } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync, renameSync, mkdirSync } from "node:fs";
@@ -68,7 +69,15 @@ export function token(role: Role, revision: string, expires: number) {
         : revision;
   return expires + "." + hash(JSON.stringify([role, version, expires]));
 }
+export async function hotelAccount() {
+  const user = await member();
+  if (user) return user.role === "hotel" ? user.value : null;
+  return (await legacySession("hotel")) ? "original-hotel" : null;
+}
 export async function session(role: Role, revision = "") {
+  return role === "hotel" ? !!(await hotelAccount()) : legacySession(role, revision);
+}
+async function legacySession(role: Role, revision = "") {
   const raw = (await cookies()).get(cookieName(role))?.value;
   if (!raw || !process.env.AYAALE_KEY) return false;
   const [expiry, signature] = raw.split(".");
