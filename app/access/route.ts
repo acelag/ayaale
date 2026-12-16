@@ -40,7 +40,10 @@ export async function POST(req: Request) {
     return new Response(null, { status: 400 });
   const owner = action !== "guest";
   const target = action === "super" ? "/super-admin" : owner ? "/admin" : "/";
-  const retry = !owner && form.get("destination") === "trips" ? "/trips" : target;
+  const destination = form.get("destination");
+  const retry = !owner && (destination === "trips" || destination === "currency-converter")
+    ? `/${destination}`
+    : target;
   const now = Date.now();
   if (now >= reset) {
     reset = now + 600000;
@@ -68,7 +71,7 @@ export async function POST(req: Request) {
   )
     return go(retry + "?error=invalid");
   attempts.delete(bucket);
-  const res = go(!owner && form.get("destination") === "trips" ? "/trips" : target);
+  const res = go(retry);
   const maxAge = owner ? 28800 : 86400;
   res.cookies.set(cookieName(action), token(action, s?.revision ?? "", now + maxAge * 1000), {
     httpOnly: true,

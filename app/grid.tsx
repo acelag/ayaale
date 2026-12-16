@@ -70,13 +70,14 @@ export default function Grid({
         </div>
       )}
       <header>
-        <nav>
+        <nav className="flex-wrap gap-2 max-sm:h-auto max-sm:py-3">
           <Link href="/" className="wordmark" aria-label="Ayaale home">
             ayaale<span aria-hidden="true">.</span>
           </Link>
           <Link href="/trips" className="text-sm font-semibold text-[#14624f] hover:underline">
             Trips
           </Link>
+          <Link href="/currency-converter" className="text-sm font-semibold text-[#14624f] hover:underline">Currency</Link>
           {owner && (
             <Link className="adminlink" href={owner === "super" ? "/super-admin" : "/admin"}>
               {owner === "super" ? "Super Admin" : "Hotel Admin"}

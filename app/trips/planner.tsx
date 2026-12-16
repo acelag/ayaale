@@ -115,11 +115,12 @@ export default function Planner({ preview }: { preview: boolean }) {
   return (
     <div className="trips">
       <header>
-        <nav>
+        <nav className="flex-wrap max-sm:h-auto max-sm:py-3">
           <Link className="wordmark" href="/">
             ayaale.
           </Link>
           <Link href="/">Offers</Link>
+          <Link href="/currency-converter">Currency</Link>
           <strong>My trips</strong>
           {preview && (
             <form action="/access" method="post">
