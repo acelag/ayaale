@@ -1,3 +1,4 @@
+import SiteFooter from "./site-footer";
 import { GoogleAnalytics } from "./google";
 import Snowfall from "./snowfall";
 import Grid from "./grid";
@@ -18,25 +19,29 @@ export default async function Home({
         {s?.snowfall && <Snowfall />}
         <Grid owner={owner} privateView={s?.locked ?? true} />
         {!owner && <GoogleAnalytics title="Home" />}
+        <SiteFooter />
       </>
     );
   return (
-    <main className="launch">
-      {s?.snowfall && <Snowfall />}
-      <div className="wordmark">ayaale.</div>
-      <div className="eyebrow">Something good is on its way</div>
-      <h1>
-        A little more to
-        <br />
-        look forward to.
-      </h1>
-      <p>
-        Good stays, memorable meals and days well spent. We’re getting Ayaale ready to help you
-        discover a little more of Sri Lanka.
-      </p>
-      <strong>Coming soon</strong>
-      <small>Stays · Dining · Day Outs</small>
-      <Login error={s ? (await searchParams).error : "offline"} />
-    </main>
+    <>
+      <main className="launch">
+        {s?.snowfall && <Snowfall />}
+        <div className="wordmark">ayaale.</div>
+        <div className="eyebrow">Something good is on its way</div>
+        <h1>
+          A little more to
+          <br />
+          look forward to.
+        </h1>
+        <p>
+          Good stays, memorable meals and days well spent. We’re getting Ayaale ready to help you
+          discover a little more of Sri Lanka.
+        </p>
+        <strong>Coming soon</strong>
+        <small>Stays · Dining · Day Outs</small>
+        <Login error={s ? (await searchParams).error : "offline"} />
+      </main>
+      <SiteFooter compact />
+    </>
   );
 }

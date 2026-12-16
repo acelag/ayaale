@@ -62,7 +62,7 @@ export default function Grid({
           </form>
         </div>
       )}
-      <header>
+      <header id="top">
         <nav className="flex-wrap gap-2 max-sm:h-auto max-sm:py-3">
           <Link href="/" className="wordmark" aria-label="Ayaale home">
             ayaale<span aria-hidden="true">.</span>
