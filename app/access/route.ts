@@ -1,3 +1,5 @@
+import { routes } from "../seo";
+import { saveSeo } from "../gate";
 import { accountCookie, flowCookie } from "../account/session";
 import { saveSnowfall } from "../gate";
 import { NextResponse } from "next/server";
@@ -28,6 +30,40 @@ export async function POST(req: Request) {
     res.cookies.delete(cookieName("guest"));
     res.cookies.delete(cookieName("super"));
     return res;
+  }
+  if (action === "seo") {
+    if (!(await session("super"))) return new Response(null, { status: 403 });
+    const invalid = () => new Response(null, { status: 400 });
+    let data;
+    try {
+      data = JSON.parse(String(form.get("settings")));
+    } catch {
+      return invalid();
+    }
+    const { enabled, offers, title, description, hidden } = data ?? {};
+    if (
+      typeof enabled !== "boolean" ||
+      typeof offers !== "boolean" ||
+      typeof title !== "string" ||
+      typeof description !== "string" ||
+      title.length > 90 ||
+      description.length > 220 ||
+      !Array.isArray(hidden) ||
+      !hidden.every((path) => typeof path === "string" && path !== "/" && routes.includes(path))
+    )
+      return invalid();
+    try {
+      await saveSeo({
+        enabled,
+        offers,
+        title: title.trim(),
+        description: description.trim(),
+        hidden: [...new Set<string>(hidden)],
+      });
+      return new Response(null, { status: 204 });
+    } catch {
+      return new Response(null, { status: 503 });
+    }
   }
   if (action === "snowfall") {
     if (!(await session("super"))) return new Response(null, { status: 403 });

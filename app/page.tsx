@@ -1,3 +1,5 @@
+import SiteHeader from "./site-header";
+import { pageMeta } from "./seo";
 import type { Metadata } from "next";
 import { cache } from "react";
 import SiteFooter from "./site-footer";
@@ -9,21 +11,8 @@ import Login from "./login";
 export const dynamic = "force-dynamic";
 const siteSettings = cache(settings);
 const url = "https://ayaale.com/";
-const title = "Ayaale | Hotel Offers, Dining & Day Outs in Sri Lanka";
 export async function generateMetadata(): Promise<Metadata> {
-  const site = await siteSettings();
-  const description =
-    site && !site.locked
-      ? "Compare hotel deals, dining offers and day packages across Sri Lanka. Check prices and discounts, contact hotels directly and plan your next trip."
-      : "Coming soon to Sri Lanka. Discover hotel deals, dining offers and day packages with Ayaale, and plan your next getaway in one place.";
-  return {
-    title,
-    description,
-    alternates: { canonical: url },
-    robots: { index: true, follow: true },
-    openGraph: { type: "website", siteName: "Ayaale", title, description, url },
-    twitter: { card: "summary", title, description },
-  };
+  return pageMeta(await siteSettings(), "/");
 }
 function SiteIdentity() {
   return (
@@ -44,16 +33,18 @@ function SiteIdentity() {
 export default async function Home({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; saved?: string }>;
 }) {
   const s = await siteSettings();
   const owner = (await session("super")) ? "super" : (await session("hotel")) ? "hotel" : null;
+  const saved = (await searchParams).saved === "1";
   if (await allowed(s))
     return (
       <>
         {s?.snowfall && <Snowfall />}
         <SiteIdentity />
-        <Grid owner={owner} privateView={s?.locked ?? true} />
+        <SiteHeader preview={s?.locked ?? true} />
+        <Grid onlySaved={saved} key={saved ? "saved" : "offers"} />
         {!owner && <GoogleAnalytics title="Home" />}
         <SiteFooter />
       </>

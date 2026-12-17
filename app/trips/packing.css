@@ -1,0 +1,56 @@
+.packing {
+  margin-top: 14px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 0 18px;
+  font-size: 14px;
+}
+.packing summary, .bag-line, .packing form, .bag-line label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.packing summary {
+  cursor: pointer;
+  padding: 16px 0;
+  flex-wrap: wrap;
+}
+.packing summary::-webkit-details-marker {display:none}
+.packing summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border: solid var(--green);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.packing[open] summary::after {transform:rotate(225deg)}
+.packing strong {font-size:16px}
+.packing summary strong, .bag-line span {margin-right:auto}
+.packing progress {width:20%;height:8px;accent-color:var(--green)}
+.packing span, .packing p {font-size:13px;color:#536960}
+.packing p[role=alert] {color:#a33711;font-weight:600}
+.packing section {border-block-start:1px solid var(--line);margin-top:14px;padding-top:14px}
+.bag-size {display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0}
+.bag-size label {font-size:12px;text-transform:capitalize;min-width:0}
+.packing input:not([type=checkbox]) {
+  width:100%;min-width:0;border:1px solid var(--line);border-radius:9px;padding:8px;font-size:16px;
+}
+.bag-line {min-height:38px}
+.bag-line label {flex:1;cursor:pointer;min-width:0}
+.bag-line input {accent-color:var(--green);width:17px;height:17px;flex:none}
+.bag-line label:has(:checked) {color:#63746c;text-decoration:line-through}
+.bag-line select {width:80px;font-size:13px;color:var(--green)}
+.packing button {white-space:nowrap;font-size:13px;padding:6px}
+.bag-line label ~ button {font-size:20px;line-height:1}
+.packing form {margin:12px 0 18px}
+@media(max-width:600px){
+  .packing {padding:0 12px}
+  .packing progress {display:none}
+  .bag-size {grid-template-columns:repeat(3,1fr)}
+  .bag-line {gap:6px;min-height:44px}
+}
+@media print {
+  .packing form,.packing button,.packing select {display:none}
+}

@@ -1,8 +1,10 @@
+import type { SeoConfig } from "./seo";
 import { member } from "./account/session";
 import { cookies } from "next/headers";
 import { createHmac, timingSafeEqual, randomUUID } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync, renameSync, mkdirSync } from "node:fs";
 export type Settings = {
+  seo?: SeoConfig | null;
   snowfall?: boolean;
   locked: boolean;
   digest: string | null;
@@ -55,6 +57,9 @@ export async function settings() {
     console.error("Access settings unavailable", e instanceof Error ? e.message : "");
     return null;
   }
+}
+export async function saveSeo(seo: SeoConfig) {
+  return store({ seo });
 }
 export async function saveSnowfall(snowfall: boolean) {
   return (await store({ snowfall })).snowfall === snowfall;

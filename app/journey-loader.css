@@ -1,0 +1,120 @@
+.journey-loader {
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  background: radial-gradient(ellipse at center, #fffdf5 0%, #fafaf7 65%);
+}
+.journey-art {
+  width: min(260px, 74vw);
+  text-align: center;
+  animation: journey-in 0.28s ease-out both;
+}
+.journey-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.journey-plane {
+  offset-path: path("M33 79Q89 1 217 53");
+  offset-distance: 75%;
+  animation: journey-flight 3.6s ease-in-out -2s infinite;
+}
+.journey-sun {
+  animation: journey-rise 3.6s ease-in-out infinite alternate;
+}
+.journey-clouds {
+  animation: journey-sway 4s ease-in-out infinite alternate;
+}
+.journey-waves {
+  animation: journey-sway 2s ease-in-out infinite alternate-reverse;
+}
+.journey-name {
+  color: #105747;
+  font-weight: 750;
+  letter-spacing: -0.065em;
+  font-size: clamp(40px, 10vw, 52px);
+  line-height: 1.2;
+  margin: 10px 0 28px;
+}
+.journey-name span {
+  display: inline-block;
+  width: 0.16em;
+  height: 0.16em;
+  background: #edaa42;
+  margin-left: 0.06em;
+  border-radius: 50%;
+}
+.journey-track {
+  height: 3px;
+  border-radius: 9px;
+  width: 104px;
+  background: #dcece5;
+  overflow: hidden;
+  margin: auto;
+}
+.journey-track::after {
+  content: "";
+  display: block;
+  width: 42%;
+  height: 100%;
+  border-radius: inherit;
+  background: #21745d;
+  animation: journey-scan 1.5s ease-in-out infinite alternate;
+}
+@keyframes journey-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+@keyframes journey-flight {
+  0% {
+    offset-distance: 0;
+    opacity: 0;
+  }
+  15%,
+  82% {
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+@keyframes journey-rise {
+  from {
+    transform: translateY(7px);
+  }
+  to {
+    transform: translateY(-4px);
+  }
+}
+@keyframes journey-sway {
+  from {
+    transform: translateX(-6px);
+  }
+  to {
+    transform: translateX(6px);
+  }
+}
+@keyframes journey-scan {
+  to {
+    transform: translateX(138%);
+  }
+}
+@supports not (offset-path: path("M0 0L1 1")) {
+  .journey-plane {
+    transform: translate(175px, 40px) rotate(12deg);
+    animation: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journey-loader *,
+  .journey-track::after {
+    animation: none;
+  }
+  .journey-track {
+    display: none;
+  }
+}

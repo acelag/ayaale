@@ -1,6 +1,6 @@
 "use client";
 import { PageView, track } from "../metrics";
-import Link from "next/link";
+
 import { useEffect, useState } from "react";
 import "./currency.css";
 
@@ -27,7 +27,7 @@ function format(value: number) {
       : { minimumFractionDigits: 2, maximumFractionDigits: 2 },
   );
 }
-export default function Converter({ preview }: { preview: boolean }) {
+export default function Converter() {
   const [amount, setAmount] = useState("100");
   const [codes, setCodes] = useState(defaults);
   const [feed, setFeed] = useState<Feed>();
@@ -94,21 +94,6 @@ export default function Converter({ preview }: { preview: boolean }) {
   const usable = amount !== "" && number >= 0 && number <= 1e15;
   return (
     <div className="fx">
-      <header>
-        <nav>
-          <Link className="wordmark" href="/">
-            ayaale.
-          </Link>
-          <Link href="/trips">My trips</Link>
-          {preview && (
-            <form method="post" action="/access">
-              <button name="action" value="logout">
-                Sign out
-              </button>
-            </form>
-          )}
-        </nav>
-      </header>
       <main>
         <PageView page="Converter" />
         <div className="eyebrow">Travel tools</div>

@@ -1,19 +1,22 @@
+import SiteHeader from "../site-header";
+import { cache } from "react";
+import { pageMeta } from "../seo";
 import { GoogleAnalytics } from "../google";
 import Link from "next/link";
 import { allowed, settings, session } from "../gate";
 import Login from "../login";
 import Converter from "./converter";
 export const dynamic = "force-dynamic";
-export const metadata = {
-  title: "Currency converter | Ayaale",
-  robots: { index: false, follow: false },
-};
+const getSite = cache(settings);
+export async function generateMetadata() {
+  return pageMeta(await getSite(), "/currency-converter");
+}
 export default async function Currency({
   searchParams,
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
-  const s = await settings();
+  const s = await getSite();
   if (!(await allowed(s)))
     return (
       <main className="launch">
@@ -29,7 +32,8 @@ export default async function Currency({
   const owner = (await session("hotel")) || (await session("super"));
   return (
     <>
-      <Converter preview={!!s?.locked} />
+      <SiteHeader preview={!!s?.locked} />
+      <Converter />
       {!owner && <GoogleAnalytics title="Currency converter" />}
     </>
   );

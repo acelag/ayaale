@@ -1,3 +1,6 @@
+import SiteHeader from "../site-header";
+import { cache } from "react";
+import { pageMeta } from "../seo";
 import { GoogleAnalytics } from "../google";
 import Link from "next/link";
 import { allowed, settings, session } from "../gate";
@@ -5,13 +8,18 @@ import Login from "../login";
 import { member } from "../account/session";
 import Planner from "./planner";
 export const dynamic = "force-dynamic";
-export const metadata = { title: "My trips | Ayaale", robots: { index: false, follow: false } };
+const getSite = cache(settings);
+export async function generateMetadata() {
+  if (await member())
+    return { title: "My trips | Ayaale", robots: { index: false, follow: false } };
+  return pageMeta(await getSite(), "/trips");
+}
 export default async function Trips({
   searchParams,
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
-  const s = await settings();
+  const s = await getSite();
   if (!(await allowed(s)))
     return (
       <main className="launch">
@@ -28,7 +36,8 @@ export default async function Trips({
   const owner = (await session("hotel")) || (await session("super"));
   return (
     <>
-      <Planner key={user?.value ?? "guest"} account={user?.value} preview={!!s?.locked} />
+      <SiteHeader preview={!!s?.locked} />
+      <Planner key={user?.value ?? "guest"} account={user?.value} />
       {!owner && <GoogleAnalytics title="Trips" />}
     </>
   );

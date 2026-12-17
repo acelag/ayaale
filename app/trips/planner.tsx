@@ -1,4 +1,7 @@
 "use client";
+import Packing from "./packing";
+import FlightTimes, { HotelTimes } from "./flight-times";
+import dynamic from "next/dynamic";
 import { PageView, track } from "../metrics";
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
@@ -6,6 +9,8 @@ import {
   type Trip,
   type Item,
   sample,
+  thailand,
+  withSamples,
   blank,
   empty,
   shift,
@@ -16,6 +21,19 @@ import {
   valid,
 } from "./model";
 import "./trips.css";
+import "leaflet/dist/leaflet.css";
+import "./route-map.css";
+const RouteMap = dynamic(() => import("./route-map"), {
+  ssr: false,
+  loading: () => (
+    <div className="route-panel" role="status">
+      Loading route map…
+    </div>
+  ),
+});
+const tripDates = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "UTC", day: "numeric", month: "short", year: "numeric",
+});
 const key = "ayaale.trips.v1";
 const icons = { Flight: "✈", Stay: "⌂", Activity: "✧", Food: "☕", Transport: "↗", Other: "•" };
 const airports = [
@@ -25,10 +43,55 @@ const airports = [
   "Hanoi (HAN)",
   "Kuala Lumpur (KUL)",
   "Bangkok (BKK)",
+  "Phuket (HKT)",
   "Singapore (SIN)",
   "Dubai (DXB)",
 ];
-export default function Planner({ preview, account }: { preview: boolean; account?: string }) {
+function TripSummary({ trip }: { trip: Trip }) {
+  const plans = [...trip.items].sort((a, b) => a.day - b.day || a.time.localeCompare(b.time));
+  const stays = plans.filter(i => i.type === "Stay");
+  const flights = plans.filter(i => i.type === "Flight");
+  const places = new Set<string>();
+  for (const plan of plans) {
+    const place = plan.type === "Stay" ? plan.from.split(",").at(-1)?.trim()
+      : plan.type === "Transport" ? plan.to.trim() : "";
+    if (place && plan.type === "Stay" && [...places].some(city => place.endsWith(" " + city))) continue;
+    if (place && !/airport|pier|\([a-z]{3}\)$/i.test(place)) places.add(place);
+  }
+  if (!places.size) {
+    for (const plan of plans) {
+      const place = (plan.to || plan.from).replace(/\s*\([a-z]{3}\)$/i, "").trim();
+      if (place) places.add(place);
+    }
+  }
+  const total = plans.reduce((sum, i) => sum + i.cost, 0);
+  const count = (n: number, unit: string) => n + " " + unit + (n === 1 ? "" : "s");
+  return (
+    <>
+      <span className="summary-route">
+        {[...places].slice(0, 4).join(" → ") || (plans.length ? "Locations to be added" : "Start planning your itinerary")}
+        {places.size > 4 && " +" + (places.size - 4)}
+      </span>
+      <span className="summary-counts">
+        <span>{count(trip.people, "traveller")}</span>
+        <span>{count(flights.length, "flight")}</span>
+        <span>{count(stays.length, "stay")}</span>
+      </span>
+      <span className="summary-cost">
+        <span>Planned cost <strong>{amount(total)}</strong></span>
+        {trip.budget > 0 && <span>Budget <strong>{amount(trip.budget)}</strong></span>}
+      </span>
+      {trip.budget > 0 && (
+        <span className="summary-meter">
+          <progress aria-label="Budget used" max={trip.budget} value={Math.min(total, trip.budget)} />
+          {total > trip.budget && <span>{amount(total - trip.budget)} over budget</span>}
+        </span>
+      )}
+    </>
+  );
+}
+
+export default function Planner({ account }: { account?: string }) {
   const revision = useRef<string | null>(null);
   const pending = useRef(Promise.resolve());
   const [ready, setReady] = useState(!account);
@@ -43,7 +106,30 @@ export default function Planner({ preview, account }: { preview: boolean; accoun
   const modal = useRef<HTMLDialogElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const [filter, setFilter] = useState("All");
-  const current = trips.find((t) => t.id === selected) ?? trips[0];
+  const current = selected ? trips.find((t) => t.id === selected) : undefined;
+  useEffect(() => {
+    function syncTrip() {
+      select(new URLSearchParams(window.location.hash.slice(1)).get("trip") ?? "");
+      setFilter("All");
+      if (modal.current?.open) modal.current.close();
+    }
+    const frame = requestAnimationFrame(syncTrip);
+    window.addEventListener("hashchange", syncTrip);
+    window.addEventListener("popstate", syncTrip);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("hashchange", syncTrip);
+      window.removeEventListener("popstate", syncTrip);
+    };
+  }, []);
+  function openTrip(id: string, replace = false) {
+    const hash = id ? "#" + new URLSearchParams({ trip: id }) : "";
+    if (replace) window.history.replaceState(null, "", window.location.pathname + window.location.search + hash);
+    else window.history.pushState(null, "", window.location.pathname + window.location.search + hash);
+    select(id);
+    setFilter("All");
+    window.scrollTo(0, 0);
+  }
   useEffect(() => {
     if (account) {
       const c = new AbortController();
@@ -52,11 +138,10 @@ export default function Planner({ preview, account }: { preview: boolean; accoun
           if (!res.ok) throw Error();
           const data = await res.json();
           if (c.signal.aborted) return;
-          const list: Trip[] = data === null ? [sample] : data.plans;
+          const list: Trip[] = data === null ? [sample, thailand] : data.plans;
           if (!Array.isArray(list) || !list.every(valid)) throw Error();
           revision.current = data?.revision ?? null;
-          setTrips(list);
-          select(list[0]?.id ?? "");
+          setTrips(withSamples(list));
           setReady(true);
           setNotice("");
           try {
@@ -71,10 +156,9 @@ export default function Planner({ preview, account }: { preview: boolean; accoun
     function load() {
       try {
         const saved = localStorage.getItem(key);
-        const list: Trip[] = saved ? JSON.parse(saved) : [sample];
+        const list: Trip[] = saved ? JSON.parse(saved) : [sample, thailand];
         if (!Array.isArray(list) || !list.every(valid)) throw Error();
-        setTrips(list);
-        select(list[0]?.id ?? "");
+        setTrips(withSamples(list));
         setNotice("");
       } catch {
         setNotice("Could not read saved trips. Check your browser storage before saving.");
@@ -102,7 +186,6 @@ export default function Planner({ preview, account }: { preview: boolean; accoun
   function save(list: Trip[]) {
     if (!ready) return;
     setTrips(list);
-    select(list[0]?.id ?? "");
     try {
       if (account) {
         setSaving(true);
@@ -137,7 +220,10 @@ export default function Planner({ preview, account }: { preview: boolean; accoun
     }
   }
   function update(t: Trip) {
-    save([t, ...trips.filter((x) => x.id !== t.id)]);
+    save(current?.id === t.id
+      ? trips.map(x => x.id === t.id ? t : x)
+      : [t, ...trips.filter(x => x.id !== t.id)]);
+    if (selected !== t.id) openTrip(t.id);
   }
   function tripForm(t: Trip) {
     setDraft(t);
@@ -155,8 +241,10 @@ export default function Planner({ preview, account }: { preview: boolean; accoun
   function remove() {
     if (!confirm(mode === "trip" ? "Delete this trip and all its plans?" : "Remove this item?"))
       return;
-    if (mode === "trip") save(trips.filter((x) => x.id !== draft.id));
-    else update({ ...current, items: current.items.filter((x) => x.id !== item.id) });
+    if (mode === "trip") {
+      save(trips.filter((x) => x.id !== draft.id));
+      openTrip("", true);
+    } else if (current) update({ ...current, items: current.items.filter((x) => x.id !== item.id) });
     modal.current?.close();
   }
   function backup() {
@@ -170,8 +258,15 @@ export default function Planner({ preview, account }: { preview: boolean; accoun
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   const total = current?.items.reduce((n, i) => n + i.cost, 0) ?? 0;
-  const flights = current?.items.filter((i) => i.type === "Flight") ?? [];
-  const dates = Array.from({ length: current?.days ?? 0 }, (_, i) => shift(current.start, i));
+  const flights =
+    current?.items
+      .filter((i) => i.type === "Flight")
+      .sort((a, b) => a.day - b.day || a.time.localeCompare(b.time)) ?? [];
+  const stay = item.type === "Stay";
+  const hotels = current?.items
+    .filter((i) => i.type === "Stay")
+    .sort((a, b) => a.day - b.day || a.time.localeCompare(b.time)) ?? [];
+  const dates = Array.from({ length: current?.days ?? 0 }, (_, i) => shift(current!.start, i));
   const flight = item.type === "Flight";
   const last = Math.max(1, ...draft.items.map((i) => i.until + 1));
   const endDate =
@@ -179,40 +274,20 @@ export default function Planner({ preview, account }: { preview: boolean; accoun
   const invalidTime = item.until === item.day && !!item.end && item.end <= item.time && !flight;
   return (
     <div className="trips">
-      <header>
-        <nav className="flex-wrap max-sm:h-auto max-sm:py-3">
-          <Link className="wordmark" href="/">
-            ayaale.
-          </Link>
-          <Link href="/">Offers</Link>
-          <Link href="/currency-converter">Currency</Link>
-          <strong>My trips</strong>
-          {!account && (
-            <Link href="/account" className="font-semibold underline">
-              Sign in / Register
-            </Link>
-          )}
-          {(preview || account) && (
-            <form action="/access" method="post">
-              <button name="action" value="logout">
-                Sign out
-              </button>
-            </form>
-          )}
-        </nav>
-      </header>
       <main>
         <PageView page="Trips" />
+        {selected ? (
+          <div className="trip-tools">
+            <button onClick={() => openTrip("")}>← My trips</button>
+          </div>
+        ) : <>
         {!account && (
           <div className="my-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#d5ded6] bg-white p-5">
             <div>
               <strong>Take your trips with you</strong>
               <p>Sign in with Google or email to save plans across devices.</p>
             </div>
-            <Link
-              className="rounded-xl bg-[#14624f] px-4 py-3 text-sm font-semibold text-white"
-              href="/account"
-            >
+            <Link className="primary text-sm font-semibold" href="/account">
               Sign in or register
             </Link>
           </div>
@@ -244,20 +319,7 @@ export default function Planner({ preview, account }: { preview: boolean; accoun
           </button>
         )}
         <div className="trip-tools">
-          <select
-            aria-label="My trips"
-            value={current?.id ?? ""}
-            onChange={(e) => {
-              select(e.target.value);
-              setFilter("All");
-            }}
-          >
-            {trips.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name} · {display(t.start)}
-              </option>
-            ))}
-          </select>
+          <h1 className="trip-list-heading">My trips ({trips.length})</h1>
           <button
             disabled={!ready}
             className="primary"
@@ -266,197 +328,312 @@ export default function Planner({ preview, account }: { preview: boolean; accoun
             ＋ New trip
           </button>
         </div>
+        {trips.length > 0 && (
+          <div className="trip-list" role="group" aria-label="My trips">
+            {trips.map(t => (
+              <button key={t.id}
+                onClick={() => openTrip(t.id)}>
+                <span className="trip-choice-title">
+                  <strong>{t.name}</strong>
+                  <svg aria-hidden="true" viewBox="0 0 20 20">
+                    <circle cx="10" cy="10" r="10" fill="currentColor" />
+                    <path d="M5 10h10m-4-4 4 4-4 4" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </span>
+                <span className="trip-choice-info">
+                  <span>{tripDates.formatRange(new Date(t.start), new Date(shift(t.start, t.days - 1)))}</span>
+                  <small>{t.days} {t.days === 1 ? "day" : "days"}</small>
+                </span>
+                <TripSummary trip={t} />
+              </button>
+            ))}
+          </div>
+        )}
+        </>}
         {notice && <p role="alert">{notice}</p>}
-        {!current && !notice && <h1>Where to next?</h1>}
+        {!current && !notice && <p>{selected ? "This trip is unavailable in this browser or account." : "Where to next?"}</p>}
         {current && (
-          <>
-            <section className="journey">
-              <div className="trip-kicker">
-                {current.sample ? "Sample itinerary" : "My itinerary"}
-              </div>
-              <h1>{current.name}</h1>
-              <p>
-                {display(current.start)} – {display(dates[dates.length - 1])}
-              </p>
-              <p>
-                {current.days} days · {current.days - 1} nights · {current.people}{" "}
-                {current.people === 1 ? "traveller" : "travellers"}
-              </p>
-              <div className="trip-actions">
-                <button onClick={() => tripForm(current)}>Edit trip</button>
-                <button
-                  onClick={() =>
-                    tripForm({ ...current, id: "", sample: false, name: current.name + " copy" })
-                  }
-                >
-                  Duplicate
-                </button>
-                <button
-                  onClick={() => {
-                    setFilter("All");
-                    requestAnimationFrame(() => window.print());
-                  }}
-                >
-                  Print / PDF
-                </button>
-              </div>
-            </section>
-            {current.sample && (
-              <small className="sample-note">
-                Sample times and prices are estimates. Flights are illustrative and have not been
-                booked.
-              </small>
-            )}
-            <div className="workspace">
-              <section className="itinerary">
-                <div className="section-top">
-                  <h2>Itinerary</h2>
-                  <button className="primary" onClick={() => itemForm(empty)}>
-                    ＋ Add plan
+          <div className="workspace">
+            <div className="trip-intro">
+              <section className="journey">
+                <div className="journey-title">
+                  <h1>{current.name}</h1>
+                  <span className="trip-kicker">
+                    {current.sample ? "Sample itinerary" : "My itinerary"}
+                  </span>
+                </div>
+                <p className="journey-details">
+                  <span>
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                      <rect x="3" y="5" width="18" height="16" rx="3" />
+                      <path d="M7 3v4m10-4v4M3 10h18" />
+                    </svg>
+                    {display(current.start)}{current.days > 1 && " – " + display(dates[dates.length - 1])}
+                  </span>
+                  <span>{current.days === 1 ? "Day trip" : current.days + " days · " + (current.days - 1) + (current.days === 2 ? " night" : " nights")}</span>
+                  <span>
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                      <circle cx="12" cy="7" r="4" />
+                      <path d="M4 21v-2a8 6 0 0 1 16 0v2" />
+                    </svg>
+                    {current.people} {current.people === 1 ? "traveller" : "travellers"}
+                  </span>
+                </p>
+                <div className="trip-actions">
+                  <button
+                    onClick={() => {
+                      const panel = document.getElementById("trip-route");
+                      panel
+                        ?.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')
+                        ?.click();
+                      panel?.scrollIntoView({ block: "start" });
+                    }}
+                  >
+                    View map
+                  </button>
+                  <button onClick={() => tripForm(current)}>Edit trip</button>
+                  <button
+                    onClick={() =>
+                      tripForm({ ...current, id: "", sample: false, name: current.name + " copy" })
+                    }
+                  >
+                    Duplicate
+                  </button>
+                  <button
+                    onClick={() => {
+                      setFilter("All");
+                      requestAnimationFrame(() => window.print());
+                    }}
+                  >
+                    Print / PDF
                   </button>
                 </div>
-                <div className="trip-actions types">
-                  {["All", "Flight", "Stay", "Activity", "Transport", "Food", "Other"].map((k) => (
-                    <button key={k} aria-pressed={filter === k} onClick={() => setFilter(k)}>
-                      {k}
-                    </button>
-                  ))}
+              </section>
+              <Packing key={current.id} bags={current.bags} save={(bags) => update({ ...current, bags })} />
+              <section className="home-leg">
+                <div className="section-top">
+                  <h2>Leaving home</h2>
+                  <button onClick={() => tripForm(current)}>
+                    {current.home ? "Edit start" : "Set home"}
+                  </button>
                 </div>
-                {filter !== "All" && !current.items.some((i) => i.type === filter) && (
-                  <p className="empty">No plans in this category yet.</p>
+                {current.home ? (
+                  <p>
+                    <b>
+                      {current.home.time || "Time not set"} ·{" "}
+                      {display(shift(current.start, current.home.previous ? -1 : 0))}
+                    </b>
+                    <br />
+                    {current.home.place}
+                    {flights[0] && " → " + flights[0].from}
+                  </p>
+                ) : (
+                  <p>Set your starting town and the time you leave for the airport.</p>
                 )}
-                {dates.map((date, day) => {
-                  const plans = current.items
-                    .filter((i) => i.day === day && (filter === "All" || i.type === filter))
-                    .sort((a, b) => a.time.localeCompare(b.time));
-                  if (!plans.length && filter !== "All") return null;
-                  return (
-                    <section className="trip-day" key={day}>
-                      <div className="section-top">
-                        <h3>
-                          Day {day + 1} <span>{display(date)}</span>
-                        </h3>
-                        <button
-                          aria-label={"Add plan to day " + (day + 1)}
-                          onClick={() =>
-                            itemForm({
-                              ...empty,
-                              day,
-                              until: day,
-                              type: filter === "All" ? "Activity" : (filter as Item["type"]),
-                            })
-                          }
-                        >
-                          ＋ Add
-                        </button>
-                      </div>
-                      {!plans.length && <p className="empty">No plans yet</p>}
-                      {plans.map((i) => (
-                        <div className="plan" key={i.id}>
-                          <div className="clock">
-                            {i.time}
-                            <small>{i.end && "– " + i.end}</small>
-                          </div>
-                          <span className="symbol" aria-hidden>
-                            {icons[i.type]}
-                          </span>
-                          <div className="plan-body">
-                            <small>
-                              {i.type}
-                              {i.booked ? " · Booked" : ""}
-                              {i.until > day ? " · Until " + display(dates[i.until]) : ""}
-                            </small>
-                            <button onClick={() => itemForm(i)}>{i.title}</button>
+                {current.home &&
+                  !current.home.previous &&
+                  current.home.time &&
+                  flights[0]?.day === 0 &&
+                  current.home.time >= flights[0].time && (
+                    <small className="warn">
+                      Check your departure time. You may need to leave the day before.
+                    </small>
+                  )}
+                {flights[0] && (
+                  <>
+                    <FlightTimes item={flights[0]} start={current.start} />
+                    <small>First flight · Local airport times</small>
+                  </>
+                )}
+              </section>
+              {current.sample && (
+                <small className="sample-note">
+                  Sample hotels are fictional. Pins show approximate areas. Times and prices are estimates. Nothing is booked.
+                </small>
+              )}
+            </div>
+            <div className="route-slot" id="trip-route">
+              <RouteMap
+                key={current.id}
+                trip={current}
+                onHomePin={(pin) => {
+                  if (current.home) update({ ...current, home: { ...current.home, pin } });
+                }}
+                onPin={(id, field, point) =>
+                  update({
+                    ...current,
+                    items: current.items.map((i) =>
+                      i.id === id ? { ...i, [field === "from" ? "fromPin" : "toPin"]: point } : i,
+                    ),
+                  })
+                }
+              />
+            </div>
+            <section className="itinerary">
+              <div className="section-top">
+                <h2>Itinerary</h2>
+                <button className="primary" onClick={() => itemForm(empty)}>
+                  ＋ Add plan
+                </button>
+              </div>
+              <div className="trip-actions types">
+                {["All", "Flight", "Stay", "Activity", "Transport", "Food", "Other"].map((k) => (
+                  <button key={k} aria-pressed={filter === k} onClick={() => setFilter(k)}>
+                    {k}
+                  </button>
+                ))}
+              </div>
+              {filter !== "All" && !current.items.some((i) => i.type === filter) && (
+                <p className="empty">No plans in this category yet.</p>
+              )}
+              {dates.map((date, day) => {
+                const plans = current.items
+                  .filter((i) => i.day === day && (filter === "All" || i.type === filter))
+                  .sort((a, b) => a.time.localeCompare(b.time));
+                if (!plans.length && filter !== "All") return null;
+                return (
+                  <section className="trip-day" key={day}>
+                    <div className="section-top">
+                      <h3>
+                        Day {day + 1} <span>{display(date)}</span>
+                      </h3>
+                      <button
+                        aria-label={"Add plan to day " + (day + 1)}
+                        onClick={() =>
+                          itemForm({
+                            ...empty,
+                            day,
+                            until: day,
+                            type: filter === "All" ? "Activity" : (filter as Item["type"]),
+                          })
+                        }
+                      >
+                        ＋ Add
+                      </button>
+                    </div>
+                    {!plans.length && <p className="empty">No plans yet</p>}
+                    {plans.map((i) => (
+                      <div className="plan" key={i.id}>
+                        <div className="clock">
+                          {i.time}
+                          <small>{i.type === "Flight" ? "Departs" : i.type === "Stay" ? "Check-in" : i.end && "– " + i.end}</small>
+                        </div>
+                        <span className="symbol" aria-hidden>
+                          {icons[i.type]}
+                        </span>
+                        <div className="plan-body">
+                          <small>
+                            {i.type}
+                            {i.booked ? " · Booked" : ""}
+                            {i.type !== "Stay" && i.until > day ? " · Until " + display(dates[i.until]) : ""}
+                          </small>
+                          <button onClick={() => itemForm(i)}>{i.title}</button>
+                          {i.type === "Flight" ? (
+                            <FlightTimes item={i} start={current.start} />
+                          ) : i.type === "Stay" ? (
+                            <HotelTimes item={i} start={current.start} />
+                          ) : (
                             <p>
                               {i.from}
                               {i.to && " → " + i.to}
                             </p>
-                            {i.notes && <p>{i.notes}</p>}
-                          </div>
-                          <div className="plan-cost">
-                            {amount(i.cost)}
-                            <button onClick={() => itemForm(i)} aria-label={"Edit " + i.title}>
-                              Edit
-                            </button>
-                          </div>
+                          )}
+                          {i.notes && <p>{i.notes}</p>}
                         </div>
-                      ))}
-                    </section>
-                  );
-                })}
-              </section>
-              <div className="trip-side">
-                <section>
-                  <div className="section-top">
-                    <h2>Budget</h2>
-                    <button onClick={() => tripForm(current)}>Edit</button>
-                  </div>
-                  <small>Planned cost</small>
-                  <strong className="sum">{amount(total)}</strong>
-                  {current.budget > 0 && (
-                    <>
-                      <progress max={current.budget} value={Math.min(total, current.budget)} />
-                      <p className={total > current.budget ? "warn" : ""}>
-                        {amount(Math.abs(current.budget - total))}{" "}
-                        {total > current.budget ? "over budget" : "left"} of{" "}
-                        {amount(current.budget)}
-                      </p>
-                    </>
-                  )}
-                  {categories.map((c) => {
-                    const cost = current.items
-                      .filter((i) => i.type === c)
-                      .reduce((n, i) => n + i.cost, 0);
-                    return (
-                      cost > 0 && (
-                        <div className="cost-line" key={c}>
-                          {c}
-                          <b>{amount(cost)}</b>
+                        <div className="plan-cost">
+                          {amount(i.cost)}
+                          <button onClick={() => itemForm(i)} aria-label={"Edit " + i.title}>
+                            Edit
+                          </button>
                         </div>
-                      )
-                    );
-                  })}
-                  {current.people > 1 && (
-                    <div className="cost-line">
-                      Per person<b>{amount(total / current.people)}</b>
-                    </div>
-                  )}
-                </section>
-                <section>
-                  <div className="section-top">
-                    <h2>Flights</h2>
-                    <button onClick={() => itemForm({ ...empty, type: "Flight", end: "12:00" })}>
-                      ＋ Flight
-                    </button>
-                  </div>
-                  {!flights.length && <p>Add departure and arrival details.</p>}
-                  {flights
-                    .sort((a, b) => a.day - b.day || a.time.localeCompare(b.time))
-                    .map((i) => (
-                      <div className="leg" key={i.id}>
-                        <small>
-                          {display(dates[i.day])} · {i.time} →{" "}
-                          {i.until !== i.day && display(dates[i.until])} {i.end}
-                        </small>
-                        <button onClick={() => itemForm(i)}>
-                          {i.from} → {i.to}
-                        </button>
                       </div>
                     ))}
-                  <small>Times are local to each airport.</small>
-                </section>
-                <section>
-                  <div className="section-top">
-                    <h2>Trip notes</h2>
-                    <button onClick={() => tripForm(current)}>Edit</button>
+                  </section>
+                );
+              })}
+            </section>
+            <div className="trip-side">
+              <section>
+                <div className="section-top">
+                  <h2>Budget</h2>
+                  <button onClick={() => tripForm(current)}>Edit</button>
+                </div>
+                <small>Planned cost</small>
+                <strong className="sum">{amount(total)}</strong>
+                {current.budget > 0 && (
+                  <>
+                    <progress max={current.budget} value={Math.min(total, current.budget)} />
+                    <p className={total > current.budget ? "warn" : ""}>
+                      {amount(Math.abs(current.budget - total))}{" "}
+                      {total > current.budget ? "over budget" : "left"} of {amount(current.budget)}
+                    </p>
+                  </>
+                )}
+                {categories.map((c) => {
+                  const cost = current.items
+                    .filter((i) => i.type === c)
+                    .reduce((n, i) => n + i.cost, 0);
+                  return (
+                    cost > 0 && (
+                      <div className="cost-line" key={c}>
+                        {c}
+                        <b>{amount(cost)}</b>
+                      </div>
+                    )
+                  );
+                })}
+                {current.people > 1 && (
+                  <div className="cost-line">
+                    Per person<b>{amount(total / current.people)}</b>
                   </div>
-                  <p>{current.notes || "Add reminders, bookings and packing notes."}</p>
-                </section>
-              </div>
+                )}
+              </section>
+              <section>
+                <div className="section-top">
+                  <h2>Flights</h2>
+                  <button onClick={() => itemForm({ ...empty, type: "Flight", end: "12:00" })}>
+                    ＋ Flight
+                  </button>
+                </div>
+                {!flights.length && <p>Add departure and arrival details.</p>}
+                {flights
+                  .sort((a, b) => a.day - b.day || a.time.localeCompare(b.time))
+                  .map((i) => (
+                    <div className="leg" key={i.id}>
+                      <button onClick={() => itemForm(i)}>{i.title}</button>
+                      <FlightTimes item={i} start={current.start} />
+                    </div>
+                  ))}
+                <small>Times are local to each airport.</small>
+              </section>
+              <section>
+                <div className="section-top">
+                  <h2>Hotels</h2>
+                  <button onClick={() => itemForm({
+                    ...empty, type: "Stay", time: "14:00",
+                    until: current.days > 1 ? 1 : 0, end: current.days > 1 ? "11:00" : "18:00",
+                  })}>＋ Hotel</button>
+                </div>
+                {!hotels.length && <p>Add your hotel and check-in details.</p>}
+                {hotels.map((i) => (
+                  <div className="leg" key={i.id}>
+                    <button onClick={() => itemForm(i)}>{i.title}</button>
+                    <HotelTimes item={i} start={current.start} />
+                  </div>
+                ))}
+                <small>Times are local to each hotel.</small>
+              </section>
+              <section>
+                <div className="section-top">
+                  <h2>Trip notes</h2>
+                  <button onClick={() => tripForm(current)}>Edit</button>
+                </div>
+                <p>{current.notes || "Add reminders, bookings and packing notes."}</p>
+              </section>
             </div>
-          </>
+          </div>
         )}
-        <div className="local-tools">
+        {(!selected || (current && notice && !saving)) && <div className="local-tools">
           <p>
             {account
               ? "Private account trips · Changes save automatically."
@@ -471,6 +648,9 @@ export default function Planner({ preview, account }: { preview: boolean; accoun
             </button>
             <button disabled={!ready} onClick={() => tripForm({ ...sample, id: "" })}>
               Vietnam template
+            </button>
+            <button disabled={!ready} onClick={() => tripForm({ ...thailand, id: "" })}>
+              Thailand template
             </button>
           </div>
           <input
@@ -493,7 +673,7 @@ export default function Planner({ preview, account }: { preview: boolean; accoun
               }
             }}
           />
-        </div>
+        </div>}
       </main>
       <dialog ref={modal} aria-labelledby="edit-title">
         <form
@@ -506,7 +686,7 @@ export default function Planner({ preview, account }: { preview: boolean; accoun
               update({ ...draft, id: draft.id || crypto.randomUUID(), name: draft.name.trim() });
             } else {
               if (
-                invalidTime ||
+                !current || invalidTime ||
                 !item.title.trim() ||
                 (flight && (!item.from.trim() || !item.to.trim()))
               )
@@ -549,6 +729,59 @@ export default function Planner({ preview, account }: { preview: boolean; accoun
                   onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                 />
               </label>
+              <label className="full">
+                Home · Starting town or coordinates
+                <input
+                  pattern=".*\S.*"
+                  placeholder="e.g. Kegalle or latitude, longitude"
+                  value={draft.home?.place ?? ""}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      home: e.target.value
+                        ? {
+                            place: e.target.value,
+                            time: draft.home?.time ?? "",
+                            previous: draft.home?.previous ?? false,
+                          }
+                        : undefined,
+                    })
+                  }
+                />
+              </label>
+              {draft.home && (
+                <>
+                  <label>
+                    Leave home
+                    <input
+                      type="time"
+                      value={draft.home.time}
+                      onChange={(e) =>
+                        setDraft({ ...draft, home: { ...draft.home!, time: e.target.value } })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Departure day
+                    <select
+                      value={draft.home.previous ? "before" : "start"}
+                      onChange={(e) =>
+                        setDraft({
+                          ...draft,
+                          home: { ...draft.home!, previous: e.target.value === "before" },
+                        })
+                      }
+                    >
+                      <option value="start">First day</option>
+                      <option value="before">Day before</option>
+                    </select>
+                  </label>
+                  <small className="full">
+                    Use a nearby town for privacy. You can adjust the Home pin on the map after
+                    saving. Your backup includes the location.
+                  </small>
+                </>
+              )}
               <label>
                 Start date
                 <input
@@ -630,7 +863,7 @@ export default function Planner({ preview, account }: { preview: boolean; accoun
                 </select>
               </label>
               <label className="full">
-                {flight ? "Airline or flight number" : "Title"}
+                {flight ? "Airline or flight number" : stay ? "Hotel name" : "Title"}
                 <input
                   required
                   pattern=".*\S.*"
@@ -639,30 +872,30 @@ export default function Planner({ preview, account }: { preview: boolean; accoun
                 />
               </label>
               <label>
-                {flight ? "Departure airport" : "Location"}
+                {flight ? "Departure airport" : stay ? "Hotel location or address" : "Location"}
                 <input
                   list={flight ? "airports" : undefined}
-                  required={flight}
+                  required={flight || stay}
                   value={item.from}
-                  onChange={(e) => changeItem({ from: e.target.value })}
+                  onChange={(e) => changeItem({ from: e.target.value, fromPin: undefined })}
                 />
               </label>
-              <label>
+              {(!stay || item.to) && <label>
                 {flight ? "Arrival airport" : "Destination"}
                 <input
                   list={flight ? "airports" : undefined}
                   required={flight}
                   value={item.to}
-                  onChange={(e) => changeItem({ to: e.target.value })}
+                  onChange={(e) => changeItem({ to: e.target.value, toPin: undefined })}
                 />
-              </label>
+              </label>}
               <datalist id="airports">
                 {airports.map((a) => (
                   <option key={a} value={a} />
                 ))}
               </datalist>
               <label>
-                {flight ? "Departure date" : "Start date"}
+                {flight ? "Departure date" : stay ? "Check-in date" : "Start date"}
                 <select
                   value={item.day}
                   onChange={(e) => {
@@ -681,7 +914,7 @@ export default function Planner({ preview, account }: { preview: boolean; accoun
                 </select>
               </label>
               <label>
-                {flight ? "Departure time" : "Start time"}
+                {flight ? "Departure time" : stay ? "Check-in time" : "Start time"}
                 <input
                   type="time"
                   required
@@ -690,7 +923,7 @@ export default function Planner({ preview, account }: { preview: boolean; accoun
                 />
               </label>
               <label>
-                {flight ? "Arrival date" : "End date"}
+                {flight ? "Arrival date" : stay ? "Check-out date" : "End date"}
                 <select
                   value={item.until}
                   onChange={(e) => changeItem({ until: Number(e.target.value) })}
@@ -706,10 +939,10 @@ export default function Planner({ preview, account }: { preview: boolean; accoun
                 </select>
               </label>
               <label>
-                {flight ? "Arrival time" : "End time"}
+                {flight ? "Arrival time" : stay ? "Check-out time" : "End time"}
                 <input
                   type="time"
-                  required={flight}
+                  required={flight || stay}
                   value={item.end}
                   onChange={(e) => changeItem({ end: e.target.value })}
                 />

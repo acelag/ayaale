@@ -1,3 +1,5 @@
+import SiteHeader from "../../site-header";
+import { pageMeta } from "../../seo";
 import { GoogleAnalytics } from "../../google";
 import { cache } from "react";
 import type { Metadata } from "next";
@@ -16,27 +18,17 @@ const lookup = cache(async (id: string) => {
   if (!(await allowed(s))) return { locked: true as const, offline: !s };
   const h = (await read()).find((row) => row.id === id);
   if (!h || h.expires <= Date.now()) return null;
-  return { locked: false as const, h, privateView: !s || s.locked, now: Date.now() };
+  return { locked: false as const, h, site: s, privateView: !s || s.locked, now: Date.now() };
 });
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const data = await lookup((await params).id);
   if (!data || data.locked || data.privateView)
     return { title: "Ayaale | Private preview", robots: { index: false, follow: false } };
   const { h } = data;
-  const base = "https://ayaale.com";
-  const url = base + offerPath(h);
   const title = h.name + " · " + h.discount + "% off | Ayaale";
   const description =
     h.city + " · " + h.room + " · " + h.meal + " · LKR " + money(price(h)) + " per " + unit(h);
-  const images = h.image ? [new URL(h.image, base).href] : [];
-  return {
-    title,
-    description,
-    robots: { index: true, follow: true },
-    alternates: { canonical: url },
-    openGraph: { title, description, images, url, type: "website", siteName: "Ayaale" },
-    twitter: { card: "summary_large_image", title, description, images },
-  };
+  return pageMeta(data.site, offerPath(h), { title, description, image: h.image });
 }
 export default async function Offer({ params, searchParams }: Props) {
   const { id } = await params;
@@ -58,24 +50,11 @@ export default async function Offer({ params, searchParams }: Props) {
   const owner = (await session("hotel")) || (await session("super"));
   return (
     <>
-      <header>
-        <nav>
-          <Link href="/" className="wordmark">
-            ayaale.
-          </Link>
-          <Link className="font-semibold text-[#14624f]" href="/#offers">
-            ← All offers
-          </Link>
-          {data.privateView && (
-            <form action="/access" method="post">
-              <button name="action" value="logout">
-                Sign out
-              </button>
-            </form>
-          )}
-        </nav>
-      </header>
-      <main className="py-8 md:py-14">
+      <SiteHeader preview={data.privateView} />
+      <main className="py-6 md:py-10">
+        <Link className="mb-5 inline-flex text-sm font-semibold text-[#14624f]" href="/#offers">
+          ← All offers
+        </Link>
         <article className="grid md:grid-cols-2">
           <div
             className="min-h-64 bg-cover bg-center md:min-h-[480px]"

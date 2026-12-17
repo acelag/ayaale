@@ -1,0 +1,152 @@
+.trips .workspace {
+  grid-template-columns: minmax(0, 1fr) minmax(345px, 36%);
+  grid-template-rows: auto auto 1fr;
+  row-gap: 16px;
+  align-items: start;
+}
+.trips .itinerary {
+  grid-column: 1;
+  grid-row: 2/4;
+  min-width: 0;
+}
+.trip-intro {
+  grid-area: 1/1;
+  min-width: 0;
+}
+.route-slot {
+  grid-area: 1/2/3/3;
+  min-width: 0;
+  scroll-margin-top: 12px;
+}
+.trip-side {
+  grid-area: 3/2;
+  min-width: 0;
+}
+
+.route-panel {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 18px;
+  isolation: isolate;
+  width: 100%;
+}
+.route-controls,
+.route-legend,
+.route-list > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.route-controls {
+  margin: 12px 0;
+}
+.route-controls select {
+  background-color: white;
+  padding-block: 7px;
+  padding-left: 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.route-canvas {
+  width: 100%;
+  height: clamp(310px, 43vh, 440px);
+  border-radius: 12px;
+  background: #dfede8;
+}
+.route-canvas.placing {
+  cursor: crosshair;
+}
+.route-panel .route-pin,
+.route-list button span {
+  display: grid;
+  place-items: center;
+  background: #105747;
+  color: white;
+  border-radius: 50%;
+  font: bold 12px/1 system-ui;
+}
+.route-panel .route-pin {
+  border: 2px solid white;
+  box-shadow: 0 1px 5px #1237;
+}
+.route-list button span {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.route-list {
+  max-height: 151px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.route-list > div {
+  border-top: 1px solid #e0e9e5;
+}
+.route-list button,
+.pin-editor button {
+  min-height: 42px;
+  text-align: left;
+  font-size: 13px;
+}
+.route-list button:last-child {
+  flex: none;
+  font-size: 12px;
+  text-decoration: underline;
+}
+.route-legend {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 12px 0;
+  flex-wrap: wrap;
+}
+.route-legend span:before {
+  content: "";
+  display: inline-block;
+  width: 18px;
+  vertical-align: middle;
+  margin-right: 5px;
+  border-top: 3px solid #075f51;
+}
+.route-legend span + span:before {
+  border-top: 3px dashed #8b4409;
+}
+.route-panel p,
+.pin-editor {
+  font-size: 13px;
+  margin-top: 10px;
+}
+.pin-editor {
+  padding: 12px;
+  background: #f1f7f3;
+  border-radius: 10px;
+  margin-bottom: 10px;
+}
+.pin-editor .route-controls {
+  margin: 0;
+}
+.route-canvas .leaflet-control-attribution {
+  font-size: 11px;
+}
+@media (max-width: 900px) {
+  .trips .workspace {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .route-panel {
+    padding: 14px;
+  }
+  .route-canvas {
+    height: 320px;
+  }
+}
+@media print {
+  .route-panel {
+    display: none;
+  }
+  .trips .workspace {
+    display: block;
+  }
+}

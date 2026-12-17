@@ -1,3 +1,5 @@
+import SeoPanel from "./seo-panel";
+import { defaults } from "../seo";
 import Analytics from "./analytics";
 import SnowWidget from "./snow-widget";
 import Status from "./status";
@@ -90,6 +92,7 @@ export default async function Admin({
       <div className="eyebrow">Super Admin</div>
       <h1>Dashboard</h1>
       {s && <SnowWidget initial={s.snowfall === true} />}
+      {s && <SeoPanel initial={s.seo ?? defaults} locked={s.locked} />}
       <Analytics />
       <Status />
       {panel}

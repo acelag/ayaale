@@ -1,0 +1,94 @@
+import type { Metadata } from "next";
+import type { Settings } from "./gate";
+
+export const base = "https://ayaale.com";
+export type SeoConfig = {
+  enabled: boolean;
+  offers: boolean;
+  hidden: string[];
+  title: string;
+  description: string;
+};
+export const defaults: SeoConfig = {
+  enabled: true,
+  offers: true,
+  hidden: [],
+  title: "",
+  description: "",
+};
+export const builtins = {
+  "/": {
+    title: "Ayaale | Hotel Offers, Dining & Day Outs in Sri Lanka",
+    description:
+      "Compare hotel deals, dining offers and day packages across Sri Lanka. Check prices and discounts, contact hotels directly and plan your next trip.",
+  },
+  "/trips": {
+    title: "Travel Itinerary & Trip Planner | Ayaale",
+    description:
+      "Plan a day-by-day itinerary, organise flights and stays, and track your travel budget. Start with a sample Vietnam trip or build your own.",
+  },
+  "/currency-converter": {
+    title: "Multi-Currency Converter for Travellers | Ayaale",
+    description:
+      "Compare one amount in multiple currencies, including USD, LKR, MYR, THB, AUD and VND. Choose currencies and see daily exchange rates for your trip.",
+  },
+};
+export const routes = [
+  ...Object.keys(builtins),
+  ...(JSON.parse(process.env.AYAALE_PUBLIC_ROUTES || "[]") as string[]),
+];
+export function copy(path: string, seo: SeoConfig, locked: boolean) {
+  if (path === "/")
+    return {
+      title: seo.title || builtins["/"].title,
+      description: locked
+        ? "Coming soon to Sri Lanka. Discover hotel deals, dining offers and day packages with Ayaale, and plan your next getaway in one place."
+        : seo.description || builtins["/"].description,
+    };
+  if (Object.hasOwn(builtins, path)) return builtins[path as keyof typeof builtins];
+  const name = path
+    .split("/")
+    .filter(Boolean)
+    .slice(-2)
+    .map((part) => part.replaceAll("-", " ").replace(/\b[a-z]/g, (c) => c.toUpperCase()))
+    .join(" · ");
+  return {
+    title: name + " | Ayaale",
+    description:
+      "Explore " +
+      name +
+      " on Ayaale. Find ideas for your next getaway, compare hotel offers and plan your travels.",
+  };
+}
+export function eligible(site: Settings | null, path: string, offer = false) {
+  const seo = site?.seo ?? defaults;
+  return (
+    !!site &&
+    seo.enabled &&
+    (path === "/" ||
+      (!site.locked && (offer ? seo.offers : routes.includes(path) && !seo.hidden.includes(path))))
+  );
+}
+export const privateMeta: Metadata = {
+  title: "Ayaale | Private preview",
+  robots: { index: false, follow: false },
+};
+export function pageMeta(
+  site: Settings | null,
+  path: string,
+  offer?: { title: string; description: string; image: string },
+): Metadata {
+  if (!site || (site.locked && path !== "/")) return privateMeta;
+  const { title, description } = offer ?? copy(path, site.seo ?? defaults, site.locked);
+  const url = base + path;
+  const images = [offer?.image ? new URL(offer.image, base).href : base + "/share-image"];
+  const visible = eligible(site, path, !!offer);
+  return {
+    title,
+    description,
+    robots: { index: visible, follow: visible },
+    alternates: { canonical: url },
+    openGraph: { type: "website", siteName: "Ayaale", url, title, description, images },
+    twitter: { card: "summary_large_image", title, description, images },
+  };
+}

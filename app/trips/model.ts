@@ -1,3 +1,4 @@
+import { validPoint, type Point } from "./route-points";
 export const categories = ["Flight", "Stay", "Activity", "Transport", "Food", "Other"] as const;
 export type Item = {
   id: string;
@@ -7,13 +8,28 @@ export type Item = {
   until: number;
   time: string;
   end: string;
+  fromPin?: Point;
+  toPin?: Point;
   from: string;
   to: string;
   cost: number;
   notes: string;
   booked: boolean;
 };
+export type Home = { place: string; time: string; previous: boolean; pin?: Point };
+export type Bag = {
+  name: string;
+  height?: number;
+  width?: number;
+  depth?: number;
+  weight?: number;
+  limit?: number;
+  contents: { name: string; packed: boolean }[];
+};
 export type Trip = {
+  samplesVersion?: number;
+  bags?: Bag[];
+  home?: Home;
   id: string;
   name: string;
   start: string;
@@ -62,6 +78,7 @@ export const blank: Trip = {
   notes: "",
   sample: false,
 };
+function itinerary() {
 const items: Item[] = [];
 function add(
   day: number,
@@ -88,6 +105,9 @@ function add(
     end,
   });
 }
+return {items, add};
+}
+const {items, add} = itinerary();
 add(
   1,
   "01:00",
@@ -98,7 +118,7 @@ add(
   "Ho Chi Minh City (SGN)",
   "12:30",
 );
-add(1, "14:00", "Stay", "District 1 · 3 nights", 27000, "Ho Chi Minh City", "", "11:00", 4);
+add(1, "14:00", "Stay", "Saigon Lantern House", 27000, "Ben Thanh, District 1, Ho Chi Minh City", "", "11:00", 4);
 add(1, "17:00", "Food", "Street food walk", 4500, "Ben Thanh Market");
 add(2, "09:00", "Activity", "Central Post Office and Book Street", 1500, "Ho Chi Minh City");
 add(2, "15:00", "Activity", "War Remnants Museum", 2200, "Ho Chi Minh City");
@@ -113,13 +133,13 @@ add(
   "Da Nang (DAD)",
   "13:55",
 );
-add(4, "15:00", "Stay", "My Khe Beach · 3 nights", 24000, "Da Nang", "", "10:00", 7);
+add(4, "15:00", "Stay", "Blue Kite Beach Hotel", 24000, "My Khe Beach, Da Nang", "", "10:00", 7);
 add(4, "18:00", "Food", "Dinner by the Han River", 4800, "Da Nang");
 add(5, "08:00", "Activity", "Marble Mountains", 3700, "Da Nang");
 add(5, "15:00", "Activity", "Old town and lantern walk", 6900, "Hoi An");
 add(6, "07:00", "Activity", "Ba Na Hills and Golden Bridge", 16500, "Da Nang");
 add(7, "11:30", "Flight", "Fly to Hanoi", 16000, "Da Nang (DAD)", "Hanoi (HAN)", "12:55");
-add(7, "14:30", "Stay", "Old Quarter · 4 nights", 36000, "Hanoi", "", "10:00", 11);
+add(7, "14:30", "Stay", "Lotus Courtyard Inn", 36000, "Old Quarter, Hoan Kiem, Hanoi", "", "10:00", 11);
 add(7, "17:00", "Activity", "Hoan Kiem Lake walk", 0, "Hanoi");
 add(8, "07:00", "Activity", "Trang An boat ride and viewpoint", 13000, "Ninh Binh");
 add(9, "08:00", "Activity", "Ha Long Bay day cruise", 22000, "Ha Long Bay");
@@ -139,6 +159,7 @@ add(
 export const sample: Trip = {
   ...blank,
   id: "vietnam",
+  samplesVersion: 2,
   name: "Vietnam",
   start: "2026-12-12",
   days: 11,
@@ -153,6 +174,19 @@ export function valid(t: Trip) {
   const positive = (v: number) => Number.isInteger(v) && v > 0;
   return (
     t &&
+    (t.bags === undefined || (Array.isArray(t.bags) && t.bags.every(b =>
+      b && str(b.name) && [b.height,b.width,b.depth,b.weight,b.limit].every(
+        n => n === undefined || (Number.isFinite(n) && n > 0)
+      ) && Array.isArray(b.contents) && b.contents.every(c => c && str(c.name) && typeof c.packed === "boolean")
+    ))) &&
+    (t.home === undefined ||
+      (t.home &&
+        str(t.home.place) &&
+        t.home.place.trim().length > 0 &&
+        str(t.home.time) &&
+        (!t.home.time || /^([01]\d|2[0-3]):[0-5]\d$/.test(t.home.time)) &&
+        typeof t.home.previous === "boolean" &&
+        (t.home.pin === undefined || validPoint(t.home.pin)))) &&
     str(t.name) &&
     str(t.id) &&
     str(t.notes) &&
@@ -169,6 +203,8 @@ export function valid(t: Trip) {
       (i) =>
         i &&
         [i.title, i.from, i.to, i.id, i.time, i.end, i.notes].every(str) &&
+        (i.fromPin === undefined || validPoint(i.fromPin)) &&
+        (i.toPin === undefined || validPoint(i.toPin)) &&
         categories.includes(i.type) &&
         Number.isInteger(i.day) &&
         Number.isInteger(i.until) &&
@@ -181,4 +217,58 @@ export function valid(t: Trip) {
     ) &&
     new Set(t.items.map((i) => i.id)).size === t.items.length
   );
+}
+
+const thai = itinerary();
+thai.add(1, "01:30", "Flight", "Colombo to Bangkok", 52000, "Colombo (CMB)", "Bangkok (BKK)", "06:30");
+thai.add(1, "09:00", "Activity", "Explore the Grand Palace and Wat Pho", 8000, "Bangkok");
+thai.add(1, "14:00", "Stay", "Riverlight Bangkok", 23000, "Riverside, Bang Rak, Bangkok", "", "09:00", 3);
+thai.add(1, "18:00", "Food", "Chinatown street food", 3500, "Bangkok");
+thai.add(2, "09:00", "Activity", "Wat Arun and a canal boat ride", 6000, "Bangkok");
+thai.add(2, "16:00", "Activity", "Siam shopping and evening markets", 5000, "Bangkok");
+thai.add(3, "09:30", "Transport", "Coach to Pattaya", 2500, "Bangkok", "Pattaya", "12:00");
+thai.add(3, "14:00", "Stay", "Coral Palm Suites", 12000, "Beach Road, Central Pattaya", "", "07:30", 4);
+thai.add(3, "15:00", "Activity", "Sanctuary of Truth and sunset by the beach", 6000, "Pattaya");
+thai.add(4, "08:00", "Transport", "Transfer to Suvarnabhumi Airport", 10000, "Pattaya", "Bangkok (BKK)", "10:30");
+thai.add(4, "13:30", "Flight", "Bangkok to Phuket", 17000, "Bangkok (BKK)", "Phuket (HKT)", "15:00");
+thai.add(4, "16:30", "Stay", "Indigo Shutters Hotel", 36000, "Old Town, Phuket", "", "09:00", 7);
+thai.add(4, "18:00", "Food", "Old Town dinner walk", 3500, "Phuket");
+thai.add(5, "08:30", "Transport", "Ferry from Rassada Pier", 6500, "Rassada Pier", "Phi Phi Island", "10:30");
+thai.add(5, "11:00", "Activity", "Phi Phi Don viewpoint and beach lunch", 5000, "Phi Phi Island", "", "14:30");
+thai.add(5, "15:30", "Transport", "Return ferry to Phuket", 6500, "Phi Phi Island", "Rassada Pier", "17:30");
+thai.add(6, "10:00", "Activity", "Kata Beach and Karon viewpoint", 5000, "Kata Beach");
+thai.add(6, "18:00", "Food", "Phuket farewell dinner", 4500, "Phuket");
+thai.add(7, "09:30", "Transport", "Airport transfer", 6000, "Phuket", "Phuket (HKT)", "10:30");
+thai.add(7, "13:30", "Flight", "Return via Kuala Lumpur", 55000, "Phuket (HKT)", "Colombo (CMB)", "21:30");
+export const thailand: Trip = {
+  ...blank, id: "thailand", name: "Thailand", start: "2027-01-11", days: 7,
+  sample: true, budget: 320000, items: thai.items,
+  notes: "Bangkok → Pattaya → Phuket → Phi Phi Island. Six nights across three hotels, with a day trip to Phi Phi Don. Confirm ferry times and flight connections before booking.",
+};
+
+const previousHotels: [string, string, string, string, string][] = [["District 1 hotel", "Ho Chi Minh City", "Saigon Lantern House", "Ben Thanh, District 1, Ho Chi Minh City", "District 1 · 3 nights"],
+  ["My Khe Beach hotel", "Da Nang", "Blue Kite Beach Hotel", "My Khe Beach, Da Nang", "My Khe Beach · 3 nights"],
+  ["Old Quarter hotel", "Hanoi", "Lotus Courtyard Inn", "Old Quarter, Hoan Kiem, Hanoi", "Old Quarter · 4 nights"],
+  ["Bangkok riverside hotel", "Bangkok", "Riverlight Bangkok", "Riverside, Bang Rak, Bangkok", ""],
+  ["Pattaya beach hotel", "Pattaya", "Coral Palm Suites", "Beach Road, Central Pattaya", ""],
+  ["Phuket Old Town hotel", "Phuket", "Indigo Shutters Hotel", "Old Town, Phuket", ""]];
+
+function refreshSampleHotels(t: Trip): Trip {
+  if (!t.sample) return t;
+  return {...t, items: t.items.map(item => {
+    if (item.type !== "Stay" || item.fromPin || item.to) return item;
+    const match = previousHotels.find(([old, city, , , alt]) =>
+      item.from === city && (item.title === old || (!!alt && item.title === alt))
+    );
+    return match ? {...item, title: match[2], from: match[3]} : item;
+  })};
+}
+
+export function withSamples(saved: Trip[]) {
+  const list = saved.map(refreshSampleHotels);
+  const legacy = list.find(t => t.id === "vietnam" && t.sample && !t.samplesVersion);
+  if (!legacy) return list;
+  const upgraded = list.map(t => t === legacy ? {...t, samplesVersion: 2} : t);
+  if (!list.some(t => t.id === thailand.id || t.name.trim().toLowerCase() === "thailand")) upgraded.push(thailand);
+  return upgraded;
 }

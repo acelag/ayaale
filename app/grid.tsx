@@ -1,19 +1,15 @@
 "use client";
+import JourneyLoader from "./journey-loader";
 import { PageView, track } from "./metrics";
 
 import { useEffect, useRef, useState } from "react";
 
 import Featured from "./featured";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { kinds, Card, Icon, price } from "./card";
 import { useOffers } from "./use-offers";
-export default function Grid({
-  owner,
-  privateView,
-}: {
-  owner: "super" | "hotel" | null;
-  privateView: boolean;
-}) {
+export default function Grid({ onlySaved }: { onlySaved: boolean }) {
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const search = useRef<HTMLInputElement>(null);
   const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
@@ -28,7 +24,7 @@ export default function Grid({
       } catch {}
     });
   }, []);
-  const [onlySaved, setOnlySaved] = useState(false);
+
   const [sort, setSort] = useState("Ending soon");
 
   const { hotels, now, error } = useOffers();
@@ -50,56 +46,9 @@ export default function Grid({
   if (sort === "Ending soon") visible.sort((a, b) => a.expires - b.expires);
   if (sort === "Lowest price") visible.sort((a, b) => price(a) - price(b));
   if (sort === "Biggest discount") visible.sort((a, b) => b.discount - a.discount);
+  if (!hotels && !error) return <JourneyLoader label="Loading offers" />;
   return (
     <>
-      {privateView && (
-        <div className="previewbar">
-          Private preview
-          <form action="/access" method="post">
-            <button name="action" value="logout">
-              Sign out
-            </button>
-          </form>
-        </div>
-      )}
-      <header id="top">
-        <nav className="flex-wrap gap-2 max-sm:h-auto max-sm:py-3">
-          <Link href="/" className="wordmark" aria-label="Ayaale home">
-            ayaale<span aria-hidden="true">.</span>
-          </Link>
-          <Link href="/trips" className="text-sm font-semibold text-[#14624f] hover:underline">
-            Trips
-          </Link>
-          <Link
-            href="/currency-converter"
-            className="text-sm font-semibold text-[#14624f] hover:underline"
-          >
-            Currency
-          </Link>
-          {!owner && (
-            <Link className="text-sm font-semibold text-[#14624f]" href="/admin">
-              Hotel owners
-            </Link>
-          )}
-          {owner && (
-            <Link className="adminlink" href={owner === "super" ? "/super-admin" : "/admin"}>
-              {owner === "super" ? "Super Admin" : "Hotel Admin"}
-            </Link>
-          )}
-          <button
-            className="saved"
-            aria-pressed={onlySaved}
-            onClick={() => {
-              setOnlySaved(!onlySaved);
-              setKind("All");
-              setCategory("All offers");
-            }}
-          >
-            <Icon kind="heart" />
-            Saved ({saved.length})
-          </button>
-        </nav>
-      </header>
       <main>
         <PageView page="Home" />
         {!onlySaved && hotels && (
@@ -216,6 +165,7 @@ export default function Grid({
                   setSaved(next);
                   try {
                     sessionStorage.setItem("ayaale.saved", JSON.stringify(next));
+                    window.dispatchEvent(new Event("ayaale:saved"));
                   } catch {}
                 }}
                 details
@@ -224,7 +174,6 @@ export default function Grid({
           })}
         </div>
         {error && <p role="alert">{error}</p>}
-        {!hotels && !error && <p>Loading offers…</p>}
         {hotels && !visible.length && (
           <p>
             {terms.length
@@ -235,7 +184,7 @@ export default function Grid({
             <button
               onClick={() => {
                 setQuery("");
-                setOnlySaved(false);
+                if (onlySaved) router.push("/");
                 setKind("All");
                 setCategory("All offers");
               }}

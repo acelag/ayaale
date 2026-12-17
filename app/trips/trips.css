@@ -36,7 +36,8 @@
 .trips a:hover {
   text-decoration: underline;
 }
-.trips button.primary {
+.trips button.primary,
+.trips a.primary {
   background: var(--green);
   color: white;
   border-radius: 12px;
@@ -44,11 +45,11 @@
   justify-content: center;
 }
 .trips .journey {
-  border-radius: 24px;
+  border-radius: 18px;
   overflow: hidden;
   background: #0c493f url("/trips-landscape.svg") right center/auto 100% no-repeat;
   color: white;
-  padding: 36px 4%;
+  padding: 18px 24px;
   position: relative;
   isolation: isolate;
 }
@@ -57,14 +58,41 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(90deg, #0c493f 0%, #0c493ff0 27%, transparent 75%);
+  background: linear-gradient(90deg, #0c493f 40%, #0c493fd9 61%, transparent 94%);
+}
+.journey-title,
+.journey-details {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 14px;
 }
 .trip-kicker {
-  color: #ffeeaf;
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.16em;
+  color: #ffedb0;
+  background: #ffedb016;
+  border: 1px solid #ffedb040;
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.trips .journey h1 {
+  font-size: clamp(28px, 3vw, 36px);
+  line-height: 1.12;
+  margin: 0;
+}
+.journey-details span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.journey-details svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
 }
 .trips h1 {
   font-size: clamp(40px, 5vw, 68px);
@@ -74,8 +102,9 @@
 }
 .trips .journey p {
   color: white;
-  font-size: 16px;
-  line-height: 1.65;
+  margin: 7px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
 }
 .trip-actions {
   justify-content: flex-start;
@@ -90,8 +119,19 @@
   background: white;
   font-size: 13px;
 }
+.journey .trip-actions {
+  margin-top: 14px;
+  gap: 6px;
+}
+.journey button:first-child {
+  color: #084c40;
+  background: white;
+}
 .journey button {
-  background: #093f3890;
+  border-radius: 10px;
+  padding: 7px 12px;
+  font-weight: 600;
+  background: #093f38bc;
   color: white;
   border-color: #ffffff65;
 }
@@ -270,8 +310,19 @@
 }
 @media (max-width: 600px) {
   .trips .journey {
-    padding: 24px 16px;
-    background-position: 70% center;
+    padding: 16px;
+    background-position: right center;
+  }
+  .journey-details span:first-child {
+    width: 100%;
+  }
+  .journey .trip-actions button {
+    font-size: 12px;
+    padding: 8px 7px;
+    flex: 1 0 auto;
+  }
+  .journey:before {
+    background: linear-gradient(90deg, #093f38fa, #093f38cc 57%, #093f3840);
   }
   .trip-actions button {
     padding: 8px 10px;
@@ -344,3 +395,166 @@
     max-width: none;
   }
 }
+.trips .home-leg {
+  margin-top: 16px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 18px;
+}
+.trips .home-leg h2 {
+  font-size: 19px;
+}
+.home-leg p {
+  font-size: 14px;
+  margin-top: 8px;
+}
+.flight-times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  background: #edf6f1;
+  border-radius: 12px;
+  margin: 10px 0;
+  padding: 12px 0;
+  color: #133c33;
+  line-height: 1.4;
+  font-size: 13px;
+}
+.flight-times > div {
+  padding: 0 12px;
+}
+.flight-times > div + div {
+  border-left: 1px dashed #a7c6b9;
+}
+.flight-times b {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  margin: 4px 0;
+}
+.flight-times em {
+  font-style: normal;
+  font-size: 14px;
+  color: #14624f;
+}
+.flight-times span {
+  font-size: 12px;
+  color: #47665a;
+}
+.flight-times span:first-child {
+  font-weight: 600;
+}
+.plan-body {
+  min-width: 0;
+}
+.route-controls select {
+  min-width: 0;
+  max-width: 70%;
+  text-overflow: ellipsis;
+}
+.route-controls button {
+  flex: none;
+}
+@media (max-width: 500px) {
+  .flight-times > div {
+    padding: 0 8px;
+  }
+  .flight-times b {
+    font-size: 19px;
+  }
+  .plan-body:has(.flight-times) {
+    grid-column: 1/-1;
+  }
+}
+
+.trip-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr));
+  gap: 12px;
+  margin: -10px 0 20px;
+}
+.trips .trip-list button {
+  display: grid;
+  align-content: start;
+  justify-items: stretch;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px 16px;
+  text-align: left;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  color: #193b34;
+  text-decoration: none;
+  transition: border-color .16s, background .16s;
+}
+.trips .trip-list button:hover {border-color: #65a294}
+.trips .trip-list button:is(:hover, :focus-visible) {
+  background: linear-gradient(110deg, #e4f6ef, #f1faf5);
+  border-color: var(--green);
+  box-shadow: inset 0 0 0 1px var(--green);
+  color: var(--green);
+}
+.trip-choice-title, .trip-choice-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.trip-choice-title {font-size: 18px; line-height: 1.25; letter-spacing: -.025em}
+.trip-choice-title svg {flex: none; width: 18px; height: 18px}
+.trips .trip-list-heading {font-size: clamp(22px, 3vw, 30px); margin: 0}
+.trip-choice-info {flex-wrap: wrap; font-size: 13px; color: #48665e; font-weight: 500}
+.trip-choice-info small {
+  background: #eff3f1;
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.trip-list button:is(:hover, :focus-visible) .trip-choice-info small {background: var(--green); color: white}
+.trip-list .summary-route {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 55px;
+}
+.summary-counts, .summary-cost {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: #526860;
+  font-size: 13px;
+  font-weight: 500;
+}
+.summary-counts span + span {
+  border-left: 1px solid var(--line);
+  padding-left: 12px;
+}
+.summary-cost {
+  margin-top: 8px;
+  justify-content: space-between;
+}
+.summary-cost strong {display: block; color: #183d34; font-size: 15px}
+.summary-cost span + span {text-align: right}
+.summary-meter {color: #a23715; font-size: 12px}
+.trip-list .summary-meter progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  border: none;
+  border-radius: 8px;
+  overflow: hidden;
+  accent-color: var(--green);
+  background: #e4ede9;
+}
+.summary-meter progress::-webkit-progress-bar {background: #e4ede9}
+.summary-meter progress::-webkit-progress-value {background: var(--green)}
+.summary-meter:has(span) progress::-webkit-progress-value {background: #bd521d}
+@media print { .trip-list {display:none} }
