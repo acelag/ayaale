@@ -190,10 +190,31 @@
 }
 .trips .types {
   margin: 16px 0;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  overflow-x: auto;
+  padding: 3px 2px 7px;
+  scrollbar-width: thin;
 }
-.types button[aria-pressed="true"] {
-  background: #dcefe7;
-  border-color: #b0d9ca;
+.trips .types button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  flex: 1 0 auto;
+  min-width: 70px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+.types button small {font-weight: 500; font-size: 12px}
+.trips .types button[aria-pressed="true"] small {
+  color: #fff;
+  font-weight: 600;
+}
+.trips .types button[aria-pressed="true"] {
+  background: var(--green);
+  color: white;
+  border-color: var(--green);
 }
 .trip-day h3 {
   font-weight: 700;

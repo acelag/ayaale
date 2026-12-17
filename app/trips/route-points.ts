@@ -71,12 +71,17 @@ export function locate(name: string): Point | undefined {
 }
 export type Stop = {
   home?: boolean;
+  boundary?: string;
   item: Item;
   field: "from" | "to";
   name: string;
   point?: Point;
   flight: boolean;
 };
+export function hotelDay(items:Item[],day:number){
+const hotels=items.filter(i=>i.type==="Stay"&&i.until>i.day).sort((a,b)=>b.day-a.day)
+return {start:hotels.find(i=>i.day<day&&i.until>=day),finish:hotels.find(i=>i.day<=day&&i.until>day)}
+}
 export function routeStops(items: Item[], day: number, home?: Home) {
   const result: Stop[] = [];
   if (home && (day === 0 || day < 0)) {
@@ -103,6 +108,11 @@ export function routeStops(items: Item[], day: number, home?: Home) {
       point: home.pin ?? locate(home.place),
     });
   }
+  const {start,finish}=hotelDay(items,day)
+  function hotelStop(h:Item,boundary:string,time:string){
+    result.push({item:{...h,day,time},field:"from",boundary,point:h.fromPin??locate(h.from),flight:false,name:h.from})
+  }
+  if(start) hotelStop(start,start.until===day?"Check out":"Leave",start.until===day?start.end:"")
   for (const item of items
     .filter((i) => day < 0 || i.day === day)
     .sort((a, b) => a.day - b.day || a.time.localeCompare(b.time))) {
@@ -129,5 +139,6 @@ export function routeStops(items: Item[], day: number, home?: Home) {
       });
     }
   }
+  if(finish && result.at(-1)?.item.id!==finish.id)hotelStop(finish,"Return","")
   return result;
 }

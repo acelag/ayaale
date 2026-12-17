@@ -1,28 +1,61 @@
-.trips .workspace {
-  grid-template-columns: minmax(0, 1fr) minmax(345px, 36%);
-  grid-template-rows: auto auto 1fr;
-  row-gap: 16px;
-  align-items: start;
+@media screen {
+  .trips .workspace {
+    grid-template-columns: minmax(0, 1fr) minmax(345px, 36%);
+    grid-template-rows: auto auto auto;
+    gap: 18px 24px;
+    align-items: start;
+    margin-top: 0;
+  }
+  .trip-intro, .planner-tabs {grid-column: 1/-1; min-width: 0}
+  .trip-side {display: contents}
+  .workspace [data-active] {grid-area: 3/1; min-width: 0}
+  .workspace [data-active="false"] {display: none}
+  .route-slot {grid-area: 3/2; min-width: 0; scroll-margin-top: 12px}
+  .trips .home-leg {margin: 0 0 14px; padding: 14px 18px; background: #f0f6f3}
+  .trips .home-leg h2 {font-size: 16px}
+  .trips .home-leg p {font-size: 14px; margin-top: 4px}
+  .trips .packing {margin-top: 0}
+  .trips .sample-note {display: block; margin: 8px 2px 0; font-size: 12px}
 }
-.trips .itinerary {
-  grid-column: 1;
-  grid-row: 2/4;
-  min-width: 0;
+@media screen and (min-width: 901px) and (min-height: 800px) {
+  .route-slot {position: sticky; top: 12px}
 }
-.trip-intro {
-  grid-area: 1/1;
-  min-width: 0;
+.planner-tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  border-bottom: 1px solid var(--line);
 }
-.route-slot {
-  grid-area: 1/2/3/3;
-  min-width: 0;
-  scroll-margin-top: 12px;
+.trips .planner-tabs button {
+  flex: none;
+  padding: 11px 15px;
+  color: #50655e;
+  border-bottom: 3px solid transparent;
+  border-radius: 10px 10px 0 0;
 }
-.trip-side {
-  grid-area: 3/2;
-  min-width: 0;
+.trips .planner-tabs button[aria-pressed="true"] {
+  border-color: var(--green);
+  color: var(--green);
+  background: #e7f3ec;
 }
-
+.planner-tabs span {
+  display: inline-block;
+  margin-left: 6px;
+  background: #163c3110;
+  padding: 1px 6px;
+  border-radius: 12px;
+  font-size: 12px;
+}
+.day-stats {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #51675f;
+  margin-top: 6px;
+}
+.day-stats strong {color: var(--green)}
+@media print { .planner-tabs {display: none} }
 .route-panel {
   background: white;
   border: 1px solid var(--line);

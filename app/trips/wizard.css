@@ -1,0 +1,119 @@
+.trips dialog.wizard {
+  border-radius: 22px;
+  color: #163d33;
+}
+.wizard legend {
+  font-size: 14px;
+  font-weight: 650;
+  margin-bottom: 8px;
+}
+.wizard .options {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.wizard .options button {
+  border: 1px solid #c9ded5;
+  padding: 8px 12px;
+  border-radius: 24px;
+  font-size: 13px;
+}
+.wizard .options button[aria-pressed="true"] {
+  background: #14624f;
+  color: white;
+}
+.wizard fieldset {
+  min-width: 0;
+}
+.explore {
+  background: #edf6f1;
+  border-radius: 12px;
+  margin-top: 18px;
+  padding: 12px 14px;
+  font-size: 14px;
+}
+.explore summary {
+  font-weight: 650;
+  color: var(--green);
+  cursor: pointer;
+}
+.explore small {
+  display: block;
+  margin-top: 4px;
+  color: #436459;
+}
+.explore > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-top: 1px solid #d1e5da;
+  margin-top: 10px;
+  padding-top: 10px;
+}
+.explore button {
+  white-space: nowrap;
+  padding: 8px;
+}
+@media print {
+  .explore {
+    display: none;
+  }
+}
+.hotel-setup > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid #cfe2da;
+  border-radius: 14px;
+  margin: 8px 0;
+}
+.day-tools,
+.plan-tools > div {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.day-tools:not(:empty) {
+  margin-top: 12px;
+}
+.day-tools button,
+.plan-tools button,
+.plan-tools select {
+  border-radius: 9px;
+  padding: 7px 10px;
+  background: #eff6f2;
+  max-width: 100%;
+  font-size: 13px;
+}
+.day-tools button:last-child {
+  margin-left: auto;
+}
+.plan-tools summary {
+  cursor: pointer;
+  color: var(--green);
+  font-size: 13px;
+  padding: 6px 0;
+  font-weight: 600;
+}
+.plan-body {
+  min-width: 0;
+}
+.trips .plan .plan-body .plan-tools button {
+  color: var(--green);
+  font-size: 13px;
+}
+.plan-tools select {
+  padding-right: 28px;
+}
+.plan[draggable="true"] .symbol {
+  cursor: grab;
+}
+@media print {
+  .plan-tools,
+  .day-tools {
+    display: none;
+  }
+}

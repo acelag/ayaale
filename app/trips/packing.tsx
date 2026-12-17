@@ -16,7 +16,7 @@ export default function Packing({bags = starter, save}: {bags?: Bag[]; save: (ba
   const done = items.filter(c => c.packed).length;
   const weight = bags.reduce((sum,b) => sum + (b.weight ?? 0),0);
   return (
-    <details className="packing">
+    <details className="packing" open>
       <summary>
         <strong>Packing & luggage</strong>
         <span>{done}/{items.length} packed</span>

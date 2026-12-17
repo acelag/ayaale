@@ -1,4 +1,6 @@
 "use client";
+import {NewTrip,Explore} from "./wizard";
+import {DayTools,PlanTools,flexible,swap} from "./day-tools";
 import Packing from "./packing";
 import FlightTimes, { HotelTimes } from "./flight-times";
 import dynamic from "next/dynamic";
@@ -105,12 +107,16 @@ export default function Planner({ account }: { account?: string }) {
   const [mode, setMode] = useState<"trip" | "item">("trip");
   const modal = useRef<HTMLDialogElement>(null);
   const picker = useRef<HTMLInputElement>(null);
-  const [filter, setFilter] = useState("All");
+  const [panel, setPanel] = useState("Itinerary");
+  const [mapOpen, setMapOpen] = useState<boolean>();
+  const [selectedDay, setSelectedDay] = useState(-1);
   const current = selected ? trips.find((t) => t.id === selected) : undefined;
   useEffect(() => {
     function syncTrip() {
+      setPanel("Itinerary");
+      setMapOpen(undefined);
       select(new URLSearchParams(window.location.hash.slice(1)).get("trip") ?? "");
-      setFilter("All");
+      setSelectedDay(-1);
       if (modal.current?.open) modal.current.close();
     }
     const frame = requestAnimationFrame(syncTrip);
@@ -126,8 +132,10 @@ export default function Planner({ account }: { account?: string }) {
     const hash = id ? "#" + new URLSearchParams({ trip: id }) : "";
     if (replace) window.history.replaceState(null, "", window.location.pathname + window.location.search + hash);
     else window.history.pushState(null, "", window.location.pathname + window.location.search + hash);
+    setPanel("Itinerary");
+    setMapOpen(undefined);
     select(id);
-    setFilter("All");
+    setSelectedDay(-1);
     window.scrollTo(0, 0);
   }
   useEffect(() => {
@@ -219,7 +227,17 @@ export default function Planner({ account }: { account?: string }) {
       setNotice("Storage unavailable. Download a backup before closing this page.");
     }
   }
+  const [history,remember]=useState<{before:Trip;after:Trip}[]>([])
+  function undo(){
+    const last=history.at(-1)
+    if(!last||last.after!==current)return
+    save(trips.map(t=>t===current?last.before:t))
+    remember(history.slice(0,-1))
+    if(selectedDay>=last.before.days)setSelectedDay(-1)
+  }
   function update(t: Trip) {
+    if(current&&current.id===t.id)remember([...(history.at(-1)?.after===current?history.slice(-9):[]),{before:current,after:t}])
+
     save(current?.id === t.id
       ? trips.map(x => x.id === t.id ? t : x)
       : [t, ...trips.filter(x => x.id !== t.id)]);
@@ -239,7 +257,7 @@ export default function Planner({ account }: { account?: string }) {
     setItem({ ...item, ...p });
   }
   function remove() {
-    if (!confirm(mode === "trip" ? "Delete this trip and all its plans?" : "Remove this item?"))
+    if (!confirm(mode === "trip" ? "Delete this trip and all its plans?" : item.booked||item.locked?"Remove this protected plan?":"Remove this item?"))
       return;
     if (mode === "trip") {
       save(trips.filter((x) => x.id !== draft.id));
@@ -279,6 +297,7 @@ export default function Planner({ account }: { account?: string }) {
         {selected ? (
           <div className="trip-tools">
             <button onClick={() => openTrip("")}>← My trips</button>
+            {current&&history.at(-1)?.after===current&&<button onClick={undo}>↶ Undo last change</button>}
           </div>
         ) : <>
         {!account && (
@@ -320,13 +339,8 @@ export default function Planner({ account }: { account?: string }) {
         )}
         <div className="trip-tools">
           <h1 className="trip-list-heading">My trips ({trips.length})</h1>
-          <button
-            disabled={!ready}
-            className="primary"
-            onClick={() => tripForm({ ...blank, start: new Date().toLocaleDateString("sv-SE") })}
-          >
-            ＋ New trip
-          </button>
+          <NewTrip ready={ready} manual={() => tripForm({ ...blank, start: new Date().toLocaleDateString("sv-SE") })}
+            create={trip=>{track("Trip created"); update(trip)}} />
         </div>
         {trips.length > 0 && (
           <div className="trip-list" role="group" aria-label="My trips">
@@ -382,11 +396,8 @@ export default function Planner({ account }: { account?: string }) {
                 <div className="trip-actions">
                   <button
                     onClick={() => {
-                      const panel = document.getElementById("trip-route");
-                      panel
-                        ?.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')
-                        ?.click();
-                      panel?.scrollIntoView({ block: "start" });
+                      setMapOpen(true);
+                      document.getElementById("trip-route")?.scrollIntoView({ block: "start" });
                     }}
                   >
                     View map
@@ -401,7 +412,7 @@ export default function Planner({ account }: { account?: string }) {
                   </button>
                   <button
                     onClick={() => {
-                      setFilter("All");
+                      setSelectedDay(-1);
                       requestAnimationFrame(() => window.print());
                     }}
                   >
@@ -409,7 +420,62 @@ export default function Planner({ account }: { account?: string }) {
                   </button>
                 </div>
               </section>
-              <Packing key={current.id} bags={current.bags} save={(bags) => update({ ...current, bags })} />
+              {current.sample && (
+                <small className="sample-note">
+                  Sample hotels are fictional. Pins show approximate areas. Times and prices are estimates. Nothing is booked.
+                </small>
+              )}
+            </div>
+            <div className="planner-tabs" role="group" aria-label="Trip sections">
+              {["Itinerary", "Flights", "Hotels", "Packing", "Budget", "Notes"].map(name => (
+                <button key={name} aria-pressed={panel === name} onClick={e => {
+                  setPanel(name);
+                  e.currentTarget.scrollIntoView?.({block: "nearest", inline: "nearest"});
+                }}>
+                  {name}
+                  {name === "Flights" && <span>{flights.length}</span>}
+                  {name === "Hotels" && <span>{hotels.length}</span>}
+                </button>
+              ))}
+            </div>
+            <div className="route-slot" id="trip-route">
+              <RouteMap
+                key={current.id + ":" + (panel === "Itinerary" ? selectedDay : -1)}
+                initialDay={panel === "Itinerary" ? selectedDay : -1}
+                open={mapOpen}
+                onToggle={setMapOpen}
+                trip={current}
+                onHomePin={(pin) => {
+                  if (current.home) update({ ...current, home: { ...current.home, pin } });
+                }}
+                onPin={(id, field, point) =>
+                  update({
+                    ...current,
+                    items: current.items.map((i) =>
+                      i.id === id ? { ...i, [field === "from" ? "fromPin" : "toPin"]: point } : i,
+                    ),
+                  })
+                }
+              />
+            </div>
+            <section className="itinerary" data-active={panel === "Itinerary"}>
+              <div className="section-top">
+                <h2>Itinerary</h2>
+                <button className="primary" onClick={() => itemForm({ ...empty, day: Math.max(0, selectedDay), until: Math.max(0, selectedDay) })}>
+                  ＋ Add plan
+                </button>
+              </div>
+              <div className="trip-actions types" role="group" aria-label="Itinerary days">
+                <button aria-pressed={selectedDay === -1} onClick={() => setSelectedDay(-1)}>All days</button>
+                {dates.map((date, day) => (
+                  <button key={date} aria-pressed={selectedDay === day}
+                    onClick={() => setSelectedDay(day)}>
+                    Day {day + 1}
+                    <small>{display(date).slice(0, -5)}</small>
+                  </button>
+                ))}
+              </div>
+              {selectedDay <= 0 && (
               <section className="home-leg">
                 <div className="section-top">
                   <h2>Leaving home</h2>
@@ -439,58 +505,13 @@ export default function Planner({ account }: { account?: string }) {
                       Check your departure time. You may need to leave the day before.
                     </small>
                   )}
-                {flights[0] && (
-                  <>
-                    <FlightTimes item={flights[0]} start={current.start} />
-                    <small>First flight · Local airport times</small>
-                  </>
-                )}
               </section>
-              {current.sample && (
-                <small className="sample-note">
-                  Sample hotels are fictional. Pins show approximate areas. Times and prices are estimates. Nothing is booked.
-                </small>
-              )}
-            </div>
-            <div className="route-slot" id="trip-route">
-              <RouteMap
-                key={current.id}
-                trip={current}
-                onHomePin={(pin) => {
-                  if (current.home) update({ ...current, home: { ...current.home, pin } });
-                }}
-                onPin={(id, field, point) =>
-                  update({
-                    ...current,
-                    items: current.items.map((i) =>
-                      i.id === id ? { ...i, [field === "from" ? "fromPin" : "toPin"]: point } : i,
-                    ),
-                  })
-                }
-              />
-            </div>
-            <section className="itinerary">
-              <div className="section-top">
-                <h2>Itinerary</h2>
-                <button className="primary" onClick={() => itemForm(empty)}>
-                  ＋ Add plan
-                </button>
-              </div>
-              <div className="trip-actions types">
-                {["All", "Flight", "Stay", "Activity", "Transport", "Food", "Other"].map((k) => (
-                  <button key={k} aria-pressed={filter === k} onClick={() => setFilter(k)}>
-                    {k}
-                  </button>
-                ))}
-              </div>
-              {filter !== "All" && !current.items.some((i) => i.type === filter) && (
-                <p className="empty">No plans in this category yet.</p>
               )}
               {dates.map((date, day) => {
+                if (selectedDay !== -1 && selectedDay !== day) return null;
                 const plans = current.items
-                  .filter((i) => i.day === day && (filter === "All" || i.type === filter))
+                  .filter((i) => i.day === day)
                   .sort((a, b) => a.time.localeCompare(b.time));
-                if (!plans.length && filter !== "All") return null;
                 return (
                   <section className="trip-day" key={day}>
                     <div className="section-top">
@@ -504,16 +525,29 @@ export default function Planner({ account }: { account?: string }) {
                             ...empty,
                             day,
                             until: day,
-                            type: filter === "All" ? "Activity" : (filter as Item["type"]),
                           })
                         }
                       >
                         ＋ Add
                       </button>
                     </div>
+                    {plans.length > 0 && (
+                      <div className="day-stats">
+                        <span>{plans.length} {plans.length === 1 ? "plan" : "plans"}</span>
+                        <strong>{amount(plans.reduce((sum, plan) => sum + plan.cost, 0))}</strong>
+                      </div>
+                    )}
+                    <DayTools trip={current} plans={plans} save={update} day={day} edit={itemForm}/>
                     {!plans.length && <p className="empty">No plans yet</p>}
                     {plans.map((i) => (
-                      <div className="plan" key={i.id}>
+                      <div className="plan" key={i.id} draggable={flexible(i)}
+                        onDragStart={e=>e.dataTransfer.setData("application/x-ayaale-plan",i.id)}
+                        onDragOver={e=>{if(flexible(i))e.preventDefault()}}
+                        onDrop={e=>{
+                          e.preventDefault()
+                          const source=plans.find(p=>p.id===e.dataTransfer.getData("application/x-ayaale-plan"))
+                          if(source)swap({trip:current,plans,save:update},source,i)
+                        }}>
                         <div className="clock">
                           {i.time}
                           <small>{i.type === "Flight" ? "Departs" : i.type === "Stay" ? "Check-in" : i.end && "– " + i.end}</small>
@@ -539,6 +573,7 @@ export default function Planner({ account }: { account?: string }) {
                             </p>
                           )}
                           {i.notes && <p>{i.notes}</p>}
+                          <PlanTools trip={current} item={i} plans={plans} save={update} edit={itemForm}/>
                         </div>
                         <div className="plan-cost">
                           {amount(i.cost)}
@@ -548,12 +583,16 @@ export default function Planner({ account }: { account?: string }) {
                         </div>
                       </div>
                     ))}
+                    <Explore trip={current} plans={plans} add={itemForm} />
                   </section>
                 );
               })}
             </section>
+            <div className="packing-pane" data-active={panel === "Packing"}>
+              <Packing key={current.id} bags={current.bags} save={(bags) => update({ ...current, bags })} />
+            </div>
             <div className="trip-side">
-              <section>
+              <section data-active={panel === "Budget"}>
                 <div className="section-top">
                   <h2>Budget</h2>
                   <button onClick={() => tripForm(current)}>Edit</button>
@@ -588,7 +627,7 @@ export default function Planner({ account }: { account?: string }) {
                   </div>
                 )}
               </section>
-              <section>
+              <section data-active={panel === "Flights"}>
                 <div className="section-top">
                   <h2>Flights</h2>
                   <button onClick={() => itemForm({ ...empty, type: "Flight", end: "12:00" })}>
@@ -606,7 +645,7 @@ export default function Planner({ account }: { account?: string }) {
                   ))}
                 <small>Times are local to each airport.</small>
               </section>
-              <section>
+              <section data-active={panel === "Hotels"}>
                 <div className="section-top">
                   <h2>Hotels</h2>
                   <button onClick={() => itemForm({
@@ -623,7 +662,7 @@ export default function Planner({ account }: { account?: string }) {
                 ))}
                 <small>Times are local to each hotel.</small>
               </section>
-              <section>
+              <section data-active={panel === "Notes"}>
                 <div className="section-top">
                   <h2>Trip notes</h2>
                   <button onClick={() => tripForm(current)}>Edit</button>
@@ -667,7 +706,7 @@ export default function Planner({ account }: { account?: string }) {
                 if (!Array.isArray(incoming) || !incoming.length || !incoming.every(valid))
                   throw Error();
                 save([...incoming.map((t) => ({ ...t, id: crypto.randomUUID() })), ...trips]);
-                setFilter("All");
+                setSelectedDay(-1);
               } catch {
                 alert("Choose a valid Ayaale trips backup.");
               }
@@ -691,6 +730,12 @@ export default function Planner({ account }: { account?: string }) {
                 (flight && (!item.from.trim() || !item.to.trim()))
               )
                 return;
+              const previous=current.items.find(x=>x.id===item.id)
+              if((previous?.locked||previous?.booked)&&!confirm("Save manual changes to this protected plan?"))return
+              if(stay&&item.until>item.day&&current.items.some(x=>x.id!==item.id&&x.type==="Stay"&&x.until>x.day&&x.day<item.until&&x.until>item.day)){
+                alert("These nights already have a hotel. Adjust the existing stay first.")
+                return
+              }
               update({
                 ...current,
                 items: [
@@ -699,7 +744,7 @@ export default function Planner({ account }: { account?: string }) {
                 ],
               });
             }
-            setFilter("All");
+            setSelectedDay(mode === "item" && selectedDay >= 0 ? item.day : -1);
             modal.current?.close();
           }}
         >
@@ -968,6 +1013,7 @@ export default function Planner({ account }: { account?: string }) {
                 />
                 Booked
               </label>
+              <label className="booked"><input type="checkbox" checked={!!item.locked} onChange={e=>changeItem({locked:e.target.checked})}/> Lock during regeneration</label>
               <label className="full">
                 Notes
                 <textarea

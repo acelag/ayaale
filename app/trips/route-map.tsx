@@ -7,14 +7,18 @@ import FlightTimes, { airportCode, HotelTimes } from "./flight-times";
 
 type Props = {
   trip: Trip;
+  initialDay?: number;
+  open?: boolean;
+  onToggle?: (value: boolean) => void;
   onHomePin: (p: Point) => void;
   onPin: (id: string, field: Stop["field"], point: Point) => void;
 };
 const cache = new Map<string, { name: string; point: Point }[]>();
 let nextSearch = 0;
-export default function RouteMap({ trip, onPin, onHomePin }: Props) {
-  const [expanded, setExpanded] = useState(true);
-  const [day, setDay] = useState(-1);
+export default function RouteMap({ trip, onPin, onHomePin, initialDay = -1, open, onToggle }: Props) {
+  const [localOpen, setLocalOpen] = useState(() => !window.matchMedia?.("(max-width: 900px)").matches);
+  const expanded = open ?? localOpen;
+  const [day, setDay] = useState(initialDay);
   const [chosen, choose] = useState<Stop>();
   const [failed, setFailed] = useState(false);
   const [message, setMessage] = useState("");
@@ -39,8 +43,9 @@ export default function RouteMap({ trip, onPin, onHomePin }: Props) {
   const stops = useMemo(() => {
     if (focus) return routeStops([focus], -1);
     if (transfer) return routeStops([{ ...flights[0], to: "" }], -1, trip.home);
+    if(selectedDay<0) return Array.from({length:trip.days},(_,d)=>routeStops(trip.items,d,trip.home)).flat()
     return routeStops(trip.items, selectedDay, trip.home);
-  }, [focus, transfer, flights, trip.home, trip.items, selectedDay]);
+  }, [focus, transfer, flights, trip.home, trip.items, trip.days, selectedDay]);
   const known = stops.flatMap((s) => (s.point ? [s.point] : []));
   function fit() {
     if (!map.current) return;
@@ -93,7 +98,7 @@ export default function RouteMap({ trip, onPin, onHomePin }: Props) {
     stops.forEach((s, i) => {
       if (!s.point) return;
       const prev = stops[i - 1]?.point;
-      if (prev)
+      if (prev && (prev[0]!==s.point[0]||prev[1]!==s.point[1]))
         L.polyline([prev, s.point], {
           color: s.flight ? "#8b4409" : "#075f51",
           weight: 3,
@@ -119,6 +124,7 @@ export default function RouteMap({ trip, onPin, onHomePin }: Props) {
             i +
             1 +
             ". " +
+            (stop.boundary ? stop.boundary+" · " : "") +
             (stop.item.type === "Stay" ? stop.item.title + " · " : "") +
             stop.name +
             " · " +
@@ -230,7 +236,8 @@ export default function RouteMap({ trip, onPin, onHomePin }: Props) {
           aria-controls="trip-map-body"
           onClick={() => {
             cancel();
-            setExpanded(!expanded);
+            setLocalOpen(!expanded);
+            onToggle?.(!expanded);
           }}
         >
           {expanded ? "Hide map" : "Show map"}
@@ -310,7 +317,7 @@ export default function RouteMap({ trip, onPin, onHomePin }: Props) {
           )}
           <div className="route-list">
             {stops.map((s, i) => (
-              <div key={s.home ? "home-start" : s.item.id + s.field}>
+              <div key={s.home ? "home-start" : JSON.stringify([s.item.id,s.field,s.boundary,s.item.day])}>
                 <button
                   onClick={() => {
                     cancel();
@@ -321,6 +328,7 @@ export default function RouteMap({ trip, onPin, onHomePin }: Props) {
                   }}
                 >
                   <span>{i + 1}</span>
+                  {s.boundary && s.boundary+" · "}
                   {s.item.type === "Stay" ? s.item.title + " · " + s.name : s.name}
                   {(s.home || s.item.type === "Flight") &&
                     " · " + (s.field === "from" ? s.item.time : s.item.end)}

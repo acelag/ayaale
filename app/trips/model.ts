@@ -14,6 +14,7 @@ export type Item = {
   to: string;
   cost: number;
   notes: string;
+  locked?: boolean;
   booked: boolean;
 };
 export type Home = { place: string; time: string; previous: boolean; pin?: Point };
@@ -27,6 +28,7 @@ export type Bag = {
   contents: { name: string; packed: boolean }[];
 };
 export type Trip = {
+  preferences?: string[];
   samplesVersion?: number;
   bags?: Bag[];
   home?: Home;
@@ -174,6 +176,7 @@ export function valid(t: Trip) {
   const positive = (v: number) => Number.isInteger(v) && v > 0;
   return (
     t &&
+    (t.preferences === undefined || (Array.isArray(t.preferences) && t.preferences.every(str))) &&
     (t.bags === undefined || (Array.isArray(t.bags) && t.bags.every(b =>
       b && str(b.name) && [b.height,b.width,b.depth,b.weight,b.limit].every(
         n => n === undefined || (Number.isFinite(n) && n > 0)
@@ -213,6 +216,7 @@ export function valid(t: Trip) {
         i.until < t.days &&
         Number.isFinite(i.cost) &&
         i.cost >= 0 &&
+        (i.locked === undefined || typeof i.locked === "boolean") &&
         typeof i.booked === "boolean",
     ) &&
     new Set(t.items.map((i) => i.id)).size === t.items.length
