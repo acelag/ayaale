@@ -50,7 +50,7 @@ export default function Analytics() {
             target="_blank"
             rel="noopener noreferrer"
           >
-            Open Google Analytics ↗
+            Google Analytics ↗
           </a>
         </div>
         <div>
@@ -78,7 +78,7 @@ export default function Analytics() {
           </button>
         </div>
       </div>
-      <p>Ayaale counters · Separate GA4 stream {measurementId} · Opt-in on ayaale.com</p>
+
       {failed ? (
         <p role="alert">Analytics unavailable. Refresh or sign in again.</p>
       ) : !report ? (
@@ -86,6 +86,10 @@ export default function Analytics() {
       ) : (
         <Results report={report} />
       )}
+      <p className="ga-note">
+        These counts come from Ayaale. Google Analytics ({measurementId}) reports opted-in visits
+        separately.
+      </p>
     </section>
   );
 }
@@ -160,7 +164,7 @@ function Results({ report }: { report: Report }) {
             </div>
             {Object.entries({
               Pages: ["Page", "Home", "Offer", "Trips", "Converter"],
-              "Referrals by view": ["Source", "Direct", "Search", "Social", "Referral", "Internal"],
+              "Traffic sources": ["Source", "Direct", "Search", "Social", "Referral", "Internal"],
               "Screen sizes": ["Screen", "Small", "Medium", "Large"],
             }).map(([title, [metric, ...labels]]) => (
               <div key={title}>
@@ -168,12 +172,19 @@ function Results({ report }: { report: Report }) {
                 {labels.map((label) => (
                   <div className="stat-line" key={label}>
                     <span>{label}</span>
-                    <b>{count(metric, label)}</b>
+                    <b>{count(metric, label).toLocaleString()}</b>
+                    <meter
+                      aria-label={label + " share"}
+                      min={0}
+                      max={Math.max(1, count(metric))}
+                      value={count(metric, label)}
+                    />
                   </div>
                 ))}
               </div>
             ))}
           </div>
+          <h3>Visitor actions</h3>
           <div className="events">
             {["Call", "WhatsApp", "Save", "Share", "Trip created", "Currency selection"].map(
               (m, i) => (

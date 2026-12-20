@@ -1,3 +1,6 @@
+import Places from "./places";
+import Dashboard from "./dashboard";
+import "./dashboard.css";
 import SeoPanel from "./seo-panel";
 import { defaults } from "../seo";
 import Analytics from "./analytics";
@@ -33,11 +36,6 @@ export default async function Admin({
     <section className="access-panel">
       <div className="access-heading">
         <h2>Site access</h2>
-        <form method="post" action="/access">
-          <button name="action" value="logout">
-            Sign out
-          </button>
-        </form>
       </div>
       {!s ? (
         <p role="alert">Settings unavailable. Public access is blocked. Refresh to retry.</p>
@@ -82,20 +80,15 @@ export default async function Admin({
   );
 
   return (
-    <main className="admin">
-      <nav>
-        <Link href="/" className="wordmark">
-          ayaale.
-        </Link>
-        <Link href="/">View site →</Link>
-      </nav>
-      <div className="eyebrow">Super Admin</div>
-      <h1>Dashboard</h1>
-      {s && <SnowWidget initial={s.snowfall === true} />}
-      {s && <SeoPanel initial={s.seo ?? defaults} locked={s.locked} />}
-      <Analytics />
-      <Status />
-      {panel}
-    </main>
+    <Dashboard
+      locked={s?.locked}
+      showAccess={!!message}
+      analytics={<Analytics />}
+      places={<Places />}
+      services={<Status />}
+      access={panel}
+      seo={s && <SeoPanel initial={s.seo ?? defaults} locked={s.locked} />}
+      effects={s && <SnowWidget initial={s.snowfall === true} />}
+    />
   );
 }

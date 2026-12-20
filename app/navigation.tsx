@@ -8,7 +8,9 @@ const paths = {
   Offers: "M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3Z",
   Trips:
     "M5 7h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2ZM9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3M8 7v14M16 7v14",
-  Calendar: "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18M8 15h2",
+  Calendar:
+    "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18M8 15h2",
+  Destinations: "M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z",
   Currency: "M3 7h17l-4-4m5 14H4l4 4M20 7l-4 4M4 17l4-4",
   Saved: "M12 21 3.7 12.5C-1 7 5 0 10.3 4.7L12 6l1.7-1.3C19 0 25 7 20.3 12.5Z",
   Menu: "M3 6h18M3 12h18M3 18h18",
@@ -34,6 +36,7 @@ function Glyph({ name }: { name: keyof typeof paths }) {
 }
 const links = [
   ["Offers", "/"],
+  ["Destinations", "/destinations"],
   ["Trips", "/trips"],
   ["Calendar", "/calendar"],
   ["Currency", "/currency-converter"],
@@ -118,7 +121,18 @@ export default function Navigation({
                 onClick={() => setOpen(false)}
               >
                 <Glyph name={label} />
-                {label}
+                {label === "Destinations" ? (
+                  <>
+                    <span className="dest-long">Destinations</span>
+                    <span className="dest-short">Places</span>
+                  </>
+                ) : label === "Offers" ? (
+                  "Explore Offers"
+                ) : label === "Trips" ? (
+                  "Plan a Trip"
+                ) : (
+                  label
+                )}
                 {label === "Saved" && count > 0 && (
                   <span className="site-count">{count > 99 ? "99+" : count}</span>
                 )}
@@ -154,9 +168,16 @@ export default function Navigation({
                 </Link>
               ) : (
                 <Link href="/trips" onClick={() => setOpen(false)}>
-                  My trips
+                  My Trips
                 </Link>
               )}
+              <Link
+                className="dest-short"
+                href="/currency-converter"
+                onClick={() => setOpen(false)}
+              >
+                Currency converter
+              </Link>
               <Link href={admin} onClick={() => setOpen(false)}>
                 {hotel}
               </Link>

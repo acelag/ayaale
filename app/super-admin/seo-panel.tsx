@@ -12,10 +12,10 @@ export default function SeoPanel({ initial, locked }: { initial: SeoConfig; lock
     notify("Unsaved changes");
   }
   return (
-    <details className="seo-panel">
-      <summary>
+    <section className="seo-panel">
+      <h2>
         Search visibility <span>{locked ? "Maintenance mode" : "SEO settings"}</span>
-      </summary>
+      </h2>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -121,6 +121,6 @@ export default function SeoPanel({ initial, locked }: { initial: SeoConfig; lock
           <p role="status">{status}</p>
         </fieldset>
       </form>
-    </details>
+    </section>
   );
 }

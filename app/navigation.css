@@ -235,3 +235,6 @@
   }
 }
 @media(max-width:480px){.site-tabs a{font-size:11px;text-align:center;white-space:normal;line-height:1.1}}
+.site-head .dest-short {display:none}
+@media(min-width:881px) and (max-width:1240px){.site-tabs a{padding-inline:8px;gap:5px}.site-tabs svg{display:none}.site-tabs{gap:1px}}
+@media(max-width:880px){.site-head .dest-short{display:inline-flex}.site-head .dest-long,.site-tabs a[href="/currency-converter"]{display:none}}

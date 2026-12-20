@@ -25,7 +25,12 @@ export const builtins = {
   "/trips": {
     title: "Travel Itinerary & Trip Planner | Ayaale",
     description:
-      "Plan a day-by-day itinerary, organise flights and stays, and track your travel budget. Start with a sample Vietnam trip or build your own.",
+      "Plan a trip in Sri Lanka with daily routes, places to stay, local activities and an LKR budget tracker.",
+  },
+  "/destinations": {
+    title: "Sri Lanka Destinations & Interactive Map | Ayaale",
+    description:
+      "Explore beaches, temples, waterfalls and heritage sites across Sri Lanka. Search by town or district and get directions.",
   },
   "/calendar": {
     title: "Sri Lanka Holiday Calendar 2026 & 2027 | Ayaale",
