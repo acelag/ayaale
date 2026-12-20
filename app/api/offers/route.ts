@@ -1,3 +1,4 @@
+import { districts } from "../../offer-locations";
 import { recordView, inventory, coverBytes, persist } from "./database";
 import { compressCover } from "./compress";
 import { cleanContact } from "../../contact";
@@ -156,6 +157,9 @@ export async function POST(req: Request) {
     const kind = body.kind ?? "Stays";
     if (!kinds.includes(kind)) return fail("Invalid offer type.");
     const { name, city, room, meal, category, rate, discount, expires } = body;
+    const district = body.district ?? rows[index]?.district;
+    if (district !== undefined && !districts.includes(district))
+      return fail("Select a valid district.");
     const image = upload ? coverPrefix + crypto.randomUUID() : body.image;
     if (
       ![name, city, room, meal].every(
@@ -185,6 +189,7 @@ export async function POST(req: Request) {
       id: body.id || crypto.randomUUID(),
       name,
       city,
+      district,
       room,
       meal,
       category,

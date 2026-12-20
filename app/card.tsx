@@ -10,6 +10,7 @@ export type Hotel = {
   id: string;
   name: string;
   city: string;
+  district?: string;
   category: string;
   room: string;
   meal: string;

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { kinds, unit, Card, price, money, type Hotel } from "../card";
 import { useOffers } from "../use-offers";
+import { districts, districtFor, citiesFor } from "../offer-locations";
+
 const blank: Hotel = {
   kind: "Stays",
   id: "",
@@ -24,6 +26,11 @@ function dateInput(ms: number) {
 export default function Editor() {
   const { hotels, setHotels, now, error } = useOffers(true);
   const [draft, setDraft] = useState(blank);
+  const [customCity, setCustomCity] = useState(false);
+  const cities = citiesFor(
+    draft.district ?? "",
+    customCity || !draft.city ? hotels : [...(hotels ?? []), draft],
+  );
   const [photo, setPhoto] = useState<{ file: File; url: string }>();
   const [photoError, setPhotoError] = useState("");
   const savedPhoto = draft.image.startsWith("/api/offers?cover=");
@@ -68,6 +75,7 @@ export default function Editor() {
       setHotels(data);
       if (!remove || h.id === draft.id) {
         resetPhoto();
+        setCustomCity(false);
         setDraft(blank);
       }
       const bytes = Number(res.headers.get("X-Cover-Bytes"));
@@ -154,14 +162,55 @@ export default function Editor() {
                 />
               </label>
               <label>
-                City
-                <input
+                District
+                <select
                   required
-                  maxLength={100}
-                  placeholder="Bentota"
-                  value={draft.city}
-                  onChange={(e) => update({ city: e.target.value })}
-                />
+                  value={draft.district ?? ""}
+                  onChange={(e) => {
+                    setCustomCity(false);
+                    const district = e.target.value;
+                    const legacyCity = !draft.district && draft.city;
+                    const keep =
+                      legacyCity &&
+                      citiesFor(district, [
+                        ...(hotels ?? []),
+                        { city: legacyCity, district },
+                      ]).includes(legacyCity);
+                    update({ district, city: keep ? legacyCity : "" });
+                  }}
+                >
+                  <option disabled value="">
+                    Select a district
+                  </option>
+                  {districts.map((district) => (
+                    <option key={district}>{district}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                City
+                <select
+                  required
+                  disabled={!draft.district}
+                  value={customCity ? "__other__" : draft.city}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setCustomCity(value === "__other__");
+                    update({
+                      city: value === "__other__" ? "" : value,
+                    });
+                  }}
+                >
+                  <option value="" disabled>
+                    {draft.district ? "Select a city" : "Select a district first"}
+                  </option>
+                  {cities.map((city) => (
+                    <option key={city} value={city}>
+                      {city}
+                    </option>
+                  ))}
+                  <option value="__other__">Other city…</option>
+                </select>
               </label>
               <label>
                 Category
@@ -174,6 +223,19 @@ export default function Editor() {
                   ))}
                 </select>
               </label>
+              {customCity && (
+                <label className="wide">
+                  City name
+                  <input
+                    required
+                    maxLength={100}
+                    pattern=".*\S.*"
+                    placeholder="Enter city name"
+                    value={draft.city}
+                    onChange={(e) => update({ city: e.target.value })}
+                  />
+                </label>
+              )}
               <label>
                 {unit(draft) === "night" ? "Room type" : "Package"}
                 <input
@@ -311,6 +373,7 @@ export default function Editor() {
                 disabled={busy}
                 onClick={() => {
                   resetPhoto();
+                  setCustomCity(false);
                   setDraft(blank);
                   setNotice("");
                 }}
@@ -370,7 +433,13 @@ export default function Editor() {
                   disabled={busy}
                   onClick={() => {
                     resetPhoto();
-                    setDraft(h);
+                    setCustomCity(false);
+                    const district = h.district || districtFor(h.city);
+                    setDraft({
+                      ...h,
+                      district,
+                      city: !district || citiesFor(district, hotels).includes(h.city) ? h.city : "",
+                    });
                     setNotice("");
                     window.scrollTo(0, 0);
                   }}
