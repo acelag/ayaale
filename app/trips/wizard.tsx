@@ -8,10 +8,12 @@ function toggle(list: string[], name: string) {
   return list.includes(name) ? list.filter((x) => x !== name) : [...list, name];
 }
 export function NewTrip({
+  aiEnabled, signedIn,
   ready,
   manual,
   create,
 }: {
+  aiEnabled: boolean; signedIn: boolean;
   ready: boolean;
   manual: () => void;
   create: (trip: Trip) => void;
@@ -25,6 +27,16 @@ export function NewTrip({
   const [days, duration] = useState(7);
   const [step, next] = useState(false);
   const [error, warn] = useState("");
+  const [preview, review] = useState<Trip>();
+  const [busy, working] = useState(false);
+  const pending = useRef<AbortController | null>(null);
+  function reset() {
+    pending.current?.abort();
+    pending.current = null;
+    working(false);
+    review(undefined);
+    warn("");
+  }
   function advance(value: string) {
     const parsed = parseRequest(value);
     if (!parsed.country) {
@@ -55,16 +67,52 @@ export function NewTrip({
       >
         ＋ New trip
       </button>
-      <dialog className="wizard" ref={dialog} aria-labelledby="wizard-title">
+      <dialog className="wizard" ref={dialog} onClose={reset} aria-labelledby={preview?"review-title":"wizard-title"}>
+        {busy && <div role="status" className="section-top">Planning your days… <button onClick={reset}>Cancel</button></div>}
         <form
-          key={String(step)}
-          onSubmit={(e) => {
+          inert={busy} key={String(step)} style={preview ? {display:"none"} : undefined}
+          onSubmit={async (e) => {
             e.preventDefault();
             if (!step) {
               advance(text);
               return;
             }
             const data = new FormData(e.currentTarget);
+            if (pending.current) return;
+            const people = Number(data.get("people"));
+            const budget = Number(data.get("budget"));
+            const pace = Number(data.get("pace"));
+            const useAI = data.get("generation") === "ai";
+            let order: number[] | undefined;
+            warn("");
+            if (useAI) {
+              const controller = new AbortController();
+              pending.current = controller;
+              working(true);
+              try {
+                const response = await fetch("/api/trips/generate", {
+                  method: "POST", headers: {"Content-Type":"application/json"},
+                  body: JSON.stringify({country,cities,start,days,people,budget,prefs,pace,prompt:text}),
+                  signal:controller.signal
+                });
+                if (!response.ok) {
+                  warn(response.status===429 ? "AI request limit reached. Create a local itinerary instead." : "AI unavailable. Your choices are saved here. Try local planning.");
+                  return;
+                }
+                const result = await response.json();
+                if (!Array.isArray(result.order)) throw Error();
+                order = result.order;
+              } catch {
+                if (!controller.signal.aborted) warn("Could not generate a plan. Try the local option.");
+                return;
+              } finally {
+                if (pending.current === controller) {
+                  pending.current = null;
+                  working(false);
+                }
+              }
+              if (controller.signal.aborted) return;
+            }
             const trip = buildPlan(
               country,
               cities,
@@ -73,12 +121,11 @@ export function NewTrip({
               Number(data.get("people")),
               Number(data.get("budget")),
               prefs,
-              Number(data.get("pace")),
+              pace, order,
             );
             addHotels(trip,cities,data);
-            dialog.current?.close();
-            input("");
-            create(trip);
+            review(trip);
+            dialog.current?.scrollTo(0,0);
           }}
         >
           <div className="section-top">
@@ -92,7 +139,7 @@ export function NewTrip({
               <label className="full">
                 Describe your trip
                 <textarea
-                  rows={3}
+                  rows={3} maxLength={600}
                   value={text}
                   placeholder="Plan me a trip to Thailand 7 days with beaches and food"
                   onChange={(e) => input(e.target.value)}
@@ -113,7 +160,7 @@ export function NewTrip({
                 ))}
               </div>
               <small className="full">
-                Preview with local suggestions for Thailand and Vietnam. Enter a destination,
+                Plan in Thailand or Vietnam. Enter a destination,
                 duration and interests.
               </small>
               {error && (
@@ -210,18 +257,45 @@ export function NewTrip({
               {(!cities.length || cities.length > days) && (
                 <p className="full warn">Select at least one stop and allow one day per city.</p>
               )}
-              <button type="button" onClick={() => next(false)}>
+              {error && <p className="full warn" role="alert">{error}</p>}
+              {aiEnabled ? <>
+                <small className="full">AI sends your description, dates, cities, group size, budget and interests to OpenAI. Keep personal details out of the description. Up to two attempts per 24 hours.</small>
+                <label className="full">Planning method
+                  <select name="generation" defaultValue="local">
+                    <option value="local">Local catalogue</option>
+                    <option value="ai">AI personalized route</option>
+                  </select>
+                </label>
+              </> : <small className="full">{signedIn ? "AI is offline. Local planning is available." : "Guest trips use local planning."}</small>}
+              <button disabled={busy} type="button" onClick={() => next(false)}>
                 ← Back
               </button>
               <button
                 className="primary"
-                disabled={!ready || !cities.length || cities.length > days}
+                disabled={busy || !ready || !cities.length || cities.length > days}
               >
-                Create itinerary
+                Preview itinerary
               </button>
             </>
           )}
         </form>
+        {preview && <div className="draft-review">
+          <h2 id="review-title">Review your trip</h2>
+          <p>{preview.name} · {preview.days} days</p>
+          {Array.from({length:preview.days},(_,day)=>
+            <section key={day}>
+              <strong>Day {day+1} · {display(shift(preview.start,day))}</strong>
+              {preview.items.filter(i=>i.day===day).sort((a,b)=>a.time.localeCompare(b.time)).map(i=>
+                <p key={i.id}>{i.time} · {i.title}</p>)}
+            </section>)}
+          <small>Check opening hours, costs and journey times before booking.</small>
+          <div className="section-top">
+            <button onClick={()=>review(undefined)}>Edit preferences</button>
+            <button className="primary" disabled={!ready} onClick={()=>{
+              dialog.current?.close(); input(""); create(preview);
+            }}>Save trip</button>
+          </div>
+        </div>}
       </dialog>
     </>
   );

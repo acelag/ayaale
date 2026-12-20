@@ -37,7 +37,7 @@ export default async function Trips({
   return (
     <>
       <SiteHeader preview={!!s?.locked} />
-      <Planner key={user?.value ?? "guest"} account={user?.value} />
+      <Planner aiEnabled={Boolean(user && process.env.OPENAI_API_KEY)} key={user?.value ?? "guest"} account={user?.value} />
       {!owner && <GoogleAnalytics title="Trips" />}
     </>
   );

@@ -9,7 +9,7 @@ export type Country = keyof typeof destinations;
 export const vibes = ["Culture", "Food", "Nature", "Beach", "Shopping", "Hidden gems"];
 type Place = [string, string, number, number, string, boolean?];
 // Approximate demo pins, not routing coordinates.
-const places: Place[] = [
+export const places: Place[] = [
   ["Bangkok", "Grand Palace", 13.75, 100.492, "Culture"],
   ["Bangkok", "Wat Arun", 13.744, 100.489, "Culture"],
   ["Bangkok", "Kudi Chin neighbourhood", 13.74, 100.493, "Culture", true],
@@ -94,6 +94,7 @@ export function buildPlan(
   budget: number,
   prefs: string[],
   pace: number,
+  order?: number[],
 ): Trip {
   const items: Item[] = [];
   const used = new Set<string>();
@@ -112,9 +113,10 @@ export function buildPlan(
         title: "Transfer to " + city,
         notes: "Confirm travel time and transport.",
       });
-    const options = places
+    const options = (order ? order.map(id => places[id]) : places)
       .filter((p) => p[0] === city && !used.has(p[1]))
-      .sort((a, b) => rank(b, prefs) - rank(a, prefs));
+      ;
+    if (!order) options.sort((a, b) => rank(b, prefs) - rank(a, prefs));
     const times = transfer ? ["16:00"] : ["09:00", "13:00", "16:00"].slice(0, pace);
     // Leave two alternatives per city and spread visits across the remaining days.
     const remainingDays = Math.ceil(((index + 1) * days) / cities.length) - day;

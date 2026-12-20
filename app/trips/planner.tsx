@@ -93,7 +93,7 @@ function TripSummary({ trip }: { trip: Trip }) {
   );
 }
 
-export default function Planner({ account }: { account?: string }) {
+export default function Planner({ account, aiEnabled = false }: { account?: string; aiEnabled?: boolean }) {
   const revision = useRef<string | null>(null);
   const pending = useRef(Promise.resolve());
   const [ready, setReady] = useState(!account);
@@ -339,7 +339,7 @@ export default function Planner({ account }: { account?: string }) {
         )}
         <div className="trip-tools">
           <h1 className="trip-list-heading">My trips ({trips.length})</h1>
-          <NewTrip ready={ready} manual={() => tripForm({ ...blank, start: new Date().toLocaleDateString("sv-SE") })}
+          <NewTrip signedIn={!!account} aiEnabled={aiEnabled} ready={ready} manual={() => tripForm({ ...blank, start: new Date().toLocaleDateString("sv-SE") })}
             create={trip=>{track("Trip created"); update(trip)}} />
         </div>
         {trips.length > 0 && (
