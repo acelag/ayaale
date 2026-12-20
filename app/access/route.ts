@@ -93,6 +93,7 @@ export async function POST(req: Request) {
   const retry =
     !owner &&
     (destination === "trips" ||
+      destination === "calendar" ||
       destination === "currency-converter" ||
       (typeof destination === "string" && /^offers\/[a-zA-Z0-9_-]{1,80}$/.test(destination)))
       ? `/${destination}`

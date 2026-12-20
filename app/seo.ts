@@ -27,6 +27,11 @@ export const builtins = {
     description:
       "Plan a day-by-day itinerary, organise flights and stays, and track your travel budget. Start with a sample Vietnam trip or build your own.",
   },
+  "/calendar": {
+    title: "Sri Lanka Holiday Calendar 2026 & 2027 | Ayaale",
+    description:
+      "Browse Sri Lankan public, bank and mercantile holidays, including full moon Poya days, to plan your next trip.",
+  },
   "/currency-converter": {
     title: "Multi-Currency Converter for Travellers | Ayaale",
     description:

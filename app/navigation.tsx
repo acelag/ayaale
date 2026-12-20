@@ -8,6 +8,7 @@ const paths = {
   Offers: "M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3Z",
   Trips:
     "M5 7h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2ZM9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3M8 7v14M16 7v14",
+  Calendar: "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18M8 15h2",
   Currency: "M3 7h17l-4-4m5 14H4l4 4M20 7l-4 4M4 17l4-4",
   Saved: "M12 21 3.7 12.5C-1 7 5 0 10.3 4.7L12 6l1.7-1.3C19 0 25 7 20.3 12.5Z",
   Menu: "M3 6h18M3 12h18M3 18h18",
@@ -34,6 +35,7 @@ function Glyph({ name }: { name: keyof typeof paths }) {
 const links = [
   ["Offers", "/"],
   ["Trips", "/trips"],
+  ["Calendar", "/calendar"],
   ["Currency", "/currency-converter"],
   ["Saved", "/?saved=1"],
 ] as const;

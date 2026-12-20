@@ -172,7 +172,7 @@
     z-index: 45;
     margin: 0;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 0;
     background: white;
     border-top: 1px solid var(--line);
@@ -234,3 +234,4 @@
     padding: 0;
   }
 }
+@media(max-width:480px){.site-tabs a{font-size:11px;text-align:center;white-space:normal;line-height:1.1}}

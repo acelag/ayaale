@@ -3,12 +3,14 @@ import { useState } from "react";
 export default function Login({
   offerId,
   trips = false,
+  calendar = false,
   converter = false,
   role = "guest",
   error,
 }: {
   offerId?: string;
   trips?: boolean;
+  calendar?: boolean;
   converter?: boolean;
   role?: "guest" | "super" | "hotel";
   error?: string;
@@ -18,6 +20,7 @@ export default function Login({
   return (
     <form className="entry" method="post" action="/access">
       {offerId && <input type="hidden" name="destination" value={`offers/${offerId}`} />}
+      {calendar && <input type="hidden" name="destination" value="calendar" />}
       {converter && <input type="hidden" name="destination" value="currency-converter" />}
       {trips && <input type="hidden" name="destination" value="trips" />}
       <input type="hidden" name="action" value={role} />

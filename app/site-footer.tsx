@@ -30,6 +30,7 @@ export default function SiteFooter({ compact = false }: { compact?: boolean }) {
               <h2>Explore</h2>
               <Link href="/#offers">Hotel offers</Link>
               <Link href="/trips">Trip planner</Link>
+              <Link href="/calendar">Holiday calendar</Link>
               <Link href="/currency-converter">Currency converter</Link>
             </div>
             <div className="foot-group">
