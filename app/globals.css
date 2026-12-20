@@ -1332,3 +1332,35 @@ button:disabled {
   font-size: 14px;
   color: var(--green);
 }
+
+.offer-selects {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.offer-selects label { min-width: 0; min-height: 44px; }
+.offer-selects select { min-width: 0; flex: 1; }
+.offer-selects svg { flex-shrink: 0; color: var(--green); }
+@media (max-width: 850px) {
+  .offer-selects { width: 100%; display:grid; grid-template-columns: 1.15fr 1fr; }
+  .offer-selects select { width: 100%; }
+}
+@media (max-width: 480px) {
+  .offer-selects { grid-template-columns: 1fr; }
+}
+.district-picker {position:relative;min-width:0}
+.district-picker summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;background:white;border:1px solid #d5ded6;border-radius:10px;padding:0 12px;min-height:44px;height:100%;min-width:185px;font-weight:600;font-size:14px}
+.district-picker summary::-webkit-details-marker{display:none}
+.district-picker summary svg:last-child,.district-options span{margin-left:auto}
+.district-picker[open] summary svg:last-child{transform:rotate(180deg)}
+.district-picker[open] summary,.district-picker summary:has(+ .district-panel input:checked){border-color:var(--green);color:var(--green);background:#eef8f4}
+.district-panel{position:absolute;top:calc(100% + 6px);left:0;z-index:20;width:min(280px,90vw);background:white;border:1px solid var(--line);box-shadow:0 10px 35px #10392d21;border-radius:16px;padding:8px}
+.district-options{max-height:min(320px,40dvh);overflow:auto;overscroll-behavior:contain}
+.district-options label{display:flex;align-items:center;gap:10px;padding:8px 10px;border:0;cursor:pointer;font-size:14px}
+.district-options label:hover,.district-options label:has(:checked){background:#e8f5ef}
+.district-options input[type=checkbox]{width:17px;height:17px;accent-color:var(--green);margin:0}
+.district-options span{color:var(--muted);font-size:13px}
+.district-actions{display:flex;align-items:center;justify-content:space-between;padding:4px 6px 10px}
+.district-actions button{padding:8px 10px;color:var(--green)}
+.district-actions button:last-child{color:white;background:var(--green);border-radius:9px;padding-inline:18px}
+@media(max-width:480px){.district-panel{width:100%}}
