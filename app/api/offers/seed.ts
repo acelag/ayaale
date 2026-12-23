@@ -337,6 +337,7 @@ const outings = [
 export const seed = (now: number) =>
   [offers, dining, outings].flatMap((group, g) =>
     group.map(([name, city, category, room, meal, rate, discount, duration, image], i) => ({
+      sample: true,
       id: String(g * 10 + i),
       kind: (["Stays", "Dining", "Day Outs"] as const)[g],
       name,

@@ -68,7 +68,8 @@ export default async function Offer({ params, searchParams }: Props) {
           />
           <section className="min-w-0 p-6 md:p-10 wrap-anywhere">
             <div className="text-sm font-semibold text-[#14624f]">
-              {h.kind ?? "Stays"} · {h.city}, Sri Lanka
+              {h.kind ?? "Stays"}
+              {h.sample && " · Sample offer"} · {h.city}, Sri Lanka
             </div>
             <h1 className="my-3 text-3xl font-bold tracking-tight md:text-4xl">{h.name}</h1>
             <div>

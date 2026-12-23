@@ -118,7 +118,8 @@ export default function Featured({
                     <div className="hero-info">
                       <small>
                         <Icon kind="pin" />
-                        {h.kind ?? "Stays"} · {h.city}, Sri Lanka
+                        {h.kind ?? "Stays"}
+                        {h.sample && " · Sample offer"} · {h.city}, Sri Lanka
                       </small>
                       <h2>
                         <Link prefetch={false} href={offerPath(h)}>

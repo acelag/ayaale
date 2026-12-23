@@ -4,6 +4,7 @@ import { type Contact, normalize } from "./contact";
 export const kinds = ["Stays", "Dining", "Day Outs"] as const;
 export const unit = (h: Hotel) => (!h.kind || h.kind === "Stays" ? "night" : "person");
 export type Hotel = {
+  sample?: boolean;
   views?: number;
   kind?: (typeof kinds)[number];
   contact?: Contact;
@@ -120,7 +121,10 @@ export function Card({
           <del>LKR {money(h.rate)}</del>
           <b>Save LKR {money(Math.round((h.rate - price(h)) * 100) / 100)}</b>
         </div>
-        <div className="offer-kind">{h.kind ?? "Stays"}</div>
+        <div className="offer-kind">
+          {h.kind ?? "Stays"}
+          {h.sample && " · Sample offer"}
+        </div>
         <h2>
           {details ? (
             <Link prefetch={false} href={offerPath(h)}>
