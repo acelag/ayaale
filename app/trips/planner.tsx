@@ -23,7 +23,6 @@ import {
   valid,
 } from "./model";
 import "./trips.css";
-import "leaflet/dist/leaflet.css";
 import "./route-map.css";
 const RouteMap = dynamic(() => import("./route-map"), {
   ssr: false,

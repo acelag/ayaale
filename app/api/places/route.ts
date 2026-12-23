@@ -1,7 +1,7 @@
 import { allowed, session, settings } from "../../gate";
 import { districts } from "../../offer-locations";
-import { categories, inBounds } from "../../destinations/place";
-import { getPhoto, places, savePlace } from "../../destinations/store";
+import { categories, inBounds } from "../../map/place";
+import { getPhoto, places, savePlace } from "../../map/store";
 import { compressCover } from "../offers/compress";
 const fail = (error: string, status = 400) => Response.json({ error }, { status });
 export async function GET(req: Request) {

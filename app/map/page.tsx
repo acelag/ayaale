@@ -10,9 +10,9 @@ import { places } from "./store";
 export const dynamic = "force-dynamic";
 const getSite = cache(settings);
 export async function generateMetadata() {
-  return pageMeta(await getSite(), "/destinations");
+  return pageMeta(await getSite(), "/map");
 }
-export default async function Destinations({
+export default async function MapPage({
   searchParams,
 }: {
   searchParams: Promise<{ error?: string }>;
@@ -25,9 +25,9 @@ export default async function Destinations({
           ayaale.
         </Link>
         <div className="eyebrow">Private preview</div>
-        <h1>Explore Sri Lanka</h1>
-        <p>Enter your preview PIN to open the destinations map.</p>
-        <Login destinations error={s ? (await searchParams).error : "offline"} />
+        <h1>Map</h1>
+        <p>Enter your preview PIN to open the map.</p>
+        <Login mapPage error={s ? (await searchParams).error : "offline"} />
       </main>
     );
   const data = await places().catch(() => null);
@@ -39,10 +39,10 @@ export default async function Destinations({
         <Explore items={data.filter((p) => p.published)} />
       ) : (
         <main>
-          <p role="alert">Destinations are temporarily unavailable. Please try again later.</p>
+          <p role="alert">Map is temporarily unavailable. Please try again later.</p>
         </main>
       )}
-      {!owner && <GoogleAnalytics title="Explore Sri Lanka" />}
+      {!owner && <GoogleAnalytics title="Map" />}
     </div>
   );
 }

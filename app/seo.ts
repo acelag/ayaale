@@ -27,8 +27,8 @@ export const builtins = {
     description:
       "Plan a trip in Sri Lanka with daily routes, places to stay, local activities and an LKR budget tracker.",
   },
-  "/destinations": {
-    title: "Sri Lanka Destinations & Interactive Map | Ayaale",
+  "/map": {
+    title: "Interactive Map of Sri Lanka | Ayaale",
     description:
       "Explore beaches, temples, waterfalls and heritage sites across Sri Lanka. Search by town or district and get directions.",
   },

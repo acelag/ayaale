@@ -93,6 +93,7 @@ export async function POST(req: Request) {
   const retry =
     !owner &&
     (destination === "trips" ||
+      destination === "map" ||
       destination === "destinations" ||
       destination === "calendar" ||
       destination === "currency-converter" ||

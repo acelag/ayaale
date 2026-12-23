@@ -1,10 +1,10 @@
 "use client";
 import dynamic from "next/dynamic";
 import { useEffect, useState, useCallback, useMemo } from "react";
-import { categories, inBounds, type Place } from "../destinations/place";
+import { categories, inBounds, type Place } from "../map/place";
 import { districts } from "../offer-locations";
-import "../destinations/places.css";
-const PlaceMap = dynamic(() => import("../destinations/map"), { ssr: false });
+import "../map/places.css";
+const PlaceMap = dynamic(() => import("../map/map"), { ssr: false });
 export default function Places() {
   const [items, set] = useState<Place[]>(),
     [draft, edit] = useState<Partial<Place>>(),
@@ -131,8 +131,8 @@ export default function Places() {
       ) : (
         <>
           <div className="place-actions">
-            <a href="/destinations" target="_blank" rel="noreferrer">
-              View destinations ↗
+            <a href="/map" target="_blank" rel="noreferrer">
+              View map ↗
             </a>
             <button className="place-save" disabled={!items} onClick={() => open({})}>
               + Add place
