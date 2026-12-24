@@ -1,7 +1,7 @@
 "use client";
 import { PageView, track } from "../../metrics";
 import { useState, useEffect, useRef } from "react";
-import { Contacts, remaining, Icon, offerPath, type Hotel } from "../../card";
+import { Contacts, validity, Icon, offerPath, type Hotel } from "../../card";
 export default function Actions({ h, now, owner }: { h: Hotel; now: number; owner: boolean }) {
   const [time, setTime] = useState(now);
   const [social, setSocial] = useState("");
@@ -50,8 +50,8 @@ export default function Actions({ h, now, owner }: { h: Hotel; now: number; owne
     <>
       <PageView page="Offer" id={h.id} />
       <div className="timer my-5">
-        <Icon kind="clock" />
-        {remaining(Math.ceil((h.expires - time) / 1000))}
+        <Icon kind="calendar" />
+        {validity(h.expires, time)}
       </div>
       {time < h.expires && (
         <>

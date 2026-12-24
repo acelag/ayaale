@@ -248,3 +248,177 @@
     max-width: 100%;
   }
 }
+.place-map .photo-marker {
+  display: grid;
+  place-items: end center;
+  padding-bottom: 6px;
+  filter: drop-shadow(0 2px 4px #173b3555);
+  --rim: #fff;
+}
+.photo-marker::after {
+  left: calc(50% - 7px);
+  content: "";
+  position: absolute;
+  bottom: 0;
+  border: 7px solid transparent;
+  border-top-color: var(--rim);
+  border-bottom: 0;
+}
+.photo-marker .map-chip {
+  box-sizing: border-box;
+  background: #105f50;
+  color: white;
+  font: 600 12px/1.25 system-ui;
+  text-align: center;
+  border: 2px solid var(--rim);
+  border-radius: 16px;
+  padding: 5px 8px;
+  max-width: 96px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.photo-marker .with-photo {
+  display: block;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 50%;
+  border-width: 3px;
+}
+.photo-marker .with-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photo-marker:is(.picked, :hover, :focus-visible) {
+  --rim: #ffac47;
+}
+.photo-marker.grouped::before {
+  content: "+";
+  position: absolute;
+  right: 1px;
+  top: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: white;
+  color: #105f50;
+  font: bold 16px/18px system-ui;
+  text-align: center;
+  z-index: 1;
+}
+.photo-marker.grouped:has(.with-photo)::before {
+  right: 15px;
+}
+.map-modes {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  display: flex;
+  padding: 4px;
+  border-radius: 32px;
+  background: white;
+  box-shadow: 0 2px 14px #153d3233;
+}
+.map-modes button {
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 24px;
+  padding: 10px clamp(12px, 2vw, 20px);
+  color: #17463a;
+}
+.map-modes button[aria-pressed="true"] {
+  background: #105f50;
+  color: white;
+}
+.destinations .map-message {
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 12px;
+  text-align: center;
+  z-index: 2;
+}
+.place-map .offer-marker {
+  align-items: start;
+  padding: 6px 0 0;
+}
+.offer-marker .price-chip {
+  padding: 6px 9px;
+  font: 700 12px/16px system-ui;
+  background: #ffda82;
+  color: #193932;
+  border: 2px solid var(--rim);
+  border-radius: 20px;
+  white-space: nowrap;
+}
+.place-map .offer-marker::after {
+  top: 0;
+  bottom: auto;
+  transform: rotate(180deg);
+}
+.place-map .offer-marker.grouped::before {
+  top: -4px;
+  right: -4px;
+}
+.place-map .offer-marker.picked .price-chip {
+  background: #163b34;
+  color: white;
+}
+.destinations .offer-detail {
+  text-align: left;
+}
+.offer-detail h2 {
+  margin: 4px 0;
+}
+.destinations .offer-detail small {
+  margin: 0 0 12px;
+}
+.destinations .offer-detail a {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid #deebe5;
+  border-radius: 0;
+  font: 500 12px/1.5 system-ui;
+  background: white;
+  color: #486158;
+  padding: 12px 0;
+}
+.destinations .offer-detail a:hover {
+  background: #f4faf7;
+}
+.offer-detail strong,
+.offer-detail time {
+  display: block;
+}
+.offer-detail strong {
+  color: #153b33;
+  font-size: 15px;
+}
+.offer-detail b {
+  color: #105f50;
+}
+.offer-detail time {
+  color: #a34315;
+}
+.deal-thumb {
+  flex: none;
+  width: 64px;
+  height: 76px;
+  background: #e2eee8 center/cover;
+  border-radius: 12px;
+}
+@media (max-width: 450px) {
+  .map-modes {
+    left: auto;
+    right: 12px;
+    transform: none;
+  }
+}

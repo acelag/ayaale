@@ -28,6 +28,8 @@ const paths = {
   heart:
     "M20.8 4.8a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.4a5.5 5.5 0 0 0 0-7.8Z",
   pin: "M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0 M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
+  calendar:
+    "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18",
   clock: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 6v6l4 2",
   arrow: "M4 12h16m-6-6 6 6-6 6",
   sort: "M7 3v18m-4-4 4 4 4-4M17 21V3m-4 4 4-4 4 4",
@@ -50,18 +52,15 @@ export function Icon({ kind }: { kind: keyof typeof paths }) {
     </svg>
   );
 }
-export function remaining(s: number) {
-  if (s <= 0) return "Expired";
-  const digits = (n: number) => String(Math.floor(n) % 60).padStart(2, "0");
-  return (
-    (s >= 86400 ? Math.floor(s / 86400) + "d " : "") +
-    (Math.floor(s / 3600) % 24) +
-    "h " +
-    digits(s / 60) +
-    "m " +
-    digits(s) +
-    "s left"
-  );
+const expiryDate = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "Asia/Colombo",
+});
+
+export function validity(expires: number, now: number) {
+  return expires <= now ? "Expired" : "Valid until " + expiryDate.format(expires);
 }
 export const money = (value: number) => value.toLocaleString("en-US");
 export const offerPath = (h: Hotel) => "/offers/" + encodeURIComponent(h.id);
@@ -140,8 +139,8 @@ export function Card({
         </small>
         <footer>
           <span className={h.expires && h.expires - now <= 86400000 ? "timer urgent" : "timer"}>
-            <Icon kind="clock" />
-            {h.expires ? remaining(Math.ceil((h.expires - now) / 1000)) : "Set end date"}
+            <Icon kind="calendar" />
+            {h.expires ? validity(h.expires, now) : "Set end date"}
           </span>
           {details ? (
             <Link

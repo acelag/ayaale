@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { offerPath, unit, Icon, money, price, remaining, type Hotel } from "./card";
+import { offerPath, unit, Icon, money, price, validity, type Hotel } from "./card";
 
 const headlines: Record<string, string> = {
   Beach: "by the sea.",
@@ -73,7 +73,7 @@ export default function Featured({
           </Link>
         </div>
         <ul>
-          <li>Live countdowns</li>
+          <li>Offer expiry dates</li>
           <li>Prices in LKR</li>
           <li>Save favourites</li>
         </ul>
@@ -111,8 +111,8 @@ export default function Featured({
                     <div className="hero-badges">
                       <b>{h.discount}% OFF</b>
                       <span>
-                        <Icon kind="clock" />
-                        {remaining(Math.ceil((h.expires - now) / 1000))}
+                        <Icon kind="calendar" />
+                        {validity(h.expires, now)}
                       </span>
                     </div>
                     <div className="hero-info">
