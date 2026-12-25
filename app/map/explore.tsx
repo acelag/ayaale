@@ -3,7 +3,7 @@ import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useOffers } from "../use-offers";
-import { price, unit, money, validity, offerPath } from "../card";
+import { kinds, price, unit, money, validity, offerPath } from "../card";
 import { offerPins } from "./offer-pins";
 import type { Place } from "./place";
 import "./places.css";
@@ -13,19 +13,17 @@ const PlaceMap = dynamic(() => import("./map"), {
 });
 export default function Explore({ items }: { items: Place[] }) {
   const [active, choose] = useState("");
-  const [mode, setMode] = useState<"All" | "Places" | "Offers">("All");
+  const [mode, setMode] = useState<"Offers" | "Places" | (typeof kinds)[number]>("Offers");
   const { hotels, now, error } = useOffers();
-  const markers = useMemo(() => offerPins(hotels ?? []), [hotels]);
   const expired = hotels?.filter((h) => h.expires <= now).length ?? 0;
   const live = useMemo(() => {
-    if (!expired) return markers;
-    const sorted = [...(hotels ?? [])].sort((a, b) => a.expires - b.expires);
-    return offerPins(sorted.slice(expired));
-  }, [hotels, markers, expired]);
-  const pins = useMemo(
-    () => (mode === "Places" ? items : mode === "Offers" ? live : [...items, ...live]),
-    [items, live, mode],
-  );
+    const current = [...(hotels ?? [])].sort((a, b) => a.expires - b.expires).slice(expired);
+    // The cheapest town anchors each zoom cluster, so its price is the group minimum.
+    return offerPins(current.filter((h) => mode === "Offers" || (h.kind ?? "Stays") === mode)).sort(
+      (a, b) => price(a.deals[0]) - price(b.deals[0]),
+    );
+  }, [hotels, expired, mode]);
+  const pins = mode === "Places" ? items : live;
   const group = live.find((g) => g.id === active);
   const selected = items.find((place) => place.id === active);
   return (
@@ -37,7 +35,7 @@ export default function Explore({ items }: { items: Place[] }) {
       }}
     >
       <div className="map-modes" role="group" aria-label="Show on map">
-        {(["All", "Places", "Offers"] as const).map((m) => (
+        {(["Offers", ...kinds, "Places"] as const).map((m) => (
           <button
             type="button"
             key={m}
@@ -51,7 +49,7 @@ export default function Explore({ items }: { items: Place[] }) {
           </button>
         ))}
       </div>
-      {mode !== "Places" && (error || (mode === "Offers" && !live.length)) && (
+      {mode !== "Places" && (error || !live.length) && (
         <p className="map-message" role="status">
           {error || (hotels ? "No active offers to map" : "Loading offers…")}
         </p>
@@ -93,7 +91,7 @@ export default function Explore({ items }: { items: Place[] }) {
             <button type="button" onClick={() => choose("")}>
               Close ×
             </button>
-            {selected.photo && <Photo place={selected} />}
+            {(selected.photo || starterPhotos.has(selected.id)) && <Photo place={selected} />}
             <small>
               {selected.category} · {selected.district} District
             </small>
@@ -114,6 +112,23 @@ export default function Explore({ items }: { items: Place[] }) {
     </main>
   );
 }
+const starterPhotos = new Map([
+  ["sigiriya-sigiriya-rock-fortress", "/sigiriya.webp"],
+  ["ella-nine-arch-bridge", "/map/ella-nine-arch-bridge.webp"],
+  ["galle-galle-fort-lighthouse", "/map/galle-galle-fort-lighthouse.webp"],
+  ["kandy-temple-of-the-sacred-tooth-relic", "/map/kandy-temple-of-the-sacred-tooth-relic.webp"],
+  ["galle-unawatuna-beach", "/map/galle-unawatuna-beach.webp"],
+  ["ella-ravana-falls-roadside-view", "/map/ella-ravana-falls-roadside-view.webp"],
+  ["nuwara-eliya-gregory-lake", "/map/nuwara-eliya-gregory-lake.webp"],
+  ["colombo-galle-face-green", "/map/colombo-galle-face-green.webp"],
+  ["colombo-pettah-market", "/map/colombo-pettah-market.webp"],
+  ["dambulla-dambulla-cave-temple", "/map/dambulla-dambulla-cave-temple.webp"],
+  ["anuradhapura-ruwanwelisaya", "/map/anuradhapura-ruwanwelisaya.webp"],
+  ["kandy-peradeniya-botanical-gardens", "/map/kandy-peradeniya-botanical-gardens.webp"],
+  ["kegalle-pinnawala-open-zoo", "/map/kegalle-pinnawala-open-zoo.webp"],
+  ["ella-little-adam-s-peak", "/map/ella-little-adam-s-peak.webp"],
+]);
+
 function Photo({ place }: { place: Place }) {
   // Locally compressed WebP photos are served through the preview gate.
   return (
@@ -121,7 +136,11 @@ function Photo({ place }: { place: Place }) {
     <img
       alt={place.name}
       loading="lazy"
-      src={"/api/places?photo=" + encodeURIComponent(place.id) + "&v=" + place.revision}
+      src={
+        place.photo
+          ? "/api/places?photo=" + encodeURIComponent(place.id) + "&v=" + place.revision
+          : starterPhotos.get(place.id)
+      }
     />
   );
 }

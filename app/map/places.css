@@ -280,38 +280,16 @@
   -webkit-line-clamp: 2;
   overflow-wrap: anywhere;
 }
-.photo-marker .with-photo {
-  display: block;
-  width: 48px;
-  height: 48px;
+.photo-marker .map-chip {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border-radius: 50%;
-  border-width: 3px;
-}
-.photo-marker .with-photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 .photo-marker:is(.picked, :hover, :focus-visible) {
   --rim: #ffac47;
-}
-.photo-marker.grouped::before {
-  content: "+";
-  position: absolute;
-  right: 1px;
-  top: 0;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: white;
-  color: #105f50;
-  font: bold 16px/18px system-ui;
-  text-align: center;
-  z-index: 1;
-}
-.photo-marker.grouped:has(.with-photo)::before {
-  right: 15px;
 }
 .map-modes {
   position: absolute;
@@ -362,9 +340,46 @@
   bottom: auto;
   transform: rotate(180deg);
 }
-.place-map .offer-marker.grouped::before {
-  top: -4px;
-  right: -4px;
+.offer-marker .price-chip {
+  display: grid;
+  justify-items: center;
+  background: #fff;
+  color: #104d40;
+  border-radius: 14px;
+  line-height: 16px;
+  padding: 5px 10px;
+  box-shadow: 0 1px 4px #153d3222;
+}
+.offer-marker .price-chip b {
+  font-size: 11px;
+  font-weight: 600;
+  color: #44675e;
+}
+.offer-marker.picked .price-chip b {
+  color: #ffda82;
+}
+.map-modes {
+  white-space: nowrap;
+}
+.map-modes button:last-child {
+  background: #edf3ef;
+}
+@media (max-width: 600px) {
+  .destinations .map-modes {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: min(96%, 410px);
+    justify-content: space-between;
+  }
+  .map-modes button {
+    font-size: clamp(11px, 3.2vw, 13px);
+    padding: 10px 1.8vw;
+    min-height: 40px;
+  }
+  .destinations .leaflet-top.leaflet-left {
+    top: 66px;
+  }
 }
 .place-map .offer-marker.picked .price-chip {
   background: #163b34;
@@ -422,3 +437,4 @@
     transform: none;
   }
 }
+.offer-marker .price-chip { padding: 4px 6px; font-size: 11px; }
