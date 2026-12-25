@@ -579,3 +579,9 @@
 .summary-meter progress::-webkit-progress-value {background: var(--green)}
 .summary-meter:has(span) progress::-webkit-progress-value {background: #bd521d}
 @media print { .trip-list {display:none} }
+.trip-examples {margin:32px 0}
+.trip-examples h2 {font-size:23px;letter-spacing:-.03em;margin:0}
+.trip-examples p {color:#50685f;margin:6px 0 18px}
+.trip-examples .trip-list {margin:0}
+.trip-examples .sample-cover {height:142px;background:#deeee7 center/cover;border-radius:12px;margin:-6px -8px 6px}
+.trip-examples button > strong {color:var(--green);margin-top:6px;font-size:14px}

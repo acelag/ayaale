@@ -1,3 +1,4 @@
+import { KeepInvitation } from "./members";
 import SiteHeader from "../site-header";
 import { cache } from "react";
 import { pageMeta } from "../seo";
@@ -23,6 +24,7 @@ export default async function Trips({
   if (!(await allowed(s)))
     return (
       <main className="launch">
+        <KeepInvitation />
         <Link className="wordmark" href="/">
           ayaale.
         </Link>
@@ -37,7 +39,11 @@ export default async function Trips({
   return (
     <>
       <SiteHeader preview={!!s?.locked} />
-      <Planner key={user?.value ?? "guest"} account={user?.value} />
+      <Planner
+        aiEnabled={Boolean(user && process.env.OPENAI_API_KEY)}
+        key={user?.value ?? "guest"}
+        account={user?.value}
+      />
       {!owner && <GoogleAnalytics title="Trips" />}
     </>
   );

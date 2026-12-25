@@ -1,3 +1,4 @@
+import {resolve} from "./sri-lanka";
 import type { Item, Home } from "./model";
 export type Point = [number, number];
 export function validPoint(p: unknown): p is Point {
@@ -65,6 +66,7 @@ export function locate(name: string): Point | undefined {
     .trim()
     .toLowerCase()
     .replace(/^.*\(([a-z]{3})\)$/, "$1");
+  const city=resolve(name); if(city)return city.pin;
   if (Object.hasOwn(points, key)) return points[key];
   const pair = key.split(",").map((s) => (s.trim() ? Number(s) : NaN));
   if (validPoint(pair)) return pair;

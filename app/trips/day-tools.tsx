@@ -1,12 +1,7 @@
-import { nearby } from "./discovery";
+import { nearby, changeable } from "./discovery";
 import { type Item, type Trip, display, shift } from "./model";
-import { hotelDay } from "./route-points";
 
-export function flexible(i: Item) {
-  return (
-    !i.locked && !i.booked && i.day === i.until && ["Food", "Activity", "Other"].includes(i.type)
-  );
-}
+export const flexible = changeable;
 type Context = { trip: Trip; plans: Item[]; save: (t: Trip) => void };
 export function swap({ trip, save }: Context, a: Item, b?: Item) {
   if (!b || a === b || !flexible(a) || !flexible(b) || a.time === b.time) return;
@@ -15,60 +10,6 @@ export function swap({ trip, save }: Context, a: Item, b?: Item) {
     ...trip,
     items: trip.items.map((i) => (i === a ? slot(a, b) : i === b ? slot(b, a) : i)),
   });
-}
-export function regenerate(trip: Trip, plans: Item[]) {
-  const used = [...trip.items];
-  const changes = new Map<string, Item>();
-  for (const i of plans.filter(flexible)) {
-    const choice = nearby({ ...trip, items: used }, [i])?.choices[0];
-    if (!choice) continue;
-    const next = { ...choice.item, id: i.id, time: i.time, end: i.end };
-    used.push(next);
-    changes.set(i.id, next);
-  }
-  return changes;
-}
-export function DayTools({
-  trip,
-  plans,
-  save,
-  day,
-  edit,
-}: Context & { day: number; edit: (i: Item) => void }) {
-  const { start, finish } = hotelDay(trip.items, day);
-  function refresh() {
-    const changes = regenerate(trip, plans);
-    if (!changes.size) {
-      alert("No new nearby alternatives for these stops. Booked and locked plans stay unchanged.");
-      return;
-    }
-    const preview = plans
-      .filter((i) => changes.has(i.id))
-      .map((i) => i.time + " · " + i.title + " → " + changes.get(i.id)?.title)
-      .join("\n");
-    if (
-      confirm(
-        "Regenerate day " +
-          (day + 1) +
-          "?\n\n" +
-          preview +
-          "\n\nReplaced stops keep their time slots. Costs and notes reset. Check opening hours before travelling.",
-      )
-    ) {
-      save({ ...trip, items: trip.items.map((i) => changes.get(i.id) ?? i) });
-    }
-  }
-  return (
-    <div className="day-tools">
-      {start && (
-        <button onClick={() => edit(start)}>
-          {start.until === day ? "Check out " + start.end : "Leave"} · {start.title}
-        </button>
-      )}
-      {finish && <button onClick={() => edit(finish)}>Return · {finish.title}</button>}
-      {plans.some(flexible) && <button onClick={refresh}>↻ Regenerate day</button>}
-    </div>
-  );
 }
 export function PlanTools(props: Context & { item: Item; edit: (i: Item) => void }) {
   const { trip, plans, item, save, edit } = props;

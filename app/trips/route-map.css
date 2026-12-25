@@ -142,7 +142,7 @@
   margin-right: 5px;
   border-top: 3px solid #075f51;
 }
-.route-legend span + span:before {
+.route-legend .flight-key:before {
   border-top: 3px dashed #8b4409;
 }
 .route-panel p,
@@ -183,3 +183,5 @@
     display: block;
   }
 }
+.road-option {background:#eef6f2;color:#405d54;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:13px;line-height:1.5}
+.road-option button {color:#075f51;font-weight:700;padding:4px 0}
