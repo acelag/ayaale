@@ -1,4 +1,5 @@
 "use client";
+import MealBadge from "./meal-badge";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { offerPath, unit, Icon, money, price, validity, type Hotel } from "./card";
@@ -116,6 +117,7 @@ export default function Featured({
                       </span>
                     </div>
                     <div className="hero-info">
+                      <MealBadge offer={h} />
                       <small>
                         <Icon kind="pin" />
                         {h.kind ?? "Stays"}

@@ -13,6 +13,7 @@ const sections = [
   ["access", "Site access", "M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3"],
   ["seo", "SEO", "M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0zm-2 5 6 6"],
   ["effects", "Effects", "M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4zM4 2v4M2 4h4"],
+  ["notes", "Notes", "M5 3h14v12l-5 6H5zM14 21v-6h5M9 8h6M9 12h4"],
 ] as const;
 type Tab = (typeof sections)[number][0];
 type Props = Record<Tab, ReactNode> & { locked?: boolean; showAccess: boolean };

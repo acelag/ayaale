@@ -1,3 +1,4 @@
+import PlanningNote from "./planning-note";
 import Places from "./places";
 import Dashboard from "./dashboard";
 import "./dashboard.css";
@@ -89,6 +90,7 @@ export default async function Admin({
       access={panel}
       seo={s && <SeoPanel initial={s.seo ?? defaults} locked={s.locked} />}
       effects={s && <SnowWidget initial={s.snowfall === true} />}
+      notes={<PlanningNote />}
     />
   );
 }

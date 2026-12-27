@@ -1,4 +1,5 @@
 "use client";
+import { stayPlan, stayPlans } from "../meal-badge";
 import { ContactFields } from "../contact-fields";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -256,15 +257,15 @@ export default function Editor() {
                     onChange={(e) => update({ meal: e.target.value })}
                   />
                 ) : (
-                  <select value={draft.meal} onChange={(e) => update({ meal: e.target.value })}>
-                    {[
-                      "Room only",
-                      "Breakfast included",
-                      "Half board",
-                      "Full board",
-                      "All inclusive",
-                    ].map((v) => (
-                      <option key={v}>{v}</option>
+                  <select
+                    value={stayPlan(draft)?.value ?? draft.meal}
+                    onChange={(e) => update({ meal: e.target.value })}
+                  >
+                    {!stayPlan(draft) && <option value={draft.meal}>{draft.meal}</option>}
+                    {stayPlans.map(({ value, label }) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
                     ))}
                   </select>
                 )}

@@ -1,3 +1,4 @@
+import MealBadge, { stayPlan } from "../../meal-badge";
 import SiteHeader from "../../site-header";
 import { pageMeta } from "../../seo";
 import { GoogleAnalytics } from "../../google";
@@ -47,6 +48,7 @@ export default async function Offer({ params, searchParams }: Props) {
       </main>
     );
   const { h, now } = data;
+  const plan = stayPlan(h);
   const owner = (await session("hotel")) || (await session("super"));
   return (
     <>
@@ -67,14 +69,21 @@ export default async function Offer({ params, searchParams }: Props) {
             }}
           />
           <section className="min-w-0 p-6 md:p-10 wrap-anywhere">
+            <MealBadge offer={h} />
             <div className="text-sm font-semibold text-[#14624f]">
               {h.kind ?? "Stays"}
               {h.sample && " · Sample offer"} · {h.city}, Sri Lanka
             </div>
             <h1 className="my-3 text-3xl font-bold tracking-tight md:text-4xl">{h.name}</h1>
             <div>
-              {h.room} {unit(h) === "night" ? "· 2 adults" : ""} · {h.meal}
+              {h.room} {unit(h) === "night" ? "· 2 adults" : ""}
+              {!plan && " · " + h.meal}
             </div>
+            {plan && (
+              <p className="mt-3 rounded-xl bg-[#eef7f2] p-3 text-sm text-[#104c3e]">
+                <strong>{plan.label}</strong> · {plan.description}
+              </p>
+            )}
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <strong className="rounded-lg bg-[#14624f] px-3 py-1 text-white">
                 {h.discount}% OFF

@@ -1,3 +1,5 @@
+import CallLink from "./call-link";
+import MealBadge, { mealType, stayPlan } from "./meal-badge";
 import { track } from "./metrics";
 import Link from "next/link";
 import { type Contact, normalize } from "./contact";
@@ -77,6 +79,10 @@ export function Card({
   toggle?: () => void;
   details?: boolean;
 }) {
+  const badge = mealType(h)?.label.toLowerCase();
+  const description = stayPlan(h)
+    ? h.room
+    : [h.room, h.meal].filter((value) => value && value.trim().toLowerCase() !== badge).join(" · ");
   return (
     <article className="deal">
       <div
@@ -87,6 +93,7 @@ export function Card({
             "linear-gradient(155deg,#80c6bc,#18495b)",
         }}
       >
+        <MealBadge offer={h} white />
         <b>
           {h.discount}% <span>OFF</span>
         </b>
@@ -110,19 +117,14 @@ export function Card({
         )}
       </div>
       <div className="info">
-        <div className="deal-price">
-          <strong>
-            <span>LKR</span> {money(price(h))}
-          </strong>{" "}
-          / {unit(h)}
-        </div>
-        <div className="comparison">
-          <del>LKR {money(h.rate)}</del>
-          <b>Save LKR {money(Math.round((h.rate - price(h)) * 100) / 100)}</b>
-        </div>
-        <div className="offer-kind">
-          {h.kind ?? "Stays"}
-          {h.sample && " · Sample offer"}
+        <div className="deal-meta">
+          <span className="offer-kind">{h.kind ?? "Stays"}</span>
+          <span aria-hidden="true">·</span>
+          <span className="deal-city">
+            <Icon kind="pin" />
+            {h.city}
+          </span>
+          {h.sample && <span className="deal-sample">Sample</span>}
         </div>
         <h2>
           {details ? (
@@ -133,28 +135,22 @@ export function Card({
             h.name
           )}
         </h2>
-        <small>
-          <Icon kind="pin" />
-          {h.city} · {h.room} · {h.meal}
-        </small>
+        <small>{description}</small>
+        <div className="deal-price">
+          <strong>
+            <span>LKR</span> {money(price(h))}
+          </strong>{" "}
+          / {unit(h)}
+        </div>
+        <div className="comparison">
+          <del>LKR {money(h.rate)}</del>
+          <b>Save LKR {money(Math.round((h.rate - price(h)) * 100) / 100)}</b>
+        </div>
         <footer>
           <span className={h.expires && h.expires - now <= 86400000 ? "timer urgent" : "timer"}>
             <Icon kind="calendar" />
             {h.expires ? validity(h.expires, now) : "Set end date"}
           </span>
-          {details ? (
-            <Link
-              prefetch={false}
-              className="details flex items-center gap-2 font-semibold"
-              href={offerPath(h)}
-            >
-              Details <Icon kind="arrow" />
-            </Link>
-          ) : (
-            <button className="details" disabled>
-              Details <Icon kind="arrow" />
-            </button>
-          )}
         </footer>
         <Contacts h={h} preview={!details} />
       </div>
@@ -184,18 +180,18 @@ export function Contacts({ h, preview = false }: { h: Hotel; preview?: boolean }
   return (
     <div className="contacts">
       {c?.method !== "whatsapp" && (
-        <a
-          onClick={() => {
-            if (!preview && phone) track("Call", h.id);
-          }}
-          aria-disabled={preview || !phone}
-          href={!preview && phone ? "tel:" + phone : undefined}
+        <CallLink
+          key={phone}
+          phone={preview ? "" : phone}
+          number={format(phone)}
+          name={h.name}
+          id={h.id}
         >
           <Icon kind="call" />
           <span>
             Call <b>{c ? format(phone) : "Sample only"}</b>
           </span>
-        </a>
+        </CallLink>
       )}
       {c?.method !== "phone" && (
         <a
