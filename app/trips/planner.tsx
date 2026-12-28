@@ -305,11 +305,22 @@ export default function Planner({
       setSelectedDay(-1);
       if (modal.current?.open) modal.current.close();
     }
+    // Site links to this page don't reload it, so close the open trip and show the list.
+    function showList(e: MouseEvent) {
+      if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (!(e.target as Element).closest('a[href="/trips"]')) return;
+      setPanel("Itinerary");
+      setMapOpen(undefined);
+      select("");
+      setSelectedDay(-1);
+    }
     const frame = requestAnimationFrame(syncTrip);
+    window.addEventListener("click", showList);
     window.addEventListener("hashchange", syncTrip);
     window.addEventListener("popstate", syncTrip);
     return () => {
       cancelAnimationFrame(frame);
+      window.removeEventListener("click", showList);
       window.removeEventListener("hashchange", syncTrip);
       window.removeEventListener("popstate", syncTrip);
     };

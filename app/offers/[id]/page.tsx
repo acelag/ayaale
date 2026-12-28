@@ -7,6 +7,7 @@ import { townPoints } from "../../map/town-points";
 import "./location.css";
 import MealBadge, { stayPlan } from "../../meal-badge";
 import SiteHeader from "../../site-header";
+import SiteFooter from "../../site-footer";
 import { pageMeta } from "../../seo";
 import { GoogleAnalytics } from "../../google";
 import { cache } from "react";
@@ -166,6 +167,7 @@ export default async function Offer({ params, searchParams }: Props) {
         <aside>Confirm availability and rates with the venue before booking.</aside>
       </main>
       {!owner && <GoogleAnalytics title="Offer" />}
+      <SiteFooter />
     </>
   );
 }

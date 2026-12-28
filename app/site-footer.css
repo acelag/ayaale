@@ -10,8 +10,14 @@
   font-size: 15px;
 }
 .foot-full {
+  /* Sits at the bottom of the window when the page above it is short. */
+  position: sticky;
+  top: 100svh;
   border-radius: 40px 40px 0 0;
   overflow: hidden;
+}
+body:has(> .foot-full) {
+  min-height: 100svh;
 }
 .foot-wrap {
   width: min(1180px, 92%);
@@ -70,7 +76,7 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.site-footer a:focus-visible {
+.site-footer :is(a, .foot-top):focus-visible {
   outline: 2px solid #ffda94;
   outline-offset: 4px;
 }

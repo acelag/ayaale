@@ -1,4 +1,5 @@
 import SiteHeader from "../site-header";
+import SiteFooter from "../site-footer";
 import { cache } from "react";
 import { pageMeta } from "../seo";
 import { GoogleAnalytics } from "../google";
@@ -35,6 +36,7 @@ export default async function Currency({
       <SiteHeader preview={!!s?.locked} />
       <Converter />
       {!owner && <GoogleAnalytics title="Currency converter" />}
+      <SiteFooter />
     </>
   );
 }

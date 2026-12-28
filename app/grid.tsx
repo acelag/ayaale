@@ -118,6 +118,14 @@ export default function Grid({ onlySaved }: { onlySaved: boolean }) {
   }, [shown]);
 
   const { hotels, now, error, banners } = useOffers(false, !onlySaved, true);
+  const loaded = !!hotels;
+  const placed = useRef(loaded);
+  useEffect(() => {
+    // A link to #offers from another page arrives before the offers do.
+    if (!loaded || placed.current) return;
+    placed.current = true;
+    if (window.location.hash === "#offers") document.getElementById("offers")?.scrollIntoView();
+  }, [loaded]);
   useEffect(() => {
     if (hotels) noteEnded(hotels.map((h) => h.id));
   }, [hotels, saved]);
