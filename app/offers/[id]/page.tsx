@@ -18,6 +18,7 @@ import Login from "../../login";
 import { publicOffers } from "../../api/offers/store";
 import { money, price, unit, offerPath } from "../../card";
 import Actions from "./actions";
+import BackLink from "./back-link";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> };
 const lookup = cache(async (id: string) => {
@@ -73,9 +74,7 @@ export default async function Offer({ params, searchParams }: Props) {
     <>
       <SiteHeader preview={data.privateView} />
       <main className="py-6 md:py-10">
-        <Link className="mb-5 inline-flex text-sm font-semibold text-[#14624f]" href="/#offers">
-          ← All offers
-        </Link>
+        <BackLink key={h.id} id={h.id} />
         <article className="venue-offer">
           <div
             className="venue-cover bg-cover bg-center"
@@ -95,7 +94,7 @@ export default async function Offer({ params, searchParams }: Props) {
             </div>
             <h1 className="my-3 text-3xl font-bold tracking-tight md:text-4xl">{h.name}</h1>
             <div>
-              {h.room} {unit(h) === "night" ? "· 2 adults" : ""}
+              {h.room}
               {!plan && " · " + h.meal}
             </div>
             {plan && (

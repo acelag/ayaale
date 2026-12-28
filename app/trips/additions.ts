@@ -94,7 +94,7 @@ export function buildItem(
     notes:
       `Ayaale ${offer.sample ? "sample offer" : "offer"}: ${offer.discount}% off, ` +
       `LKR ${price(offer).toLocaleString("en-US")} per ${unit(offer)}${stay ? " for 1 room" : ""}. ` +
-      `${validity(offer.expires, 0)}. Not booked. Confirm with the venue.`,
+      `${validity(offer.expires, 0, offer.kind)}. Not booked. Confirm with the venue.`,
   };
 }
 /** Timing problems this item adds to its day. */
@@ -160,7 +160,7 @@ export function outsideOffer(trip: Trip, item: Item, offer?: Hotel) {
   if (!offer || !trip.start) return "";
   const last = shift(trip.start, item.type === "Stay" ? item.until - 1 : item.day);
   if (last > colomboDate(offer.expires))
-    return validity(offer.expires, 0) + ". The price may be different on your dates.";
+    return validity(offer.expires, 0, offer.kind) + ". The price may be different on your dates.";
   if (offer.starts && shift(trip.start, item.day) < colomboDate(offer.starts))
     return "This offer has not started on your dates. The price may be different.";
   return "";

@@ -67,3 +67,11 @@
   font-size: 13px;
   border-radius: 8px;
 }
+.save-offer[aria-pressed="true"] svg {
+  fill: #db4556;
+  color: #db4556;
+}
+.save-offer {
+  min-width: 100px;
+  justify-content: center;
+}

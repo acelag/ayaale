@@ -1,10 +1,15 @@
 import { useEffect, useState } from "react";
-import { automatic } from "./banners";
+import { automatic, type Banners } from "./banners";
 import type { Hotel } from "./card";
-export function useOffers(manage = false, homepage = false) {
-  const [banners, setBanners] = useState(automatic);
-  const [hotels, setHotels] = useState<Hotel[]>();
-  const [now, setNow] = useState(0);
+type Loaded = { hotels: Hotel[]; banners: Banners };
+// The offers list as last shown. Coming back to it draws the full page at once, so the
+// browser can return to the same place. Only set in the browser, after loading.
+const last = new Map<boolean, Loaded>();
+export function useOffers(manage = false, homepage = false, remember = false) {
+  const [shown] = useState(() => (remember ? last.get(homepage) : undefined));
+  const [banners, setBanners] = useState(shown?.banners ?? automatic);
+  const [hotels, setHotels] = useState<Hotel[] | undefined>(shown?.hotels);
+  const [now, setNow] = useState(() => (shown ? Date.now() : 0));
   const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
@@ -25,6 +30,11 @@ export function useOffers(manage = false, homepage = false) {
         if (active) {
           setHotels(homepage ? data.offers : data);
           if (homepage) setBanners(data.banners);
+          if (remember)
+            last.set(homepage, {
+              hotels: homepage ? data.offers : data,
+              banners: homepage ? data.banners : automatic,
+            });
           setError("");
           setNow(Date.now());
         }
@@ -47,6 +57,6 @@ export function useOffers(manage = false, homepage = false) {
       clearInterval(poll);
       window.removeEventListener("focus", refresh);
     };
-  }, [manage, homepage]);
+  }, [manage, homepage, remember]);
   return { banners, hotels, setHotels, now, error };
 }

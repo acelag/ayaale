@@ -1,9 +1,10 @@
 import { locate } from "./route-points";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { type Trip, display, amount, shift, valid, distance } from "./model";
 import { city, search, resolve, interests, parties, transport } from "./sri-lanka";
 import { foundation, generateDay } from "./discovery";
 import { rankTrip } from "./ai";
+import type { StartDates } from "./start-dates";
 import "./wizard.css";
 
 function Place({ title, select }: { title: string; select: (id: string) => void }) {
@@ -48,24 +49,32 @@ export function NewTrip({
   ready,
   ai,
   create,
+  dates,
+  closed,
 }: {
   ready: boolean;
   ai: boolean;
   create: (trip: Trip) => void;
+  /** Dates from a link. The form opens with them as soon as it is ready. */
+  dates?: StartDates;
+  closed?: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [mode, setMode] = useState("");
   const [origin, setOrigin] = useState("");
   const [stops, choose] = useState<string[]>([]);
-  const [start, date] = useState(() =>
-    new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Colombo" }),
+  const [start, date] = useState(
+    () => dates?.start ?? new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Colombo" }),
   );
-  const [days, duration] = useState(3);
+  const [days, duration] = useState(dates?.days ?? 3);
   const [prefs, setPrefs] = useState<string[]>([]);
   const [preview, review] = useState<Trip>();
   const [error, warn] = useState("");
   const [busy, work] = useState(false);
   const task = useRef<AbortController | null>(null);
+  useEffect(() => {
+    if (ready && dates && !dialog.current?.open) dialog.current?.showModal();
+  }, [ready, dates]);
   function cancel() {
     task.current?.abort();
     task.current = null;
@@ -89,7 +98,10 @@ export function NewTrip({
       <dialog
         className="wizard"
         ref={dialog}
-        onClose={cancel}
+        onClose={() => {
+          cancel();
+          closed?.();
+        }}
         aria-label="Plan a trip in Sri Lanka"
       >
         <div className="section-top">
@@ -101,6 +113,13 @@ export function NewTrip({
         {!mode ? (
           <>
             <h2>How would you like to plan?</h2>
+            {dates && (
+              <p>
+                {display(dates.start)}
+                {dates.days > 1 && " – " + display(shift(dates.start, dates.days - 1))} ·{" "}
+                {dates.days} {dates.days === 1 ? "day" : "days"}
+              </p>
+            )}
             <button className="lk-option" onClick={() => setMode(ai ? "ai" : "local")}>
               <b>{ai ? "Plan with AI" : "Guided local plan"}</b>
               <small>

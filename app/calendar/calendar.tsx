@@ -1,12 +1,66 @@
 "use client";
-import { useState } from "react";
-import { holidays, sources, type Year } from "./holidays";
+import Link from "next/link";
+import { useMemo, useRef, useState } from "react";
+import { holidays, shortName, sources, type Year } from "./holidays";
+import {
+  countdown,
+  longWeekends,
+  planLink,
+  rangeLabel,
+  upcoming,
+  whoIsOff,
+  type LongWeekend,
+} from "./long-weekends";
+import WeekendOffers from "./offers";
 import "./calendar.css";
 
 const months = Array.from({ length: 12 }, (_, i) =>
   new Date(2026, i, 1).toLocaleString("en-GB", { month: "long" }),
 );
 const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+function MiniMonth({
+  year,
+  month,
+  events,
+  today,
+}: {
+  year: Year;
+  month: number;
+  events: ReturnType<typeof holidays>;
+  today: string;
+}) {
+  const offset = (new Date(year, month, 1).getDay() + 6) % 7;
+  const now = today.startsWith(year + "-" + String(month + 1).padStart(2, "0") + "-")
+    ? Number(today.slice(8))
+    : 0;
+  // The button around this grid has a label that lists the holidays.
+  return (
+    <span className="cal-mini" aria-hidden="true">
+      {weekdays.map((w) => (
+        <small key={w}>{w[0]}</small>
+      ))}
+      {Array.from({ length: new Date(year, month + 1, 0).getDate() }, (_, i) => {
+        const items = events.filter((e) => e.month === month + 1 && e.day === i + 1);
+        const kind = items.some((e) => e.poya)
+          ? "moon"
+          : items.length
+            ? "holiday"
+            : (offset + i) % 7 >= 5
+              ? "weekend"
+              : "";
+        return (
+          <span
+            key={i}
+            className={kind + (now === i + 1 ? " now" : "")}
+            style={i ? undefined : { gridColumnStart: offset + 1 }}
+          >
+            {i + 1}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
 export default function Calendar({ today }: { today: string }) {
   const [yy, mm, dd] = today.split("-").map(Number);
   const supported = yy === 2026 || yy === 2027;
@@ -21,6 +75,19 @@ export default function Calendar({ today }: { today: string }) {
   const offset = (new Date(year, m, 1).getDay() + 6) % 7;
   const days = new Date(year, m + 1, 0).getDate();
   const current = year === yy && m + 1 === mm;
+  const sheet = useRef<HTMLElement>(null);
+  const breaks = useMemo(() => longWeekends(mercantileOnly), [mercantileOnly]);
+  const [next, ...others] = upcoming(breaks, today);
+  const later = others.slice(0, 4);
+  const [picked, pick] = useState("");
+  const chosen = later.find((w) => w.start === picked) ?? next;
+  function show({ start }: LongWeekend) {
+    pick(start);
+    const [y, month] = start.split("-").map(Number);
+    go((y - 2026) * 12 + month - 1);
+    setAnnual(false);
+    sheet.current?.scrollIntoView({ block: "nearest" });
+  }
   function go(p: number) {
     setPeriod(p);
     select(0);
@@ -47,8 +114,28 @@ export default function Calendar({ today }: { today: string }) {
           ))}
         </div>
       </header>
+      {next && (
+        <section className="cal-next" aria-labelledby="next-long-weekend">
+          <div>
+            <h2 id="next-long-weekend">
+              Next {mercantileOnly ? "mercantile long weekend" : "long weekend"}
+            </h2>
+            <strong>{rangeLabel(next)}</strong>
+            <p>
+              {next.names.join(", ")} · {next.days} days · {countdown(next, today)}
+            </p>
+            <p>{whoIsOff(next)}</p>
+          </div>
+          <div className="cal-next-actions">
+            <button type="button" onClick={() => show(next)}>
+              Show on calendar
+            </button>
+            <Link href={planLink(next, today)}>Plan this weekend</Link>
+          </div>
+        </section>
+      )}
       <div className="cal-layout">
-        <section className="cal-sheet">
+        <section className="cal-sheet" ref={sheet}>
           <div className="cal-tools">
             <button
               aria-label={annual ? "Previous year" : "Previous month"}
@@ -110,20 +197,38 @@ export default function Calendar({ today }: { today: string }) {
             Show only mercantile holidays
           </label>
           {annual ? (
-            <div className="cal-months">
-              {months.map((name, i) => (
-                <button
-                  key={name}
-                  onClick={() => {
-                    go(period - m + i);
-                    setAnnual(false);
-                  }}
-                >
-                  {name}
-                  <small>{events.filter((e) => e.month === i + 1).length} holidays</small>
-                </button>
-              ))}
-            </div>
+            <>
+              <div className="cal-months">
+                {months.map((name, i) => (
+                  <button
+                    key={name}
+                    aria-label={[
+                      name + " " + year,
+                      ...events
+                        .filter((e) => e.month === i + 1)
+                        .map((e) => e.day + " " + shortName(e.name)),
+                    ].join(", ")}
+                    onClick={() => {
+                      go(period - m + i);
+                      setAnnual(false);
+                    }}
+                  >
+                    {name}
+                    <MiniMonth year={year} month={i} events={events} today={today} />
+                  </button>
+                ))}
+              </div>
+              <div className="cal-key">
+                <span>
+                  <i />
+                  Public holiday
+                </span>
+                <span>
+                  <i className="moon" />
+                  Full moon Poya
+                </span>
+              </div>
+            </>
           ) : (
             <>
               <div className="cal-grid">
@@ -138,11 +243,16 @@ export default function Calendar({ today }: { today: string }) {
                     items = list.filter((e) => e.day === day),
                     now = current && day === dd;
                   const weekend = (offset + i) % 7 >= 5;
+                  const date = [year, m + 1, day].map((n) => String(n).padStart(2, "0")).join("-");
+                  const long = breaks.some((w) => w.start <= date && date <= w.end);
                   return (
                     <button
                       key={day}
                       disabled={!items.length}
-                      className={items.length ? "cal-event" : weekend ? "cal-weekend" : ""}
+                      className={
+                        (items.length ? "cal-event" : weekend ? "cal-weekend" : "") +
+                        (long ? " cal-long" : "")
+                      }
                       aria-current={now ? "date" : undefined}
                       aria-pressed={items.length ? selected === day : undefined}
                       aria-label={[
@@ -151,6 +261,7 @@ export default function Calendar({ today }: { today: string }) {
                           e.mercantile ? e.name + ", mercantile holiday" : e.name,
                         ),
                         weekend ? "Bank holiday" : "",
+                        long ? "Long weekend" : "",
                       ].join(" ")}
                       onClick={() => select(selected === day ? 0 : day)}
                     >
@@ -159,6 +270,11 @@ export default function Calendar({ today }: { today: string }) {
                         <i key={e.name} className={e.poya ? "moon" : ""} />
                       ))}
                       {items.some((e) => e.mercantile) && <i className="mercantile" />}
+                      {items.map((e) => (
+                        <span key={e.name} className="cal-name">
+                          {shortName(e.name)}
+                        </span>
+                      ))}
                     </button>
                   );
                 })}
@@ -176,41 +292,71 @@ export default function Calendar({ today }: { today: string }) {
                   <i className="mercantile" />
                   Mercantile
                 </span>
+                <span>
+                  <i className="long" />
+                  Long weekend
+                </span>
               </div>
             </>
           )}
         </section>
-        <aside aria-live="polite">
-          <h2>
-            {annual ? year : months[m]} {mercantileOnly ? "mercantile holidays" : "holidays"}{" "}
-            <span>{list.length}</span>
-          </h2>
-          {!list.length && <p>No mercantile holidays this month.</p>}
-          {list.map((e) => (
-            <button
-              className="cal-row"
-              key={e.name}
-              aria-pressed={!annual && selected === e.day}
-              onClick={() => {
-                go(period - m + e.month - 1);
-                setAnnual(false);
-                select(!annual && selected === e.day ? 0 : e.day);
-              }}
-            >
-              <span>
-                <small>
-                  {annual ? months[e.month - 1].slice(0, 3) : weekdays[(offset + e.day - 1) % 7]}
-                </small>
-                {e.day}
-              </span>
-              <span>
-                {e.name}
-                <small>Public · Bank{e.mercantile ? " · Mercantile" : ""}</small>
-              </span>
-            </button>
-          ))}
-        </aside>
+        <div className="cal-side">
+          <aside aria-live="polite">
+            <h2>
+              {annual ? year : months[m]} {mercantileOnly ? "mercantile holidays" : "holidays"}{" "}
+              <span>{list.length}</span>
+            </h2>
+            {!list.length && <p>No mercantile holidays this month.</p>}
+            {list.map((e) => (
+              <button
+                className="cal-row"
+                key={e.name}
+                aria-pressed={!annual && selected === e.day}
+                onClick={() => {
+                  go(period - m + e.month - 1);
+                  setAnnual(false);
+                  select(!annual && selected === e.day ? 0 : e.day);
+                }}
+              >
+                <span>
+                  <small>
+                    {annual ? months[e.month - 1].slice(0, 3) : weekdays[(offset + e.day - 1) % 7]}
+                  </small>
+                  {e.day}
+                </span>
+                <span>
+                  {e.name}
+                  <small>Public · Bank{e.mercantile ? " · Mercantile" : ""}</small>
+                </span>
+              </button>
+            ))}
+          </aside>
+          {later.length > 0 && (
+            <section className="cal-later" aria-labelledby="later-long-weekends">
+              <h2 id="later-long-weekends">More long weekends</h2>
+              <ul>
+                {later.map((w) => (
+                  <li key={w.start}>
+                    <button type="button" onClick={() => show(w)}>
+                      {rangeLabel(w, true)}
+                      <small>
+                        {w.days} days · {w.names.join(", ")}
+                      </small>
+                      {w.mercantile !== "all" && <small>{whoIsOff(w)}</small>}
+                    </button>
+                    <Link href={planLink(w, today)} aria-label={"Plan a trip for " + rangeLabel(w)}>
+                      Plan
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
       </div>
+      {chosen && (
+        <WeekendOffers weekends={[next, ...later]} chosen={chosen} choose={pick} today={today} />
+      )}
       <p className="cal-note">
         All Saturdays and Sundays are bank holidays. Dates may change. Check the{" "}
         <a href={sources[year]} target="_blank" rel="noreferrer">

@@ -45,6 +45,12 @@ for (const [district, names] of Object.entries(localities)) {
   }
 }
 export const districtFor = (city: string) => cityDistrict.get(city) ?? inferred.get(city) ?? "";
+/** Every town and district name the site knows. */
+export const knownPlaces = () => [
+  ...cityDistrict.keys(),
+  ...Object.keys(shared),
+  ...Object.values(localities).flat(),
+];
 export function citiesFor(district: string, offers: { city: string; district?: string }[] = []) {
   if (!districts.includes(district)) return [];
   const options = new Set<string>();

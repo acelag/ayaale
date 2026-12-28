@@ -1,5 +1,6 @@
 import type { Hotel } from "../card";
 import { districts } from "../offer-locations";
+import { plain } from "../plain";
 import type { offerPins } from "./offer-pins";
 import type { Place } from "./place";
 import { townPoints } from "./town-points";
@@ -15,13 +16,6 @@ export type Result = {
   /** The pin to open. Towns and districts only move the map. */
   pin?: string;
 };
-const plain = (text: string) =>
-  text
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
 /** Lower is better: whole name, start of name, start of a word, anywhere. Null is no match. */
 function score(name: string, query: string) {
   const text = plain(name);

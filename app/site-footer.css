@@ -1,5 +1,7 @@
 .site-footer {
   display: block;
+  /* Stops the page jumping down to the footer when offers load above it. */
+  overflow-anchor: none;
   margin: 0;
   padding: 0;
   border: 0;

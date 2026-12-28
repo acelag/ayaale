@@ -215,7 +215,7 @@ function Deal({
             LKR {money(price(h))} / {unit(h)} · {h.discount}% off
           </b>
           {distance && <span className="deal-distance">{distance}</span>}
-          <time>{validity(h.expires, now)}</time>
+          <time>{validity(h.expires, now, h.kind)}</time>
         </span>
       </Link>
       {add && (

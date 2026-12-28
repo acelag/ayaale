@@ -4,6 +4,7 @@ import Group, { unread } from "./group";
 import { captureInvite, Join, Members, type Manage } from "./members";
 import type { Access, Snapshot } from "./members-model";
 import { NewTrip } from "./wizard";
+import { startDates, type StartDates } from "./start-dates";
 import { RoadCheck, useRoadTimes } from "./road-check";
 import { schedule } from "./schedule";
 import { PlanTools, flexible, swap } from "./day-tools";
@@ -150,6 +151,7 @@ export default function Planner({
   const [group, groupBy] = useState("All");
   const [access, setAccess] = useState<Access[]>([]);
   const [invite, setInvite] = useState("");
+  const [linkedDates, setLinkedDates] = useState<StartDates>();
   const versions = useRef(new Map<string, string>());
   const generation = useRef(0);
   const saveFailed = useRef(false);
@@ -289,6 +291,12 @@ export default function Planner({
   useEffect(() => {
     function syncTrip() {
       setInvite(captureInvite());
+      const linked = startDates(window.location.hash);
+      if (linked) {
+        setLinkedDates(linked);
+        // Use the link once, so a refresh does not open the form again.
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      }
       setPanel("Itinerary");
       setMapOpen(undefined);
       select(new URLSearchParams(window.location.hash.slice(1)).get("trip") ?? "");
@@ -655,9 +663,13 @@ export default function Planner({
             <div className="trip-tools">
               <h1 className="trip-list-heading">My trips ({trips.length})</h1>
               <NewTrip
+                key={linkedDates ? linkedDates.start + linkedDates.days : "new"}
+                dates={linkedDates}
+                closed={() => setLinkedDates(undefined)}
                 ready={ready}
                 ai={aiEnabled}
                 create={(trip) => {
+                  setLinkedDates(undefined);
                   track("Trip created");
                   update(trip);
                 }}

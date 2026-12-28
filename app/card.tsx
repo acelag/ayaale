@@ -1,4 +1,5 @@
 import CallLink from "./call-link";
+import { openedFromList } from "./last-list";
 import MealBadge, { mealType, stayPlan } from "./meal-badge";
 import { track } from "./metrics";
 import Link from "next/link";
@@ -64,8 +65,10 @@ const expiryDate = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Colombo",
 });
 
-export function validity(expires: number, now: number) {
-  return expires <= now ? "Expired" : "Valid until " + expiryDate.format(expires);
+/** The end date is the last date an offer can be used, so for stays it is the last night. */
+export function validity(expires: number, now: number, kind: Hotel["kind"] = "Stays") {
+  if (expires <= now) return "Expired";
+  return (kind === "Stays" ? "Stay by " : "Valid until ") + expiryDate.format(expires);
 }
 export const money = (value: number) => value.toLocaleString("en-US");
 export const offerPath = (h: Hotel) => "/offers/" + encodeURIComponent(h.id);
@@ -75,19 +78,22 @@ export function Card({
   liked,
   toggle,
   details,
+  later,
 }: {
   h: Hotel;
   now: number;
   liked?: boolean;
   toggle?: () => void;
   details?: boolean;
+  /** Hidden on phones until the visitor asks for more offers. */
+  later?: boolean;
 }) {
   const badge = mealType(h)?.label.toLowerCase();
   const description = stayPlan(h)
     ? h.room
     : [h.room, h.meal].filter((value) => value && value.trim().toLowerCase() !== badge).join(" · ");
   return (
-    <article className="deal">
+    <article className={later ? "deal deal-later" : "deal"}>
       <div
         className="photo"
         style={{
@@ -104,6 +110,7 @@ export function Card({
           <Link
             prefetch={false}
             href={offerPath(h)}
+            onNavigate={() => openedFromList(h.id)}
             aria-label={"View " + h.name}
             className="absolute inset-0"
           />
@@ -131,7 +138,7 @@ export function Card({
         </div>
         <h2>
           {details ? (
-            <Link prefetch={false} href={offerPath(h)}>
+            <Link prefetch={false} href={offerPath(h)} onNavigate={() => openedFromList(h.id)}>
               {h.name}
             </Link>
           ) : (
@@ -152,7 +159,7 @@ export function Card({
         <footer>
           <span className={h.expires && h.expires - now <= 86400000 ? "timer urgent" : "timer"}>
             <Icon kind="calendar" />
-            {h.expires ? validity(h.expires, now) : "Set end date"}
+            {h.expires ? validity(h.expires, now, h.kind) : "Set end date"}
           </span>
         </footer>
         <Contacts h={h} preview={!details} />

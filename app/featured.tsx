@@ -1,5 +1,6 @@
 "use client";
 import { automatic, type Banners } from "./banners";
+import { openedFromList } from "./last-list";
 import MealBadge from "./meal-badge";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -67,14 +68,22 @@ export default function Featured({
           <span>{slide?.accent.trim() || headlines[hotel.category] || "away."}</span>
         </h1>
         <p>
-          {slide?.description.trim() ||
-            "Discover stays, dining and day outs across Sri Lanka. Compare prices and see how long each offer lasts."}
+          {slide?.description.trim() || (
+            <>
+              Discover stays, dining and day outs across Sri Lanka.
+              <span className="pitch-more"> Compare prices and see how long each offer lasts.</span>
+            </>
+          )}
         </p>
         <div className="hero-actions">
           <a href="#offers" onClick={browse}>
             Browse all offers <Icon kind="arrow" />
           </a>
-          <Link prefetch={false} href={offerPath(hotel)}>
+          <Link
+            prefetch={false}
+            href={offerPath(hotel)}
+            onNavigate={() => openedFromList(hotel.id)}
+          >
             View offer
           </Link>
         </div>
@@ -118,7 +127,7 @@ export default function Featured({
                       <b>{h.discount}% OFF</b>
                       <span>
                         <Icon kind="calendar" />
-                        {validity(h.expires, now)}
+                        {validity(h.expires, now, h.kind)}
                       </span>
                     </div>
                     <div className="hero-info">
@@ -129,7 +138,11 @@ export default function Featured({
                         {h.sample && " · Sample offer"} · {h.city}, Sri Lanka
                       </small>
                       <h2>
-                        <Link prefetch={false} href={offerPath(h)}>
+                        <Link
+                          prefetch={false}
+                          href={offerPath(h)}
+                          onNavigate={() => openedFromList(h.id)}
+                        >
                           {h.name}
                         </Link>
                       </h2>
