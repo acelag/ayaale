@@ -240,13 +240,23 @@ export function generateDay(
     const start = minutes(i.day === day ? i.time : i.end);
     return [start, i.day === i.until && i.end ? minutes(i.end) : start + 45];
   });
-  const availableAt = (duration: number, starts = [540, 660, 810, 930, 1020]) =>
+  const availableAt = (duration: number, starts = [540, 630, 840, 930, 1020]) =>
     starts.filter(
       (m) =>
         m >= arrival &&
         (!/afternoon/i.test(request) || m >= 720) &&
         !occupied.some(([a, b]) => m < b && m + duration > a),
     );
+  // Time to reach a visit from the plan before it, and the plan after it from the visit.
+  const reachable = (pin: Point, m: number, duration: number, spare: number) =>
+    busy.every((i) => {
+      if (i.type === "Stay" || i.day !== i.until || !i.time) return true;
+      const before = minutes(i.time) < m;
+      const place = before && i.to ? (i.toPin ?? locate(i.to)) : (i.fromPin ?? locate(i.from));
+      const leg = place && km(place, pin) > 0 ? transit(place, pin, t.guide!.mode, 1).duration : 0;
+      const gap = before ? m - minutes(i.end || i.time) : minutes(i.time) - m - duration;
+      return gap >= leg + (leg ? spare : 0) + ((!before && i.parking) || 0);
+    });
   const hotel = hotelDay(t.items, day);
   const startingPin = hotel.start?.area === area ? hotel.start.fromPin : undefined;
   let last = startingPin ?? city(area).pin,
@@ -266,12 +276,18 @@ export function generateDay(
             ]),
           ].sort((a, b) => a - b)
         : undefined;
-    const m = availableAt(duration, starts).find(
+    const open = availableAt(duration, starts).filter(
       (x) =>
         x >= lastEnd + leg.duration &&
         x + duration < 1440 &&
         visitFits(v, shift(t.start, day), x, duration),
     );
+    // Leave a little spare time, as real roads can be slower than the estimate.
+    const m =
+      open.find((x) => reachable(s.pin, x, duration, 15)) ??
+      open.find((x) => reachable(s.pin, x, duration, 0)) ??
+      // A place the traveller chose is still added; the day then shows a timing warning.
+      (order || adding ? open[0] : undefined);
     if (!m) continue;
     result.push({
       ...empty,

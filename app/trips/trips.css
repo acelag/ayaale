@@ -46,14 +46,15 @@
 }
 .trips .journey {
   border-radius: 18px;
-  overflow: hidden;
   background: #0c493f url("/trips-landscape.svg") right center/auto 100% no-repeat;
   color: white;
   padding: 18px 24px;
   position: relative;
-  isolation: isolate;
+  /* Keeps the More menu above the sections below. */
+  z-index: 5;
 }
 .journey:before {
+  border-radius: inherit;
   content: "";
   position: absolute;
   inset: 0;
@@ -123,17 +124,79 @@
   margin-top: 14px;
   gap: 6px;
 }
-.journey button:first-child {
-  color: #084c40;
-  background: white;
-}
-.journey button {
+.journey .trip-actions > button,
+.trip-more summary {
+  border: 1px solid #ffffff65;
   border-radius: 10px;
   padding: 7px 12px;
+  font-size: 13px;
   font-weight: 600;
   background: #093f38bc;
   color: white;
-  border-color: #ffffff65;
+}
+.journey .trip-actions > .trip-main {
+  color: #084c40;
+  background: white;
+}
+.trip-more {
+  position: relative;
+}
+.trip-more summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  list-style: none;
+}
+.trip-more summary::-webkit-details-marker {
+  display: none;
+}
+.trip-more summary:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+.trip-more svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.trip-more[open] svg {
+  transform: rotate(180deg);
+}
+.trip-more > div {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  display: grid;
+  width: 200px;
+  padding: 6px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px #0c493f30;
+}
+.trips .trip-more > div :is(button, select) {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #193b34;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+}
+.trips .trip-more > div :is(button, select):is(:hover, :focus-visible) {
+  background: #eaf4ef;
+}
+.trips .journey .trip-said:empty {
+  display: none;
 }
 .trips .sample-note {
   margin: 12px 0;
@@ -337,10 +400,18 @@
   .journey-details span:first-child {
     width: 100%;
   }
-  .journey .trip-actions button {
+  .journey .trip-actions > button,
+  .trip-more summary {
+    min-height: 40px;
     font-size: 12px;
     padding: 8px 7px;
+  }
+  .journey .trip-actions > * {
     flex: 1 0 auto;
+  }
+  .trip-more > div {
+    right: 0;
+    left: auto;
   }
   .journey:before {
     background: linear-gradient(90deg, #093f38fa, #093f38cc 57%, #093f3840);
@@ -387,6 +458,7 @@
   .trips header,
   .trips .trip-tools,
   .trips .trip-actions,
+  .trips .journey .trip-said,
   .trips .local-tools,
   .trips button:not(.plan-body button, .leg button),
   .trips dialog {
@@ -486,8 +558,13 @@
   .flight-times b {
     font-size: 19px;
   }
-  .plan-body:has(.flight-times) {
+  .plan:has(.flight-times) > * {
     grid-column: 1/-1;
+  }
+  .plan:has(.flight-times) .clock {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
   }
 }
 

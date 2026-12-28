@@ -185,3 +185,4 @@
 }
 .road-option {background:#eef6f2;color:#405d54;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:13px;line-height:1.5}
 .road-option button {color:#075f51;font-weight:700;padding:4px 0}
+.trips .road-option > [role="status"] {margin:0;padding:0}

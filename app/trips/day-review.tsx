@@ -1,8 +1,8 @@
 import { useState, useRef } from "react";
 import { RoadCheck, useRoadTimes } from "./road-check";
-import { offlineCopy, schedule } from "./schedule";
+import { schedule } from "./schedule";
 import { rankTrip } from "./ai";
-import { type Item, type Trip, amount, valid, shift, display } from "./model";
+import { type Item, type Trip, amount, valid } from "./model";
 import { city } from "./sri-lanka";
 import { visitSlot, generateDay, candidates, spent, changeable, dayCity } from "./discovery";
 import { hotelDay } from "./route-points";
@@ -285,56 +285,9 @@ export function DayReview({
   );
 }
 
-export function Overview({
-  trip,
-  save,
-  shared,
-}: {
-  shared?: boolean;
-  trip: Trip;
-  save: (t: Trip) => void;
-}) {
-  const roads = useRoadTimes();
+export function Overview({ trip }: { trip: Trip }) {
   const total = spent(trip);
   const planned = trip.items.reduce((s, i) => s + i.cost, 0);
-  const [message, set] = useState("");
-  async function share(download = false) {
-    const text = download
-      ? offlineCopy(trip, new Date(), roads)
-      : [
-          trip.name,
-          ...Array.from({ length: trip.days }, (_, d) =>
-            [
-              "Day " + (d + 1) + " · " + display(shift(trip.start, d)),
-              ...trip.items
-                .filter((i) => i.day === d)
-                .sort((a, b) => a.time.localeCompare(b.time))
-                .map((i) => i.time + " " + i.title),
-            ].join("\n"),
-          ),
-        ].join("\n\n");
-    try {
-      if (download) {
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
-        a.download = "ayaale-itinerary.txt";
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-      } else if (
-        confirm(
-          "Share trip title, dates, times and plan titles, including hotel names? Review titles for private details.",
-        )
-      ) {
-        if (navigator.share) await navigator.share({ text });
-        else {
-          await navigator.clipboard.writeText(text);
-          set("Itinerary copied");
-        }
-      }
-    } catch {
-      set("Sharing cancelled or unavailable. You can download a copy.");
-    }
-  }
   return (
     <div className="lk-overview">
       <div className="lk-money">
@@ -353,42 +306,6 @@ export function Overview({
         Costs and travel times are estimates unless marked confirmed. Remaining uses recorded
         spending.
       </small>
-      <div className="lk-buttons">
-        {!shared && (
-          <button onClick={() => save({ ...trip, draft: !trip.draft })}>
-            {trip.draft ? "Finalize trip" : "Save as draft"}
-          </button>
-        )}
-        <button onClick={() => share()}>Share copy</button>
-        <button onClick={() => share(true)}>Save offline</button>
-        {!!trip.revisions?.length && (
-          <select
-            aria-label="Restore revision"
-            value=""
-            onChange={(e) => {
-              const r = trip.revisions![Number(e.target.value)];
-              if (
-                confirm(
-                  "Restore the itinerary and budget from " +
-                    new Date(r.at).toLocaleString() +
-                    "? This replaces current activities and spending.",
-                )
-              )
-                save({ ...trip, items: r.items, budget: r.budget });
-            }}
-          >
-            <option value="" disabled>
-              History
-            </option>
-            {trip.revisions.map((r, k) => (
-              <option key={k} value={k}>
-                {new Date(r.at).toLocaleString()}
-              </option>
-            ))}
-          </select>
-        )}
-      </div>
-      {message && <small role="status">{message}</small>}
     </div>
   );
 }

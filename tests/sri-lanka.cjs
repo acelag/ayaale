@@ -19,6 +19,24 @@ for (const c of cities)
   for (const spelling of [c.name, c.si, c.ta, ...c.keys]) assert.equal(resolve(spelling).id, c.id);
 assert.equal(resolve("NuwaraEliya").id, "nuwara-eliya");
 assert(!resolve("Bangkok"));
+// Generated days leave time to travel between plans, so they open without timing warnings.
+const { schedule } = require("../app/trips/schedule.ts");
+const { samples, makeSample } = require("../app/trips/samples.ts");
+const late = (trip) =>
+  Array.from({ length: trip.days }, (_, day) =>
+    schedule(
+      trip.items.filter((i) => i.day === day),
+      trip.guide.mode,
+    ),
+  ).flatMap((s) => s.warnings);
+for (const s of samples) {
+  const trip = makeSample(s);
+  assert.deepEqual(late(trip), [], s.name);
+  assert(
+    trip.items.some((i) => i.type === "Activity"),
+    s.name,
+  );
+}
 const guide = {
   origin: "colombo",
   stops: ["kandy", "ella", "galle"],
@@ -54,6 +72,7 @@ for (const c of cities)
     const trip = foundation({ ...guide, mode, stops: [c.id] }, "2027-01-10", 3, 2, 50000, []);
     for (let d = 0; d < 3; d++) trip.items = generateDay(trip, d);
     assert(valid(trip));
+    assert.deepEqual(late(trip), [], c.name + " by " + mode);
     assert(trip.items.every((i) => Number(i.time.slice(0, 2)) < 24));
   }
 console.log("Passed catalogue, 45 route scenarios, spending and day isolation");
