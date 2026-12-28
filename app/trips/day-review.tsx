@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import { MoreMenu } from "./more-menu";
 import { RoadCheck, useRoadTimes } from "./road-check";
 import { schedule } from "./schedule";
 import { rankTrip } from "./ai";
@@ -101,19 +102,27 @@ export function DayReview({
   return (
     <>
       <div className="day-tools">
-        {start && (
-          <button onClick={() => edit(start)}>
-            {start.until === day ? "Check out" : "Leave"} · {start.title}
-          </button>
+        <button onClick={() => begin("Suggest activities")}>Suggest activities</button>
+        <MoreMenu label={"More for day " + (day + 1)}>
+          {["Regenerate day", "Adjust with AI"].map((name) => (
+            <button key={name} onClick={() => begin(name)}>
+              {name}
+            </button>
+          ))}
+        </MoreMenu>
+        {(start || finish) && (
+          <span className="day-hotel">
+            {start && (
+              <button onClick={() => edit(start)}>
+                {start.until === day ? "Check out" : start === finish ? "Staying" : "Leave"} ·{" "}
+                {start.title}
+              </button>
+            )}
+            {finish && finish !== start && (
+              <button onClick={() => edit(finish)}>Return · {finish.title}</button>
+            )}
+          </span>
         )}
-        {finish && <button onClick={() => edit(finish)}>Return · {finish.title}</button>}
-      </div>
-      <div className="day-tools">
-        {["Suggest activities", "Regenerate day", "Adjust with AI"].map((name) => (
-          <button key={name} onClick={() => begin(name)}>
-            {name}
-          </button>
-        ))}
       </div>
       <dialog
         ref={modal}

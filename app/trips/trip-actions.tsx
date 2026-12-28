@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { display, shift, type Trip } from "./model";
+import { MoreMenu } from "./more-menu";
 import { useRoadTimes } from "./road-check";
 import { offlineCopy } from "./schedule";
 
@@ -22,29 +23,8 @@ export function TripActions({
   print: () => void;
 }) {
   const roads = useRoadTimes();
-  const menu = useRef<HTMLDetailsElement>(null);
   const [message, set] = useState("");
-  useEffect(() => {
-    const close = () => menu.current?.removeAttribute("open");
-    function outside(e: Event) {
-      if (!menu.current?.contains(e.target as Node)) close();
-    }
-    function escape(e: KeyboardEvent) {
-      if (e.key !== "Escape" || !menu.current?.open) return;
-      close();
-      menu.current.querySelector("summary")?.focus();
-    }
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("focusin", outside);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("focusin", outside);
-      document.removeEventListener("keydown", escape);
-    };
-  }, []);
   function pick(action: () => void) {
-    menu.current?.removeAttribute("open");
     set("");
     action();
   }
@@ -103,51 +83,43 @@ export function TripActions({
         {!shared && trip.draft && (
           <button onClick={() => pick(() => setDraft(false))}>Finalize trip</button>
         )}
-        <details className="trip-more" ref={menu}>
-          <summary>
-            More
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <path d="m6 9 6 6 6-6" />
-            </svg>
-          </summary>
-          <div>
-            <button onClick={() => pick(share)}>Share copy</button>
-            <button onClick={() => pick(download)}>Save offline</button>
-            <button onClick={() => pick(print)}>Print / PDF</button>
-            <button onClick={() => pick(duplicate)}>Duplicate</button>
-            {!shared && !trip.draft && (
-              <button onClick={() => pick(() => setDraft(true))}>Save as draft</button>
-            )}
-            {!!trip.revisions?.length && (
-              <select
-                aria-label="Restore an earlier version"
-                value=""
-                onChange={(e) => {
-                  const r = trip.revisions![Number(e.target.value)];
-                  pick(() => {
-                    if (
-                      confirm(
-                        "Restore the itinerary and budget from " +
-                          new Date(r.at).toLocaleString() +
-                          "? This replaces current activities and spending.",
-                      )
+        <MoreMenu label="More for this trip">
+          <button onClick={() => pick(share)}>Share copy</button>
+          <button onClick={() => pick(download)}>Save offline</button>
+          <button onClick={() => pick(print)}>Print / PDF</button>
+          <button onClick={() => pick(duplicate)}>Duplicate</button>
+          {!shared && !trip.draft && (
+            <button onClick={() => pick(() => setDraft(true))}>Save as draft</button>
+          )}
+          {!!trip.revisions?.length && (
+            <select
+              aria-label="Restore an earlier version"
+              value=""
+              onChange={(e) => {
+                const r = trip.revisions![Number(e.target.value)];
+                pick(() => {
+                  if (
+                    confirm(
+                      "Restore the itinerary and budget from " +
+                        new Date(r.at).toLocaleString() +
+                        "? This replaces current activities and spending.",
                     )
-                      save({ ...trip, items: r.items, budget: r.budget });
-                  });
-                }}
-              >
-                <option value="" disabled>
-                  Earlier versions
+                  )
+                    save({ ...trip, items: r.items, budget: r.budget });
+                });
+              }}
+            >
+              <option value="" disabled>
+                Earlier versions
+              </option>
+              {trip.revisions.map((r, k) => (
+                <option key={k} value={k}>
+                  {new Date(r.at).toLocaleString()}
                 </option>
-                {trip.revisions.map((r, k) => (
-                  <option key={k} value={k}>
-                    {new Date(r.at).toLocaleString()}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
-        </details>
+              ))}
+            </select>
+          )}
+        </MoreMenu>
       </div>
       <p className="trip-said" role="status">
         {message}
