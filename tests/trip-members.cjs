@@ -124,7 +124,30 @@ async function run() {
     });
   assert.equal(ledger((await board(editor)).payments).transfers.length, 0);
   const target = plan.items.find((i) => i.type === "Activity").id;
+  const confirmActivity = { action: "confirm-activity", target };
+  const reopen = { action: "reopen-activity", target };
+  await group(owner, confirmActivity, 400);
   await group(viewer, { action: "vote", target, choice: "Yes" });
+  await group(viewer, confirmActivity, 403);
+  await group(editor, confirmActivity, 403);
+  await group(owner, confirmActivity);
+  const confirmed = (await request(editor)).shared[0];
+  const chosen = confirmed.items.find((i) => i.id === target);
+  assert.equal(chosen.locked, true);
+  assert.equal(chosen.booked, plan.items.find((i) => i.id === target).booked);
+  assert.equal((await board(viewer)).decisions[0].activity, target);
+  await group(viewer, { action: "vote", target, choice: "No" }, 403);
+  await group(editor, reopen, 403);
+  chosen.locked = false;
+  await request(editor, "POST", { action: "edit", team, revision, plan: confirmed }, 403);
+  await group(owner, reopen);
+  assert.equal((await board(editor)).votes[0].choice, "Yes");
+  assert.equal((await board(viewer)).decisions.length, 0);
+  assert.equal(
+    (await request(viewer)).shared[0].items.find((i) => i.id === target).locked,
+    !!plan.items.find((i) => i.id === target).locked,
+  );
+  console.log("Passed owner approval, vote freezing, itinerary protection and reopening.");
   await group(viewer, { action: "vote", target, choice: "No" });
   assert.equal((await board(owner)).votes.length, 1);
   await group(viewer, { action: "comment", target, title: "Meet at 8?" });

@@ -1,5 +1,10 @@
 "use client";
 import { stayPlan, stayPlans } from "../meal-badge";
+import LocationPicker from "../map/location-picker";
+import ProfilePanel from "./profile";
+import { type Profile, matchesVenue } from "../hotel-profile";
+import { offerStatus } from "../offer-status";
+import "./hotel.css";
 import { ContactFields } from "../contact-fields";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -24,7 +29,39 @@ const zone = 330 * 60000;
 function dateInput(ms: number) {
   return new Date(ms + zone).toISOString().slice(0, 16);
 }
-export default function Editor() {
+export default function Editor({
+  initialProfile,
+  waiting,
+}: {
+  initialProfile?: Profile | null;
+  waiting: boolean;
+}) {
+  const [profile, setProfile] = useState(initialProfile);
+  const [switchError, setSwitchError] = useState("");
+  async function toggle(h: Hotel) {
+    const enabled = h.enabled === false;
+    setBusy(true);
+    setSwitchError("");
+    try {
+      const res = await fetch("/api/offers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "toggle", id: h.id, enabled }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setSwitchError(data.message);
+        return;
+      }
+      setHotels(data);
+      setDraft((d) => (d.id === h.id ? { ...d, enabled } : d));
+    } catch {
+      setSwitchError("Could not change visibility. Refresh and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const { hotels, setHotels, now, error } = useOffers(true);
   const [draft, setDraft] = useState(blank);
   const [customCity, setCustomCity] = useState(false);
@@ -49,7 +86,7 @@ export default function Editor() {
   const [busy, setBusy] = useState(false);
   const update = (patch: Partial<Hotel>) => {
     setNotice("");
-    setDraft({ ...draft, ...patch });
+    setDraft({ ...draft, ...patch, ...("city" in patch ? { coordinates: "" } : {}) });
   };
   async function submit(h: Hotel, remove = false) {
     if (remove && !confirm("Delete the offer for " + h.name + "?")) return;
@@ -82,7 +119,17 @@ export default function Editor() {
       const bytes = Number(res.headers.get("X-Cover-Bytes"));
       setNotice(
         h.name +
-          (remove ? " deleted." : h.id ? " updated." : " published.") +
+          (remove
+            ? " deleted."
+            : offerStatus(h, now) === "Scheduled"
+              ? " scheduled."
+              : h.enabled === false
+                ? " saved as paused."
+                : waiting
+                  ? " saved. Visitors will see it once your hotel is approved."
+                  : h.id
+                    ? " updated."
+                    : " published.") +
           (bytes ? " Cover saved as WebP · " + Math.ceil(bytes / 1000) + " KB" : ""),
       );
     } catch {
@@ -110,7 +157,19 @@ export default function Editor() {
       </header>
       <main className="admin">
         <div className="eyebrow">Hotel Admin</div>
-        <h1>Manage offers</h1>
+        <h1>Welcome to Ayaale!</h1>
+        <p className="wrap-anywhere">
+          {profile?.name
+            ? `Manage offers for ${profile.name}, update your hotel profile and track views for each offer.`
+            : "Set up your hotel profile, publish offers and track views for each offer."}
+        </p>
+        {waiting && (
+          <p role="status" className="approval-note">
+            <strong>Waiting for Ayaale’s approval.</strong> You can set up your profile and offers
+            now. Visitors will see your offers once your hotel is approved.
+          </p>
+        )}
+        <ProfilePanel saved={profile} onSave={setProfile} />
         <section className="views-summary">
           <div>
             <h2>Product views</h2>
@@ -152,6 +211,18 @@ export default function Editor() {
                   ))}
                 </select>
               </label>
+              {profile && (
+                <button
+                  type="button"
+                  className="wide profile-use"
+                  onClick={() => {
+                    setCustomCity(false);
+                    update({ name: profile.name, city: profile.city, district: profile.district });
+                  }}
+                >
+                  Use hotel profile · {profile.name}
+                </button>
+              )}
               <label className="wide">
                 Venue name
                 <input
@@ -237,6 +308,17 @@ export default function Editor() {
                   />
                 </label>
               )}
+              <div className="wide offer-pin">
+                {profile && matchesVenue(profile, draft) && !draft.coordinates && (
+                  <small>Using hotel profile. Set a pin below only to override it.</small>
+                )}
+                <LocationPicker
+                  city={draft.city}
+                  district={draft.district ?? ""}
+                  value={draft.coordinates ?? ""}
+                  onChange={(coordinates) => update({ coordinates })}
+                />
+              </div>
               <label>
                 {unit(draft) === "night" ? "Room type" : "Package"}
                 <input
@@ -354,20 +436,54 @@ export default function Editor() {
                 )}
               </div>
               <label className="wide">
+                Offer starts (Sri Lanka time, optional)
+                <input
+                  type="datetime-local"
+                  value={draft.starts ? dateInput(draft.starts) : ""}
+                  onChange={(e) => update({ starts: Date.parse(e.target.value + "+05:30") || 0 })}
+                />
+                <small>Leave blank to start immediately.</small>
+              </label>
+              <label className="wide">
                 Offer ends (Sri Lanka time)
                 <input
                   required
                   type="datetime-local"
-                  min={now ? dateInput(now + 60000) : undefined}
+                  min={
+                    draft.enabled === false
+                      ? undefined
+                      : dateInput(Math.max(now, draft.starts ?? 0) + 60000)
+                  }
                   value={draft.expires ? dateInput(draft.expires) : ""}
                   onChange={(e) => update({ expires: Date.parse(e.target.value + "+05:30") || 0 })}
                 />
               </label>
+              <button
+                type="button"
+                className="offer-switch wide"
+                role="switch"
+                aria-checked={draft.enabled !== false}
+                onClick={() => update({ enabled: draft.enabled === false })}
+              >
+                Publish during selected dates
+              </button>
               <ContactFields value={draft.contact} change={(contact) => update({ contact })} />
             </fieldset>
             <div className="actions">
               <button className="publish" disabled={busy || !hotels}>
-                {busy ? "Saving…" : draft.id ? "Save changes" : "Publish offer"}
+                {busy
+                  ? "Saving…"
+                  : draft.enabled === false
+                    ? "Save paused"
+                    : waiting
+                      ? "Save offer"
+                      : draft.starts && draft.starts > now
+                        ? "Schedule offer"
+                        : draft.id
+                          ? hotels?.some((h) => h.id === draft.id && h.expires <= now)
+                            ? "Republish offer"
+                            : "Save changes"
+                          : "Publish offer"}
               </button>
               <button
                 type="button"
@@ -398,18 +514,26 @@ export default function Editor() {
               }}
               now={now}
             />
-            <p>Expired offers disappear from the public grid automatically.</p>
+            <p>
+              Paused and expired offers stay in Your offers. Update their dates to publish them
+              again.
+            </p>
           </section>
         </div>
 
         <section className="inventory">
           <h2>Your offers ({hotels?.length ?? 0})</h2>
+          {switchError && <p role="alert">{switchError}</p>}
           {hotels?.map((h) => (
             <div className="row" key={h.id}>
               <div>
                 <strong>{h.name}</strong>
                 <small>
                   {h.kind ?? "Stays"} · {h.city} · LKR {money(price(h))} / {unit(h)}
+                </small>
+                <small>
+                  {h.starts ? dateInput(h.starts).replace("T", " ") + " – " : "Ends "}
+                  {dateInput(h.expires).replace("T", " ")} · Sri Lanka
                 </small>
               </div>
               <b className="view-count">
@@ -427,7 +551,22 @@ export default function Editor() {
                 </svg>
                 {money(h.views ?? 0)} {h.views === 1 ? "view" : "views"}
               </b>
-              <span>{h.expires > now ? "Published" : "Expired"}</span>
+              <span>
+                {waiting && offerStatus(h, now) === "Published"
+                  ? "Awaiting approval"
+                  : offerStatus(h, now)}
+              </span>
+              <button
+                className="offer-switch"
+                type="button"
+                role="switch"
+                aria-label={"Enable offer for " + h.name}
+                aria-checked={h.enabled !== false && h.expires > now}
+                disabled={busy || h.expires <= now}
+                onClick={() => void toggle(h)}
+              >
+                {h.enabled !== false && h.expires > now ? "On" : "Off"}
+              </button>
 
               <>
                 <button
@@ -438,14 +577,15 @@ export default function Editor() {
                     const district = h.district || districtFor(h.city);
                     setDraft({
                       ...h,
+                      ...(h.expires <= now ? { enabled: true, starts: 0, expires: 0 } : {}),
                       district,
                       city: !district || citiesFor(district, hotels).includes(h.city) ? h.city : "",
                     });
                     setNotice("");
-                    window.scrollTo(0, 0);
+                    document.querySelector(".editor")?.scrollIntoView();
                   }}
                 >
-                  Edit
+                  {h.expires <= now ? "Edit & republish" : "Edit"}
                 </button>
                 <button
                   disabled={busy}

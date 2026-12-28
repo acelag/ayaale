@@ -44,3 +44,6 @@ export function holidays(year: Year) {
     event(1225, "Christmas Day", true),
   ].sort((a, b) => a.date - b.date);
 }
+/** Fits a calendar day. "Vesak Full Moon Poya" becomes "Vesak Poya". */
+export const shortName = (name: string) =>
+  name.replace(" Full Moon Poya", " Poya").replace(/ \(.*\)$/, "");

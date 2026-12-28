@@ -1,3 +1,5 @@
+import { localTesting } from "./local-testing";
+import { session } from "./gate";
 import "leaflet/dist/leaflet.css";
 import "./globals.css";
 
@@ -7,10 +9,29 @@ export const metadata = {
   icons: { icon: { url: "/ayaale-icon.svg", type: "image/svg+xml", sizes: "any" } },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        {localTesting && (await session("guest")) && (
+          <div
+            role="navigation"
+            aria-label="Local testing"
+            className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 bg-emerald-950 px-3 py-2 text-xs text-white"
+          >
+            <strong>Local testing</strong>
+            <a href="/account">Traveller</a>
+            <a href="/admin">Hotel Admin</a>
+            <a href="/super-admin">Super Admin</a>
+            <form action="/access" method="post">
+              <button className="underline" name="action" value="lock-site">
+                Lock site
+              </button>
+            </form>
+          </div>
+        )}
+        {children}
+      </body>
     </html>
   );
 }

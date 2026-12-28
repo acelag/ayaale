@@ -40,6 +40,7 @@ export default async function Trips({
     <>
       <SiteHeader preview={!!s?.locked} />
       <Planner
+        isTraveller={user?.role === "traveller"}
         aiEnabled={Boolean(user && process.env.OPENAI_API_KEY)}
         key={user?.value ?? "guest"}
         account={user?.value}

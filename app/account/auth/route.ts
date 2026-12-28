@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createHash, randomBytes } from "node:crypto";
 import { accountCookie, flowCookie, options, sign, verified, type Role } from "../session";
 import { cookieName } from "../../gate";
+import { registerHotel } from "../../api/hotels/store";
 const base = process.env.NEXT_PUBLIC_SUPABASE_URL + "/auth/v1";
 const redirect = (location: string) =>
   new NextResponse(null, {
@@ -103,6 +104,7 @@ export async function GET(req: Request) {
     const { user } = await response.json();
     if (!user?.email_confirmed_at || !user.email || !/^[a-f0-9-]{36}$/i.test(user.id))
       return fail(flow.role, "expired");
+    if (flow.role === "hotel") await registerHotel(user.id, user.email);
     const res = redirect(flow.role === "hotel" ? "/admin" : "/trips");
     const ttl = flow.role === "hotel" ? 28800 : 86400;
     res.cookies.delete(flowCookie);

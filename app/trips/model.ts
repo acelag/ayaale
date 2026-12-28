@@ -9,6 +9,11 @@ export type Item = {
   until: number;
   time: string;
   end: string;
+  phone?: string;
+  address?: string;
+  closes?: string;
+  parking?: number;
+  travel?: number;
   fromPin?: Point;
   toPin?: Point;
   from: string;
@@ -142,6 +147,13 @@ export function valid(t: Trip): boolean {
       (i) =>
         i &&
         [i.title, i.from, i.to, i.id, i.time, i.end, i.notes].every(str) &&
+        (i.phone === undefined || (str(i.phone) && i.phone.length <= 40)) &&
+        (i.address === undefined || (str(i.address) && i.address.length <= 240)) &&
+        (i.closes === undefined ||
+          (str(i.closes) && (!i.closes || /^([01]\d|2[0-3]):[0-5]\d$/.test(i.closes)))) &&
+        [i.parking, i.travel].every(
+          (v) => v === undefined || (Number.isInteger(v) && v >= 0 && v <= 1440),
+        ) &&
         (i.fromPin === undefined || validPoint(i.fromPin)) &&
         (i.toPin === undefined || validPoint(i.toPin)) &&
         [i.done, i.confirmed].every((v) => v === undefined || typeof v === "boolean") &&

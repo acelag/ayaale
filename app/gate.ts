@@ -1,9 +1,14 @@
+import { localTesting, unlocked } from "./local-testing";
+import type { Progress } from "./roadmap";
+import type { Banners } from "./banners";
 import type { SeoConfig } from "./seo";
 import { member } from "./account/session";
 import { cookies } from "next/headers";
 import { createHmac, timingSafeEqual, randomUUID } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync, renameSync, mkdirSync } from "node:fs";
 export type Settings = {
+  progress?: Progress | null;
+  banners?: Banners | null;
   seo?: SeoConfig | null;
   snowfall?: boolean;
   locked: boolean;
@@ -58,6 +63,12 @@ export async function settings() {
     return null;
   }
 }
+export async function saveProgress(progress: Progress) {
+  await store({ progress });
+}
+export async function saveBanners(banners: Banners) {
+  await store({ banners });
+}
 export async function saveSeo(seo: SeoConfig) {
   return store({ seo });
 }
@@ -81,7 +92,11 @@ export function token(role: Role, revision: string, expires: number) {
       : role === "hotel"
         ? process.env.AYAALE_OWNER
         : revision;
-  return expires + "." + hash(JSON.stringify([role, version, expires]));
+  return (
+    expires +
+    "." +
+    hash((localTesting ? "local-test:" : "") + JSON.stringify([role, version, expires]))
+  );
 }
 export async function hotelAccount() {
   const user = await member();
@@ -94,6 +109,7 @@ export async function session(role: Role, revision = "") {
 async function legacySession(role: Role, revision = "") {
   const raw = (await cookies()).get(cookieName(role))?.value;
   if (!raw || !process.env.AYAALE_KEY) return false;
+  if (localTesting && role === "guest") return unlocked(raw);
   const [expiry, signature] = raw.split(".");
   return (
     Number(expiry) > Date.now() &&

@@ -5,6 +5,7 @@ import { GoogleAnalytics } from "../google";
 import Link from "next/link";
 import { allowed, settings, session } from "../gate";
 import Login from "../login";
+import { member } from "../account/session";
 import Explore from "./explore";
 import { places } from "./store";
 export const dynamic = "force-dynamic";
@@ -31,12 +32,17 @@ export default async function MapPage({
       </main>
     );
   const data = await places().catch(() => null);
+  const user = await member();
   const owner = (await session("hotel")) || (await session("super"));
   return (
     <div className="destination-screen">
       <SiteHeader preview={!!s?.locked} />
       {data ? (
-        <Explore items={data.filter((p) => p.published)} />
+        <Explore
+          key={user?.value ?? "guest"}
+          account={user?.value}
+          items={data.filter((p) => p.published)}
+        />
       ) : (
         <main>
           <p role="alert">Map is temporarily unavailable. Please try again later.</p>

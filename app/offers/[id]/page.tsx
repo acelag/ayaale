@@ -1,3 +1,10 @@
+import LocationMap from "../../map/location-map";
+import { hotelProfile } from "../../api/hotel-profile/store";
+import { matchesVenue } from "../../hotel-profile";
+import { venuePoint } from "../../venue-point";
+import { districtFor } from "../../offer-locations";
+import { townPoints } from "../../map/town-points";
+import "./location.css";
 import MealBadge, { stayPlan } from "../../meal-badge";
 import SiteHeader from "../../site-header";
 import { pageMeta } from "../../seo";
@@ -8,17 +15,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { allowed, session, settings } from "../../gate";
 import Login from "../../login";
-import { read } from "../../api/offers/store";
+import { publicOffers } from "../../api/offers/store";
 import { money, price, unit, offerPath } from "../../card";
 import Actions from "./actions";
+import BackLink from "./back-link";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> };
 const lookup = cache(async (id: string) => {
   if (!/^[a-zA-Z0-9_-]{1,80}$/.test(id)) return null;
   const s = await settings();
   if (!(await allowed(s))) return { locked: true as const, offline: !s };
-  const h = (await read()).find((row) => row.id === id);
-  if (!h || h.expires <= Date.now()) return null;
+  const h = (await publicOffers()).find((row) => row.id === id);
+  if (!h) return null;
   return { locked: false as const, h, site: s, privateView: !s || s.locked, now: Date.now() };
 });
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -49,17 +57,27 @@ export default async function Offer({ params, searchParams }: Props) {
     );
   const { h, now } = data;
   const plan = stayPlan(h);
+  const saved = await hotelProfile(h.accountId ?? "original-hotel").catch(() => null);
+  const profile = saved && matchesVenue(saved, h) ? saved : null;
+  const venue = venuePoint(h.coordinates) ?? venuePoint(profile?.coordinates);
+  const district = h.district || profile?.district || districtFor(h.city);
+  const point = venue ?? townPoints[district + "/" + h.city.trim()];
+  const destination =
+    venue?.join(",") ||
+    [profile?.address || (!h.sample && h.name), h.city, district, "Sri Lanka"]
+      .filter(Boolean)
+      .join(", ");
+  const mapsUrl =
+    "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(destination);
   const owner = (await session("hotel")) || (await session("super"));
   return (
     <>
       <SiteHeader preview={data.privateView} />
       <main className="py-6 md:py-10">
-        <Link className="mb-5 inline-flex text-sm font-semibold text-[#14624f]" href="/#offers">
-          ← All offers
-        </Link>
-        <article className="grid md:grid-cols-2">
+        <BackLink key={h.id} id={h.id} />
+        <article className="venue-offer">
           <div
-            className="min-h-64 bg-cover bg-center md:min-h-[480px]"
+            className="venue-cover bg-cover bg-center"
             role="img"
             aria-label={h.name}
             style={{
@@ -68,7 +86,7 @@ export default async function Offer({ params, searchParams }: Props) {
                 "linear-gradient(155deg,#80c6bc,#18495b)",
             }}
           />
-          <section className="min-w-0 p-6 md:p-10 wrap-anywhere">
+          <section className="venue-details min-w-0 p-6 md:p-10 wrap-anywhere">
             <MealBadge offer={h} />
             <div className="text-sm font-semibold text-[#14624f]">
               {h.kind ?? "Stays"}
@@ -76,7 +94,7 @@ export default async function Offer({ params, searchParams }: Props) {
             </div>
             <h1 className="my-3 text-3xl font-bold tracking-tight md:text-4xl">{h.name}</h1>
             <div>
-              {h.room} {unit(h) === "night" ? "· 2 adults" : ""}
+              {h.room}
               {!plan && " · " + h.meal}
             </div>
             {plan && (
@@ -96,6 +114,16 @@ export default async function Offer({ params, searchParams }: Props) {
             <div className="text-[#14624f]">
               Save LKR {money(Math.round((h.rate - price(h)) * 100) / 100)} per {unit(h)}
             </div>
+            {!!profile?.facilities.length && (
+              <section className="mt-5">
+                <h2 className="text-base">Hotel facilities</h2>
+                <ul className="venue-facilities">
+                  {profile.facilities.map((f) => (
+                    <li key={f}>{f}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
             <Actions
               h={{
                 id: h.id,
@@ -114,6 +142,25 @@ export default async function Offer({ params, searchParams }: Props) {
               now={now}
               owner={!!owner}
             />
+          </section>
+          <section className="venue-location" aria-label="Location">
+            {point && <LocationMap lat={point[0]} lng={point[1]} city={h.city} exact={!!venue} />}
+            <div className="venue-caption">
+              <div>
+                <h2>{h.city}, Sri Lanka</h2>
+                {profile?.address && <p>{profile.address}</p>}
+                <p>
+                  {venue
+                    ? "Location provided by the venue"
+                    : point
+                      ? "Approximate area · Confirm the destination before travelling."
+                      : "Confirm the address with the venue."}
+                </p>
+              </div>
+              <a href={mapsUrl} target="_blank" rel="noopener noreferrer">
+                Get Directions ↗
+              </a>
+            </div>
           </section>
         </article>
         <aside>Confirm availability and rates with the venue before booking.</aside>

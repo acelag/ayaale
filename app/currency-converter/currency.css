@@ -34,7 +34,8 @@
 .fx-source {
   margin: 28px 0 34px;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
   gap: 18px;
   background: linear-gradient(110deg, #104d40, #176e58);
   padding: clamp(18px, 3vw, 34px);
@@ -44,6 +45,82 @@
 .fx-source div {
   min-width: 0;
 }
+.fx-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 8px;
+}
+.fx .fx-pair output,
+.fx-home {
+  display: block;
+  height: 58px;
+  margin: 0;
+  padding: 0 14px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #ffffff1f;
+  color: white;
+  font-weight: 600;
+  line-height: 58px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fx .fx-pair output {
+  font-size: 26px;
+  letter-spacing: -0.02em;
+}
+/* Long results shrink and wrap, because a cut-off number would be misread. */
+.fx .fx-pair output.fx-long {
+  display: grid;
+  align-items: center;
+  height: auto;
+  min-height: 58px;
+  padding: 6px 12px;
+  font-size: 18px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+@media (max-width: 1100px) {
+  .fx-home span,
+  .fx-mine > span span {
+    display: none;
+  }
+}
+.fx .fx-swap {
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 5px;
+  border-radius: 50%;
+  background: white;
+  font-size: 20px;
+}
+.fx-quick {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 8px;
+}
+.fx .fx-quick button {
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid #ffffff66;
+  border-radius: 21px;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+}
+.fx .fx-quick button[aria-pressed="true"] {
+  border-color: white;
+  background: white;
+  color: var(--green);
+}
+.fx .fx-rate {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #dcf5ea;
+}
 .fx label {
   border: 0;
   background: none;
@@ -52,7 +129,7 @@
   padding: 0 0 8px;
 }
 .fx input,
-.fx select {
+.fx .fx-mine {
   width: 100%;
   min-width: 0;
   padding: 0 14px;
@@ -73,16 +150,95 @@
   font-weight: 700;
   letter-spacing: -0.03em;
 }
-.fx-toolbar select {
-  width: 176px;
-  height: 42px;
-  color: var(--green);
+.fx .fx-add {
+  min-height: 44px;
+  padding: 0 18px;
   border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
   font-size: 14px;
+  font-weight: 600;
+}
+.fx .fx-mine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fx-mine > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fx-mine::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-top: -4px;
+  border: solid var(--green);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.fx .fx-picker {
+  width: min(460px, 94%);
+  padding: 20px;
+}
+.fx-picker h2 {
+  margin: 0;
+}
+.fx-picker h3 {
+  margin: 16px 0 4px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.fx .fx-picker input {
+  flex: none;
+  height: 50px;
+  margin-top: 12px;
+  border: 1px solid #6d877d;
+  font-size: 16px;
+  font-weight: 500;
+}
+.fx-picker[open] form {
+  display: flex;
+  flex-direction: column;
+  max-height: min(640px, 78dvh);
+}
+.fx-list {
+  min-height: 0;
+  margin-top: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.fx .fx-list button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 46px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  color: inherit;
+  font-size: 15px;
+  text-align: left;
+}
+.fx .fx-list button:hover {
+  background: #edf5f0;
+  text-decoration: none;
+}
+.fx .fx-list [aria-current] {
+  background: #e2f1e9;
+}
+.fx-list b {
+  flex: none;
+  width: 42px;
+  color: var(--green);
 }
 .fx-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
   gap: 14px;
   margin-top: 18px;
 }
@@ -137,7 +293,28 @@
 }
 @media (max-width: 700px) {
   .fx-source {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .fx .fx-swap {
+    justify-self: center;
+    margin: 0;
+    transform: rotate(90deg);
+  }
+  .fx-quick {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fx .fx-quick button {
+    justify-content: center;
+    padding: 0 8px;
+  }
+  .fx .fx-pair input,
+  .fx .fx-pair output {
+    font-size: 22px;
+  }
+  .fx .fx-pair output.fx-long {
+    font-size: 16px;
   }
   .fx-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -162,5 +339,24 @@
 @media (max-width: 360px) {
   .fx-grid {
     grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 960px) {
+  .fx .fx-row button {
+    width: 44px;
+    height: 44px;
+  }
+  .fx .fx-quick button,
+  .fx .fx-meta button {
+    min-height: 44px;
+  }
+  .fx article > button {
+    min-height: 48px;
+    padding: 0;
+    margin-bottom: -8px;
+    font-size: 14px;
+  }
+  .fx .fx-picker {
+    margin-top: 5dvh;
   }
 }

@@ -1,5 +1,9 @@
+import TestLogin from "../test-login";
+import BannerPanel from "./banner-panel";
 import PlanningNote from "./planning-note";
+import { Newsletter } from "../newsletter";
 import Places from "./places";
+import Hotels from "./hotels";
 import Dashboard from "./dashboard";
 import "./dashboard.css";
 import SeoPanel from "./seo-panel";
@@ -25,6 +29,7 @@ export default async function Admin({
           ayaale.
         </Link>
         <h1>Super Admin sign in</h1>
+        <TestLogin role={"super"} />
         <p>Manage maintenance mode and private preview access.</p>
         <Login role="super" error={error} />
         <Link className="back-home" href="/">
@@ -85,12 +90,15 @@ export default async function Admin({
       locked={s?.locked}
       showAccess={!!message}
       analytics={<Analytics />}
+      banners={s && <BannerPanel initial={s.banners ?? undefined} />}
+      newsletter={<Newsletter />}
+      hotels={<Hotels />}
       places={<Places />}
       services={<Status />}
       access={panel}
       seo={s && <SeoPanel initial={s.seo ?? defaults} locked={s.locked} />}
       effects={s && <SnowWidget initial={s.snowfall === true} />}
-      notes={<PlanningNote />}
+      notes={s && <PlanningNote initial={s.progress ?? undefined} />}
     />
   );
 }

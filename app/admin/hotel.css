@@ -1,0 +1,118 @@
+.hotel-profile {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px;
+  margin: 20px 0;
+}
+.hotel-profile summary,
+.offer-pin summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--green);
+}
+.hotel-profile summary span {
+  font-size: 14px;
+  font-weight: 400;
+  margin-left: 10px;
+  color: var(--muted);
+}
+.hotel-profile p,
+.location-picker small {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 8px 0 14px;
+}
+.hotel-profile fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.hotel-profile .location-picker {
+  grid-column: auto;
+}
+.hotel-profile label {
+  display: grid;
+  border: 0;
+  padding: 0;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.hotel-profile input,
+.hotel-profile select {
+  border: 1px solid #91a59b;
+  padding: 9px;
+  min-height: 44px;
+  border-radius: 9px;
+  font-weight: 400;
+  min-width: 0;
+}
+.amenities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.amenities button,
+.profile-use {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 14px;
+}
+.amenities button[aria-pressed="true"],
+.profile-use {
+  color: var(--green);
+  background: #e6f5ed;
+  border-color: var(--green);
+}
+.hotel-profile .publish {
+  justify-self: start;
+}
+.location-picker .venue-map {
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 10px;
+  height: 260px;
+}
+.offer-pin[open] summary {
+  margin-bottom: 12px;
+}
+.offer-switch {
+  min-height: 44px;
+  color: var(--green);
+}
+.offer-switch:before {
+  content: "";
+  border-radius: 24px;
+  width: 42px;
+  height: 24px;
+  background: radial-gradient(circle at 12px 12px, white 8px, transparent 9px), #71827c;
+  flex-shrink: 0;
+}
+.offer-switch[aria-checked="true"]:before {
+  background: radial-gradient(circle at 30px 12px, white 8px, transparent 9px), var(--green);
+}
+.inventory .row > div {
+  flex-basis: 230px;
+}
+@media (max-width: 720px) {
+  .hotel-profile fieldset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .inventory .row > div {
+    flex-basis: 100%;
+  }
+}
+.location-picker .picker-toggle {
+  color: var(--green);
+  margin: 8px 0 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.approval-note {
+  background: #fff2cf;
+  color: #6b430a;
+  border-radius: 14px;
+  padding: 14px 18px;
+  margin: 18px 0;
+}

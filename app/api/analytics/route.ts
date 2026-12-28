@@ -1,6 +1,8 @@
+import { published } from "../../offer-status";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from "node:fs";
 import { allowed, settings, session } from "../../gate";
-import { read } from "../offers/store";
+import { publicOffers, read } from "../offers/store";
+import { approvedHotels, originalHotel } from "../hotels/store";
 import { inventory } from "../offers/database";
 const production = process.env.NODE_ENV === "production";
 const file = ".stayday/metrics.json";
@@ -64,7 +66,7 @@ export async function POST(req: Request) {
     if (
       typeof id !== "string" ||
       !/^[-\w]{1,64}$/.test(id) ||
-      !(await read()).some((h) => h.id === id && h.expires > Date.now())
+      !(await publicOffers()).some((h) => h.id === id)
     )
       return invalid();
     counters.push({ metric, label: id });
@@ -106,7 +108,7 @@ export async function GET(req: Request) {
   const days = Array.from({ length: [1, 7, 30].includes(range) ? range : 7 }, (_, i) =>
     date(i),
   ).reverse();
-  const [rows, items] = await Promise.all([
+  const [rows, items, approved] = await Promise.all([
     rowsSince(days[0]).catch(() => null),
     production
       ? inventory()
@@ -116,6 +118,7 @@ export async function GET(req: Request) {
             : {};
           return (await read()).map((payload) => ({ payload, views: views[payload.id] ?? 0 }));
         })(),
+    approvedHotels(),
   ]);
   return Response.json(
     {
@@ -125,7 +128,7 @@ export async function GET(req: Request) {
         id: payload.id,
         name: payload.name,
         views,
-        active: payload.expires > Date.now(),
+        active: published(payload, Date.now()) && approved.has(payload.accountId ?? originalHotel),
       })),
     },
     { headers: { "Cache-Control": "private, no-store" } },

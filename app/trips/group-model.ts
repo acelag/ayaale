@@ -7,6 +7,7 @@ export type Payment = {
   transfer: boolean;
 };
 export type Board = {
+  decisions?: { activity: string; wasLocked: boolean }[];
   payments: Payment[];
   gear: { id: string; title: string; assigned: string; packed: boolean }[];
   votes: { activity: string; user: string; choice: string }[];

@@ -5,10 +5,15 @@ import { PageView, track } from "./metrics";
 
 import { useEffect, useRef, useState } from "react";
 
+import { featuredOffers } from "./banners";
 import Featured from "./featured";
 import { districts, districtFor } from "./offer-locations";
 import { useRouter, useSearchParams } from "next/navigation";
 import { kinds, Card, Icon, price } from "./card";
+import { areas, pageSize, readFilters, sorts, withFilters } from "./filters";
+import { rememberList } from "./last-list";
+import { noteEnded, toggleSaved, useSaved } from "./saved";
+import { searchOffers } from "./offer-search";
 import { useOffers } from "./use-offers";
 function Welcome() {
   return (
@@ -46,53 +51,79 @@ export default function Grid({ onlySaved }: { onlySaved: boolean }) {
     return () => document.removeEventListener("pointerdown", outside);
   }, []);
   function changeDistrict(values: string[]) {
-    const url = new URL(window.location.href);
-    url.searchParams.delete("district");
-    for (const value of values) url.searchParams.append("district", value);
-    window.history.replaceState(null, "", url);
+    change({ district: values });
   }
-  const [query, setQuery] = useState("");
+  const { type: kind, meal: plan, area: category, sort, q, show } = readFilters(params);
+  const shown = Number(show);
+  function change(changes: Parameters<typeof withFilters>[1]) {
+    window.history.replaceState(null, "", withFilters(window.location.href, changes));
+  }
+  // The box updates as you type. The address follows shortly after.
+  const [query, setQuery] = useState(q);
+  const [sent, setSent] = useState(q);
+  const [seen, setSeen] = useState(q);
+  if (q !== seen) {
+    setSeen(q);
+    // The address changed some other way, such as the Explore Offers link.
+    if (q !== sent) {
+      setSent(q);
+      setQuery(q);
+    }
+  }
+  const pending = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(pending.current), []);
+  function sendQuery(value: string) {
+    clearTimeout(pending.current);
+    const next = value.trim().slice(0, 100);
+    if (next === sent) return;
+    setSent(next);
+    change({ q: next });
+  }
+  function type(value: string) {
+    setQuery(value);
+    clearTimeout(pending.current);
+    pending.current = setTimeout(() => sendQuery(value), 400);
+  }
+  function clearQuery() {
+    setQuery("");
+    sendQuery("");
+  }
   const search = useRef<HTMLInputElement>(null);
-  const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
-  const [kind, setKind] = useState("All");
-  const [plan, setPlan] = useState("");
-  const [category, setCategory] = useState("All offers");
-  const [saved, setSaved] = useState<string[]>([]);
+  const saved = useSaved();
   useEffect(() => {
-    queueMicrotask(() => {
-      try {
-        const ids = JSON.parse(sessionStorage.getItem("ayaale.saved") || "[]");
-        if (Array.isArray(ids)) setSaved(ids);
-      } catch {}
-    });
-  }, []);
+    const search = params.toString();
+    rememberList(search ? "/?" + search : "/");
+  }, [params]);
+  const list = useRef<HTMLDivElement>(null);
+  const firstNew = useRef(-1);
+  useEffect(() => {
+    // After "Show more", carry on from the first new offer. The button may be gone.
+    if (firstNew.current < 0) return;
+    list.current?.children[firstNew.current]
+      ?.querySelector<HTMLElement>("h2 a")
+      ?.focus({ preventScroll: true });
+    firstNew.current = -1;
+  }, [shown]);
 
-  const [sort, setSort] = useState("Ending soon");
-
-  const { hotels, now, error } = useOffers();
+  const { hotels, now, error, banners } = useOffers(false, !onlySaved, true);
+  useEffect(() => {
+    if (hotels) noteEnded(hotels.map((h) => h.id));
+  }, [hotels, saved]);
   const active = (hotels ?? []).filter((h) => h.expires > now);
-  const available = active
-    .filter((h) => !onlySaved || saved.includes(h.id))
-    .map((h) => ({ ...h, district: h.district || districtFor(h.city.trim()) }));
+  const everything = active.map((h) => ({
+    ...h,
+    district: h.district || districtFor(h.city.trim()),
+  }));
+  const available = everything.filter((h) => !onlySaved || saved.includes(h.id));
+  const found = searchOffers(query, everything);
   const local = available.filter((h) => !selected.length || selected.includes(h.district));
-  const featured = kinds.flatMap((k) => local.filter((h) => (h.kind ?? "Stays") === k).slice(0, 2));
+  const featured = featuredOffers(local, banners, now);
   const visible = local.filter(
     (h) =>
       (kind === "All" || kind === (h.kind ?? "Stays")) &&
       (!plan || stayPlan(h)?.value === plan) &&
       (category === "All offers" || category === h.category) &&
-      terms.every((term) =>
-        [
-          h.kind ?? "Stays",
-          h.name,
-          h.city,
-          h.district,
-          h.category,
-          h.room,
-          h.meal,
-          stayPlan(h)?.label ?? "",
-        ].some((field) => field.toLowerCase().includes(term)),
-      ),
+      (!found || found.has(h.id)),
   );
   if (sort === "Ending soon") visible.sort((a, b) => a.expires - b.expires);
   if (sort === "Lowest price") visible.sort((a, b) => price(a) - price(b));
@@ -105,11 +136,10 @@ export default function Grid({ onlySaved }: { onlySaved: boolean }) {
         {!onlySaved && hotels && (
           <Featured
             browse={() => {
-              setQuery("");
-              setKind("All");
-              setPlan("");
-              setCategory("All offers");
+              clearQuery();
+              change({ type: "All", meal: "", area: "All offers" });
             }}
+            banners={banners}
             offers={featured}
             now={now}
           />
@@ -127,11 +157,7 @@ export default function Grid({ onlySaved }: { onlySaved: boolean }) {
             <button
               key={k}
               aria-pressed={kind === k}
-              onClick={() => {
-                setKind(k);
-                setPlan("");
-                setCategory("All offers");
-              }}
+              onClick={() => change({ type: k, meal: "", area: "All offers" })}
             >
               {k}
               <span>{local.filter((h) => k === "All" || k === (h.kind ?? "Stays")).length}</span>
@@ -145,7 +171,7 @@ export default function Grid({ onlySaved }: { onlySaved: boolean }) {
                 key={value}
                 type="button"
                 aria-pressed={plan === value}
-                onClick={() => setPlan(value)}
+                onClick={() => change({ meal: value })}
               >
                 {label}
               </button>
@@ -172,9 +198,11 @@ export default function Grid({ onlySaved }: { onlySaved: boolean }) {
             aria-label="Search offers"
             placeholder="Search stays, dining, or day outs"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => type(e.target.value)}
+            onBlur={() => sendQuery(query)}
             onKeyDown={(e) => {
-              if (e.key === "Escape") setQuery("");
+              if (e.key === "Escape") clearQuery();
+              if (e.key === "Enter") sendQuery(query);
             }}
           />
           {query && (
@@ -182,7 +210,7 @@ export default function Grid({ onlySaved }: { onlySaved: boolean }) {
               type="button"
               aria-label="Clear search"
               onClick={() => {
-                setQuery("");
+                clearQuery();
                 search.current?.focus();
               }}
             >
@@ -191,14 +219,12 @@ export default function Grid({ onlySaved }: { onlySaved: boolean }) {
           )}
         </search>
         <div className="sr-only" role="status">
-          {hotels && (selected.length || terms.length > 0 || plan)
-            ? visible.length + " matching offers"
-            : ""}
+          {hotels && (selected.length || found || plan) ? visible.length + " matching offers" : ""}
         </div>
         <section className="controls" aria-label="Offer filters">
           <div className="filters">
-            {["All offers", "Beach", "Hill country", "City"].map((c) => (
-              <button key={c} aria-pressed={category === c} onClick={() => setCategory(c)}>
+            {areas.map((c) => (
+              <button key={c} aria-pressed={category === c} onClick={() => change({ area: c })}>
                 {c === "All offers" ? "All areas" : c}
               </button>
             ))}
@@ -314,28 +340,26 @@ export default function Grid({ onlySaved }: { onlySaved: boolean }) {
                 </svg>
               </summary>
               <div className="sort-options" role="group" aria-label="Sort offers">
-                {["Recommended", "Ending soon", "Lowest price", "Biggest discount"].map(
-                  (option) => (
-                    <button
-                      key={option}
-                      type="button"
-                      aria-pressed={sort === option}
-                      onClick={() => {
-                        setSort(option);
-                        closeSort();
-                      }}
-                    >
-                      {option}
-                      {sort === option && <span aria-hidden="true">✓</span>}
-                    </button>
-                  ),
-                )}
+                {sorts.map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    aria-pressed={sort === option}
+                    onClick={() => {
+                      change({ sort: option });
+                      closeSort();
+                    }}
+                  >
+                    {option}
+                    {sort === option && <span aria-hidden="true">✓</span>}
+                  </button>
+                ))}
               </div>
             </details>
           </div>
         </section>
-        <div className="cards">
-          {visible.map((h) => {
+        <div className="cards" ref={list}>
+          {visible.map((h, i) => {
             const liked = saved.includes(h.id);
             return (
               <Card
@@ -345,18 +369,30 @@ export default function Grid({ onlySaved }: { onlySaved: boolean }) {
                 liked={liked}
                 toggle={() => {
                   if (!liked) track("Save", h.id);
-                  const next = liked ? saved.filter((n) => n !== h.id) : [...saved, h.id];
-                  setSaved(next);
-                  try {
-                    sessionStorage.setItem("ayaale.saved", JSON.stringify(next));
-                    window.dispatchEvent(new Event("ayaale:saved"));
-                  } catch {}
+                  toggleSaved(h.id);
                 }}
                 details
+                later={i >= shown}
               />
             );
           })}
         </div>
+        {visible.length > shown && (
+          <div className="show-more">
+            <span>
+              Showing {shown} of {visible.length} offers
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                firstNew.current = shown;
+                change({ show: String(shown + pageSize) });
+              }}
+            >
+              Show {Math.min(pageSize, visible.length - shown)} more
+            </button>
+          </div>
+        )}
         {error && <p role="alert">{error}</p>}
         {hotels && !visible.length && (
           <p>
@@ -364,35 +400,37 @@ export default function Grid({ onlySaved }: { onlySaved: boolean }) {
               ? "No stays match this meal plan and your current filters. "
               : selected.length
                 ? `No matching offers in ${selected.join(", ")}.`
-                : terms.length
+                : found
                   ? "No offers match your search."
                   : onlySaved
-                    ? "No saved offers here yet."
+                    ? saved.length && !available.length
+                      ? "Your saved offers have ended."
+                      : "No saved offers here yet."
                     : "No active offers here yet."}{" "}
             {plan && (
               <button
                 type="button"
                 className="text-green-800 underline"
-                onClick={() => setPlan("")}
+                onClick={() => change({ meal: "" })}
               >
                 Clear meal plan
               </button>
             )}
             <button
               onClick={() => {
-                setQuery("");
-                changeDistrict([]);
-                if (onlySaved) router.push("/");
-                setKind("All");
-                setPlan("");
-                setCategory("All offers");
+                if (onlySaved) return router.push("/");
+                clearQuery();
+                change({ type: "All", meal: "", area: "All offers", district: [] });
               }}
             >
               Browse all offers
             </button>
           </p>
         )}
-        <aside>Sample offers · Confirm availability and rates with the venue.</aside>
+        <aside>
+          {visible.some((h) => h.sample) && "Sample offers · "}Confirm availability and rates with
+          the venue.
+        </aside>
       </main>
     </>
   );

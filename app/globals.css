@@ -1618,3 +1618,124 @@ dialog.call-dialog {
 .call-dialog p { margin: 0 0 20px; font-size: 14px; }
 .call-dialog a { color: var(--green); border: 1px solid #6d9e90; }
 .call-dialog a:hover { background: #edf7f2; }
+
+.spotlight .pitch {min-width:0;overflow-wrap:anywhere}
+.spotlight .slide-controls {flex-wrap:wrap}
+.spotlight .indicators {flex-wrap:wrap;justify-content:center}
+
+/* Home page on phones: a shorter banner, filters side by side and offers in batches. */
+.show-more {
+  display: none;
+}
+@media (max-width: 480px) {
+  .spotlight {
+    gap: 22px;
+    padding: 20px 0 16px;
+  }
+  .pitch h1 {
+    font-size: clamp(32px, 9.4vw, 42px);
+    margin: 6px 0 8px;
+  }
+  .pitch p {
+    font-size: 15px;
+    line-height: 1.45;
+    margin: 0;
+  }
+  .pitch ul,
+  .pitch-more {
+    display: none;
+  }
+  .hero-actions {
+    gap: 8px;
+    margin: 14px 0 0;
+  }
+  .hero-actions a {
+    height: 44px;
+  }
+  .deck {
+    height: 250px;
+  }
+  .poster {
+    padding: 14px;
+    border-radius: 22px;
+  }
+  .spotlight .hero-badges {
+    flex-wrap: nowrap;
+  }
+  .hero-rate {
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+  .slide-controls {
+    margin-top: 14px;
+  }
+  .offer-heading:has(.welcome-words) {
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+    padding-top: 16px;
+  }
+  .welcome-words {
+    order: 0;
+    font-size: clamp(18px, 5.6vw, 24px);
+    justify-items: end;
+  }
+  .offer-types {
+    margin: 6px 0 14px;
+  }
+  .offer-search {
+    margin-top: 14px;
+  }
+  .controls {
+    margin: 14px 0 16px;
+    gap: 10px;
+  }
+  .offer-selects {
+    position: relative;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  /* The open list uses the full width, not just its own half. */
+  .offer-selects :is(.district-picker, .sort-picker) {
+    position: static;
+  }
+  .offer-selects summary {
+    min-width: 0;
+  }
+  .offer-selects summary svg:first-child {
+    display: none;
+  }
+  .deal-later {
+    display: none;
+  }
+  .show-more {
+    display: grid;
+    gap: 10px;
+    justify-items: center;
+    margin-top: 22px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .show-more button {
+    width: 100%;
+    min-height: 48px;
+    justify-content: center;
+    border: 1px solid var(--green);
+    border-radius: 50px;
+    background: white;
+    color: var(--green);
+    font-weight: 700;
+  }
+}
+@media (max-width: 360px) {
+  .deck {
+    height: 275px;
+  }
+  .spotlight .hero-badges :is(b, span) {
+    font-size: 11px;
+    padding: 6px 8px;
+    white-space: nowrap;
+  }
+  .hero-badges span svg {
+    display: none;
+  }
+}

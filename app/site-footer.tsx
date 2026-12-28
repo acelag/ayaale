@@ -1,3 +1,4 @@
+import { Signup } from "./newsletter";
 import Link from "next/link";
 import "./site-footer.css";
 
@@ -9,6 +10,7 @@ export default function SiteFooter({ compact = false }: { compact?: boolean }) {
   return (
     <footer className="site-footer">
       <div className="foot-wrap">
+        {!compact && <Signup />}
         {!compact && (
           <div className="foot-content">
             <div className="foot-brand">

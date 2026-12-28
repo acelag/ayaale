@@ -36,6 +36,7 @@ export default function Group({
   busy: boolean;
 }) {
   const [tab, open] = useState("Expenses");
+  const [split, setSplit] = useState("");
   const [error, warn] = useState("");
   if (!account)
     return (
@@ -86,7 +87,10 @@ export default function Group({
       warn("Select at least one person to split this expense.");
       return;
     }
-    if (await run({ action, ...fields, people: data.getAll("people").join(",") })) form.reset();
+    if (await run({ action, ...fields, people: data.getAll("people").join(",") })) {
+      form.reset();
+      if (action === "expense") setSplit("");
+    }
   }
   const options = roster.map((m) => (
     <option value={m.id} key={m.id}>
@@ -96,6 +100,18 @@ export default function Group({
   const activities = trip.items
     .filter((i) => i.type === "Activity")
     .sort((a, b) => a.day - b.day || a.time.localeCompare(b.time));
+  const tallies = activities.map((a) => {
+    const votes = b.votes.filter((v) => v.activity === a.id);
+    return {
+      id: a.id,
+      yes: votes.filter((v) => v.choice === "Yes").length,
+      pending: roster.filter((m) => !votes.some((v) => v.user === m.id)).map((m) => name(m.id)),
+    };
+  });
+  const closed = new Set(b.decisions?.map((d) => d.activity));
+  const openVotes = tallies.filter((t) => !closed.has(t.id));
+  const most = Math.max(0, ...openVotes.map((t) => t.yes));
+  const leaders = openVotes.filter((t) => t.yes === most);
   const paid = b.payments.filter((p) => !p.transfer).reduce((n, p) => n + p.cents, 0);
   const net = balances.get(account) ?? 0;
   return (
@@ -170,7 +186,27 @@ export default function Group({
             ))}
             {!!b.payments.length && !transfers.length && <p>All balances settled.</p>}
             {edit && (
-              <form onSubmit={(e) => submit(e, "expense")}>
+              <form
+                onReset={() => setSplit("")}
+                onSubmit={(e) => submit(e, "expense")}
+                onChange={(e) => {
+                  const data = new FormData(e.currentTarget);
+                  const n = data.getAll("people").length;
+                  const cents = Math.round(Number(data.get("amount")) * 100);
+                  const low = n ? Math.floor(cents / n) : 0;
+                  setSplit(
+                    !n
+                      ? "Choose who shares this expense."
+                      : cents > 0
+                        ? n +
+                          (n === 1 ? " person · " : " people · ") +
+                          money(low) +
+                          (cents % n ? " to " + money(low + 1) : "") +
+                          " each"
+                        : "",
+                  );
+                }}
+              >
                 <h3>Add expense</h3>
                 <input
                   name="title"
@@ -208,6 +244,7 @@ export default function Group({
                     </label>
                   ))}
                 </div>
+                <output aria-live="polite">{split}</output>
                 <button className="primary">Add expense</button>
               </form>
             )}
@@ -242,16 +279,30 @@ export default function Group({
           <>
             <p>
               {activities.length
-                ? "Vote on activities. Tap your selection again to withdraw it. Votes don’t change the itinerary."
+                ? "Vote on activities. Tap your selection again to withdraw it. The organiser can confirm an activity with a Yes vote. Confirming closes its vote and keeps it on the itinerary."
                 : "Add an activity to the itinerary to start voting."}
             </p>
-            {activities.map((a) => (
+            {activities.map((a, index) => (
               <div className="group-row" key={a.id}>
                 <div>
                   <small>
                     Day {a.day + 1} · {a.time}
                   </small>
                   <strong>{a.title}</strong>
+                  {closed.has(a.id) ? (
+                    <small className="font-semibold text-emerald-800">Confirmed by organiser</small>
+                  ) : (
+                    <>
+                      {most > 0 && tallies[index].yes === most && (
+                        <small>{leaders.length > 1 ? "Joint favourite" : "Most yes votes"}</small>
+                      )}
+                      <small>
+                        {tallies[index].pending.length
+                          ? "Waiting for " + tallies[index].pending.join(", ")
+                          : "Everyone has voted"}
+                      </small>
+                    </>
+                  )}
                 </div>
                 {["Yes", "No"].map((choice) => {
                   const votes = b.votes.filter((v) => v.activity === a.id && v.choice === choice);
@@ -259,6 +310,7 @@ export default function Group({
                   return (
                     <button
                       key={choice}
+                      disabled={closed.has(a.id)}
                       aria-pressed={mine}
                       onClick={() =>
                         void run({ action: "vote", target: a.id, choice: mine ? "" : choice })
@@ -268,6 +320,27 @@ export default function Group({
                     </button>
                   );
                 })}
+                {team.role === "Owner" && (closed.has(a.id) || tallies[index].yes > 0) && (
+                  <button
+                    className="primary"
+                    onClick={() => {
+                      const reopen = closed.has(a.id);
+                      if (
+                        confirm(
+                          reopen
+                            ? `Reopen voting for “${a.title}”? Previous votes will be kept.`
+                            : `Confirm “${a.title}” for everyone on day ${a.day + 1}? This closes voting and protects the stop during regeneration. It does not make a booking.`,
+                        )
+                      )
+                        void run({
+                          action: reopen ? "reopen-activity" : "confirm-activity",
+                          target: a.id,
+                        });
+                    }}
+                  >
+                    {closed.has(a.id) ? "Reopen voting" : "Confirm activity"}
+                  </button>
+                )}
               </div>
             ))}
           </>

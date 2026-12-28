@@ -1,5 +1,6 @@
 "use client";
 import { PageView, track } from "../../metrics";
+import { toggleSaved, useSaved } from "../../saved";
 import { useState, useEffect, useRef } from "react";
 import { Contacts, validity, Icon, offerPath, type Hotel } from "../../card";
 export default function Actions({ h, now, owner }: { h: Hotel; now: number; owner: boolean }) {
@@ -7,6 +8,7 @@ export default function Actions({ h, now, owner }: { h: Hotel; now: number; owne
   const [social, setSocial] = useState("");
   const [notice, setNotice] = useState("");
   const viewed = useRef("");
+  const saved = useSaved().includes(h.id);
   useEffect(() => {
     const timer = setInterval(() => setTime(Date.now()), 1000);
     if (!owner && viewed.current !== h.id && h.expires > Date.now()) {
@@ -51,12 +53,23 @@ export default function Actions({ h, now, owner }: { h: Hotel; now: number; owne
       <PageView page="Offer" id={h.id} />
       <div className="timer my-5">
         <Icon kind="calendar" />
-        {validity(h.expires, time)}
+        {validity(h.expires, time, h.kind)}
       </div>
       {time < h.expires && (
         <>
           <Contacts h={h} />
           <div className="mt-6 flex flex-wrap gap-3 border-t border-[#d5ded6] pt-5">
+            <button
+              className="details save-offer"
+              aria-pressed={saved}
+              aria-label={"Save " + h.name}
+              onClick={() => {
+                if (!saved) track("Save", h.id);
+                toggleSaved(h.id);
+              }}
+            >
+              <Icon kind="heart" /> {saved ? "Saved" : "Save"}
+            </button>
             <button className="details" onClick={() => share(true)}>
               Share offer <Icon kind="arrow" />
             </button>

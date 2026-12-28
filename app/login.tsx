@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 export default function Login({
+  returnTo,
   offerId,
   trips = false,
   mapPage = false,
@@ -9,6 +10,7 @@ export default function Login({
   role = "guest",
   error,
 }: {
+  returnTo?: string;
   offerId?: string;
   trips?: boolean;
   mapPage?: boolean;
@@ -21,6 +23,7 @@ export default function Login({
   const [show, setShow] = useState(false);
   return (
     <form className="entry" method="post" action="/access">
+      {returnTo && <input type="hidden" name="next" value={returnTo} />}
       {offerId && <input type="hidden" name="destination" value={`offers/${offerId}`} />}
       {mapPage && <input type="hidden" name="destination" value="map" />}
       {calendar && <input type="hidden" name="destination" value="calendar" />}

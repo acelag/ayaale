@@ -28,8 +28,10 @@ export default function PlaceMap({
   choose,
   drop,
   fitKey,
+  focus,
   children,
 }: {
+  focus?: { lat: number; lng: number; zoom: number };
   fitKey?: string;
   children?: React.ReactNode;
   items: Pin[];
@@ -39,6 +41,7 @@ export default function PlaceMap({
 }) {
   const [content] = useState(() => document.createElement("div"));
   const overview = useRef<string | undefined>(undefined);
+  const focused = useRef<typeof focus>(undefined);
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const editing = Boolean(drop);
@@ -50,6 +53,8 @@ export default function PlaceMap({
     );
     map.current = m;
     overview.current = undefined;
+    // A rebuilt map has to move to the search result again.
+    focused.current = undefined;
     if (!editing)
       m.attributionControl.addAttribution(
         '<a href="/licenses/map-photos.html" target="_blank" rel="noopener noreferrer">Photo credits</a>',
@@ -74,6 +79,13 @@ export default function PlaceMap({
       map.current = null;
     };
   }, [editing]);
+  useEffect(() => {
+    if (!focus || focused.current === focus) return;
+    focused.current = focus;
+    // Stay on the search result instead of fitting every pin again.
+    overview.current = fitKey;
+    map.current!.setView([focus.lat, focus.lng], focus.zoom, { animate: false });
+  }, [focus, fitKey]);
   useEffect(() => {
     const m = map.current!;
     const layer = L.layerGroup().addTo(m);
@@ -127,6 +139,8 @@ export default function PlaceMap({
         else if (choose) marker.on("click", () => choose(p.id));
       });
     }
+    // Offers that finish loading after a search must not move the map away.
+    if (focused.current && overview.current + "-ready" === fitKey) overview.current = fitKey;
     if (overview.current !== fitKey && items.length && !drop && !picked) {
       overview.current = fitKey;
       m.fitBounds(

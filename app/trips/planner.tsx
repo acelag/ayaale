@@ -4,6 +4,9 @@ import Group, { unread } from "./group";
 import { captureInvite, Join, Members, type Manage } from "./members";
 import type { Access, Snapshot } from "./members-model";
 import { NewTrip } from "./wizard";
+import { startDates, type StartDates } from "./start-dates";
+import { RoadCheck, useRoadTimes } from "./road-check";
+import { schedule } from "./schedule";
 import { PlanTools, flexible, swap } from "./day-tools";
 import { Overview, DayReview } from "./day-review";
 import { status, dayCity, protectedItem } from "./discovery";
@@ -122,9 +125,11 @@ function TripSummary({ trip }: { trip: Trip }) {
 
 export default function Planner({
   account,
+  isTraveller = false,
   aiEnabled = false,
 }: {
   account?: string;
+  isTraveller?: boolean;
   aiEnabled?: boolean;
 }) {
   const revision = useRef<string | null>(null);
@@ -146,6 +151,7 @@ export default function Planner({
   const [group, groupBy] = useState("All");
   const [access, setAccess] = useState<Access[]>([]);
   const [invite, setInvite] = useState("");
+  const [linkedDates, setLinkedDates] = useState<StartDates>();
   const versions = useRef(new Map<string, string>());
   const generation = useRef(0);
   const saveFailed = useRef(false);
@@ -277,11 +283,20 @@ export default function Planner({
     };
   }, [account, ready, saving, blocked, access.length, selected]);
 
+  const roads = useRoadTimes();
+  const [checkingRoads, setCheckingRoads] = useState(false);
   const [selectedDay, setSelectedDay] = useState(-1);
+  const groupConfirmed = (id: string) => !!team?.board?.decisions?.some((d) => d.activity === id);
   const current = selected ? trips.find((t) => t.id === selected) : undefined;
   useEffect(() => {
     function syncTrip() {
       setInvite(captureInvite());
+      const linked = startDates(window.location.hash);
+      if (linked) {
+        setLinkedDates(linked);
+        // Use the link once, so a refresh does not open the form again.
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      }
       setPanel("Itinerary");
       setMapOpen(undefined);
       select(new URLSearchParams(window.location.hash.slice(1)).get("trip") ?? "");
@@ -454,6 +469,22 @@ export default function Planner({
         ].slice(0, 5),
       };
     } else if (current?.id === t.id && current.days !== t.days) t = { ...t, revisions: [] };
+    if (
+      current?.id === t.id &&
+      current.items.some(
+        (i) =>
+          groupConfirmed(i.id) &&
+          !t.items.some(
+            (next) =>
+              next.id === i.id && next.locked && next.title === i.title && next.type === "Activity",
+          ),
+      )
+    ) {
+      alert(
+        "Ask the organiser to reopen voting under Group → Votes before removing, renaming or unlocking a confirmed activity.",
+      );
+      return;
+    }
     if (!valid(t)) {
       setNotice("Check your trip details before saving.");
       return;
@@ -540,6 +571,22 @@ export default function Planner({
   const last = Math.max(draft.guide?.stops.length ?? 1, ...draft.items.map((i) => i.until + 1));
   const endDate =
     draft.start && draft.days > 0 && draft.days <= 366 ? shift(draft.start, draft.days - 1) : "";
+  const affectedDays =
+    current && mode === "item"
+      ? [...new Set([item.day, current.items.find((i) => i.id === item.id)?.day ?? item.day])].map(
+          (day) => ({
+            day,
+            ...schedule(
+              [
+                ...current.items.filter((i) => i.id !== item.id && i.day === day),
+                ...(item.day === day ? [item] : []),
+              ],
+              current.guide?.mode,
+              roads,
+            ),
+          }),
+        )
+      : [];
   const invalidTime = item.until === item.day && !!item.end && item.end <= item.time && !flight;
   return (
     <div className="trips">
@@ -564,6 +611,18 @@ export default function Planner({
           </div>
         ) : (
           <>
+            {isTraveller && (
+              <div className="mt-8">
+                <p className="text-2xl font-semibold tracking-tight text-[#14624f]">
+                  Welcome, traveller!
+                </p>
+                <p className="mt-1">
+                  {ready && trips.length > 0
+                    ? "Pick up where you left off or start planning your next adventure."
+                    : "Where in Sri Lanka would you like to go? Start a new trip or explore a sample itinerary."}
+                </p>
+              </div>
+            )}
             {!account && (
               <div className="my-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#d5ded6] bg-white p-5">
                 <div>
@@ -604,9 +663,13 @@ export default function Planner({
             <div className="trip-tools">
               <h1 className="trip-list-heading">My trips ({trips.length})</h1>
               <NewTrip
+                key={linkedDates ? linkedDates.start + linkedDates.days : "new"}
+                dates={linkedDates}
+                closed={() => setLinkedDates(undefined)}
                 ready={ready}
                 ai={aiEnabled}
                 create={(trip) => {
+                  setLinkedDates(undefined);
                   track("Trip created");
                   update(trip);
                 }}
@@ -923,6 +986,7 @@ export default function Planner({
                 const plans = current.items
                   .filter((i) => i.day === day)
                   .sort((a, b) => a.time.localeCompare(b.time));
+                const timing = schedule(plans, current.guide?.mode, roads);
                 return (
                   <section className="trip-day" key={day}>
                     <div className="section-top">
@@ -951,6 +1015,22 @@ export default function Planner({
                         </span>
                         <strong>{amount(plans.reduce((sum, plan) => sum + plan.cost, 0))}</strong>
                       </div>
+                    )}
+                    {timing.warnings.map((w, index) => (
+                      <p key={index} className="warn">
+                        {w}
+                      </p>
+                    ))}
+                    <RoadCheck missing={timing.missing} />
+                    {timing.journeys.length > 0 && (
+                      <details className="my-3 text-sm">
+                        <summary className="cursor-pointer font-semibold">
+                          Travel and parking estimates{timing.routed > 0 && " · OSRM"}
+                        </summary>
+                        {timing.journeys.map((j, index) => (
+                          <p key={index}>{j}</p>
+                        ))}
+                      </details>
                     )}
                     {!viewer && (
                       <DayReview
@@ -1001,6 +1081,7 @@ export default function Planner({
                             {i.type}
                             {i.done ? " · Completed" : ""}
                             {i.confirmed ? " · Confirmed price" : " · Est."}
+                            {groupConfirmed(i.id) && " · Group confirmed"}
                             {i.booked ? " · Booked" : ""}
                             {i.type !== "Stay" && i.until > day
                               ? " · Until " + display(dates[i.until])
@@ -1031,7 +1112,7 @@ export default function Planner({
                               Restaurant idea · {restaurants[i.area][0]} ↗
                             </a>
                           )}
-                          {!viewer && (
+                          {!viewer && !groupConfirmed(i.id) && (
                             <PlanTools
                               trip={current}
                               item={i}
@@ -1233,6 +1314,10 @@ export default function Planner({
               )
                 return;
               const previous = current.items.find((x) => x.id === item.id);
+              const conflicts = affectedDays.flatMap(({ day, warnings }) =>
+                warnings.map((w) => "Day " + (day + 1) + " · " + w),
+              );
+              if (conflicts.length && !confirm(conflicts.join("\n") + "\nSave anyway?")) return;
               if (
                 previous &&
                 protectedItem(previous) &&
@@ -1433,6 +1518,7 @@ export default function Planner({
               <label className="full">
                 Plan type
                 <select
+                  disabled={groupConfirmed(item.id)}
                   value={item.type}
                   onChange={(e) => changeItem({ type: e.target.value as Item["type"] })}
                 >
@@ -1448,6 +1534,7 @@ export default function Planner({
                 <input
                   required
                   pattern=".*\S.*"
+                  readOnly={groupConfirmed(item.id)}
                   value={item.title}
                   onChange={(e) => changeItem({ title: e.target.value })}
                 />
@@ -1585,11 +1672,114 @@ export default function Planner({
               <label className="booked">
                 <input
                   type="checkbox"
+                  disabled={groupConfirmed(item.id)}
                   checked={!!item.locked}
                   onChange={(e) => changeItem({ locked: e.target.checked })}
                 />{" "}
                 Lock during regeneration
               </label>
+              {groupConfirmed(item.id) && (
+                <small className="full">
+                  Group confirmed. The organiser can reopen voting under Group → Votes to rename,
+                  unlock or remove this activity.
+                </small>
+              )}
+              <details className="full visit-details" key={item.id}>
+                <summary className="cursor-pointer font-semibold">
+                  {stay || flight ? "Address and contact" : "Travel time, closing time and contact"}
+                </summary>
+                <div>
+                  <small className="full">
+                    These details appear in offline copies and are visible to members of shared
+                    trips.
+                  </small>
+                  <label>
+                    Address
+                    <input
+                      maxLength={240}
+                      value={item.address ?? ""}
+                      onChange={(e) => changeItem({ address: e.target.value })}
+                    />
+                  </label>
+                  <label>
+                    Contact number
+                    <input
+                      type="tel"
+                      maxLength={40}
+                      value={item.phone ?? ""}
+                      onChange={(e) => changeItem({ phone: e.target.value })}
+                    />
+                  </label>
+                  {!stay && !flight && item.until === item.day && (
+                    <>
+                      <label>
+                        Closing time (optional)
+                        <input
+                          type="time"
+                          value={item.closes ?? ""}
+                          onChange={(e) => changeItem({ closes: e.target.value })}
+                        />
+                      </label>
+                      <label>
+                        Parking (min)
+                        <input
+                          type="number"
+                          min={0}
+                          max={1440}
+                          value={item.parking ?? ""}
+                          onChange={(e) =>
+                            changeItem({
+                              parking: e.target.value === "" ? undefined : Number(e.target.value),
+                            })
+                          }
+                        />
+                      </label>
+                      <label>
+                        Travel to stop (min)
+                        <input
+                          type="number"
+                          min={0}
+                          max={1440}
+                          placeholder="Estimate from pins"
+                          value={item.travel ?? ""}
+                          onChange={(e) =>
+                            changeItem({
+                              travel: e.target.value === "" ? undefined : Number(e.target.value),
+                            })
+                          }
+                        />
+                      </label>
+                      <small className="full">
+                        Travel and parking happen before the start time. Leave travel blank to
+                        estimate between pinned stops.
+                      </small>
+                    </>
+                  )}
+                </div>
+              </details>
+              <div className="full">
+                <RoadCheck
+                  onBusy={setCheckingRoads}
+                  missing={affectedDays.flatMap((d) => d.missing)}
+                />
+                {affectedDays
+                  .filter((d) => d.routed > 0)
+                  .map((d) => (
+                    <details key={d.day} className="my-2 text-sm">
+                      <summary>Day {d.day + 1} · Road times applied</summary>
+                      {d.journeys.map((j, k) => (
+                        <p key={k}>{j}</p>
+                      ))}
+                    </details>
+                  ))}
+                {affectedDays.map((d) =>
+                  d.warnings.map((w, k) => (
+                    <small className="warn" key={d.day + "-" + k}>
+                      Day {d.day + 1} · {w}
+                    </small>
+                  )),
+                )}
+              </div>
               <label className="full">
                 Notes
                 <textarea
@@ -1602,13 +1792,15 @@ export default function Planner({
           )}
           <div className="full section-top">
             <div>
-              {(mode === "trip" ? !shared && draft.id : item.id) && (
+              {(mode === "trip" ? !shared && draft.id : item.id && !groupConfirmed(item.id)) && (
                 <button type="button" className="warn" onClick={remove}>
                   Delete {mode === "trip" ? "trip" : "plan"}
                 </button>
               )}
             </div>
-            <button className="primary">Save {mode === "trip" ? "trip" : "plan"}</button>
+            <button disabled={checkingRoads} className="primary">
+              Save {mode === "trip" ? "trip" : "plan"}
+            </button>
           </div>
         </form>
       </dialog>

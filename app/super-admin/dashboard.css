@@ -444,3 +444,20 @@ main.sa-shell {
     overflow: auto;
   }
 }
+
+.sa-note .note-progress {
+ position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap;
+ padding:14px 0;background:white;border-bottom:1px solid var(--line);
+}
+.note-progress div {flex:1;min-width:180px}
+.note-progress progress {display:block;width:100%;accent-color:var(--green);height:12px;margin-top:6px}
+.note-progress button:disabled {opacity:.55}
+.note-progress span:not(:empty) {width:100%;color:var(--green)}
+.note-count {display:inline-block;margin-left:10px;padding:2px 10px;font-size:13px;background:#edf5f1;border-radius:18px;white-space:nowrap}
+.sa-note ul {list-style:none;padding:0}
+.sa-note li {display:flex;align-items:flex-start;gap:12px;padding-block:8px}
+.sa-note .note-state {width:138px;flex:none;padding:8px 28px 8px 10px;font-size:13px;font-weight:600;border:1px solid var(--line);border-radius:10px;background-color:#f5f7f6}
+.note-state[data-state="In progress"] {color:#83520a;background-color:#fff2cf}
+.note-state[data-state="Completed"] {color:#106452;background-color:#dff5eb}
+.sa-note details > select {margin-top:14px}
+@media(max-width:620px){.sa-note li{flex-direction:column;gap:6px}.sa-note .note-progress{position:static}}

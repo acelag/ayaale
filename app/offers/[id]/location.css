@@ -1,0 +1,77 @@
+.venue-offer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.venue-cover {
+  min-height: 256px;
+}
+.venue-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 16px 20px;
+}
+.venue-caption div {
+  flex: 1 1 190px;
+  overflow-wrap: anywhere;
+}
+.venue-caption h2 {
+  font-size: 16px;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.venue-caption p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.venue-caption a {
+  background: #edf6f1;
+  border-radius: 10px;
+  padding: 11px 14px;
+  color: var(--green);
+  font-weight: 650;
+  font-size: 14px;
+}
+.venue-caption a:hover {
+  background: #daefe4;
+}
+@media (min-width: 850px) {
+  .venue-offer {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(315px, 1fr) auto;
+  }
+  .venue-details {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    border-left: 1px solid var(--line);
+  }
+  .venue-location {
+    grid-column: 1;
+    grid-row: 2;
+    border-top: 3px solid white;
+  }
+}
+
+.venue-facilities {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.venue-facilities li {
+  background: #edf6f1;
+  color: #104c3e;
+  padding: 5px 10px;
+  font-size: 13px;
+  border-radius: 8px;
+}
+.save-offer[aria-pressed="true"] svg {
+  fill: #db4556;
+  color: #db4556;
+}
+.save-offer {
+  min-width: 100px;
+  justify-content: center;
+}

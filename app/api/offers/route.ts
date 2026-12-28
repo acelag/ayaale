@@ -1,11 +1,25 @@
+import { automatic, slideStatus, validBanners } from "../../banners";
+import { venuePoint } from "../../venue-point";
+import { matchesVenue } from "../../hotel-profile";
+import { hotelProfiles } from "../hotel-profile/store";
+import { originalHotel } from "../hotels/store";
 import { districts } from "../../offer-locations";
 import { recordView, inventory, coverBytes, persist } from "./database";
 import { compressCover } from "./compress";
 import { cleanContact } from "../../contact";
 import { hotelAccount, hash, matches, allowed, settings, session } from "../../gate";
-import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from "node:fs";
 import { kinds } from "../../card";
-import { assigned, read, save } from "./store";
+import {
+  assigned,
+  coverPrefix,
+  dropCover,
+  localCover,
+  pathFor,
+  publicOffers,
+  read,
+  save,
+} from "./store";
 const production = process.env.NODE_ENV === "production";
 const counterFile = ".stayday/views.json";
 function localViews(): Record<string, number> {
@@ -26,8 +40,9 @@ async function view(id: string) {
   if ((await session("hotel")) || (await session("super")))
     return new Response(null, { status: 204 });
   if (!(await allowed(await settings()))) return new Response(null, { status: 403 });
+  if (!(await publicOffers()).some((h) => h.id === id)) return new Response(null, { status: 204 });
   if (production) await recordView(id);
-  else if ((await read()).some((h) => h.id === id && h.expires > Date.now())) {
+  else {
     const counts = localViews();
     counts[id] = (counts[id] ?? 0) + 1;
     writeFileSync(counterFile + ".tmp", JSON.stringify(counts));
@@ -35,10 +50,19 @@ async function view(id: string) {
   }
   return new Response(null, { status: 204 });
 }
-const coverPrefix = "/api/offers?cover=";
-const localCover = /^\/api\/offers\?cover=[a-f0-9-]{36}$/;
-function pathFor(image: string) {
-  return ".stayday/covers/" + image.slice(coverPrefix.length) + ".webp";
+/** Fills in the pin from the hotel profile when an offer has none of its own. */
+async function withPins(offers: Awaited<ReturnType<typeof publicOffers>>) {
+  const owner = (h: (typeof offers)[number]) => h.accountId ?? originalHotel;
+  const missing = offers.filter((h) => !venuePoint(h.coordinates));
+  if (!missing.length) return offers;
+  // Without profiles, offers still appear at their approximate town.
+  const profiles = await hotelProfiles([...new Set(missing.map(owner))]).catch(() => null);
+  return offers.map((h) => {
+    const profile = venuePoint(h.coordinates) ? undefined : profiles?.get(owner(h));
+    return profile && venuePoint(profile.coordinates) && matchesVenue(profile, h)
+      ? { ...h, coordinates: profile.coordinates }
+      : h;
+  });
 }
 export async function GET(req: Request) {
   const cover = new URL(req.url).searchParams.get("cover");
@@ -50,7 +74,7 @@ export async function GET(req: Request) {
       !row ||
       !(
         assigned(row, await hotelAccount()) ||
-        (row.expires > Date.now() && (await allowed(await settings())))
+        ((await publicOffers()).some((h) => h.id === row.id) && (await allowed(await settings())))
       )
     )
       return new Response(null, { status: 404 });
@@ -69,16 +93,39 @@ export async function GET(req: Request) {
     });
   }
   const manage = new URL(req.url).searchParams.get("manage") === "1";
-  if (!(manage ? await session("hotel") : await allowed(await settings())))
+  const site = manage ? null : await settings();
+  if (!(manage ? await session("hotel") : await allowed(site)))
     return new Response(null, { status: 401, headers: { "Cache-Control": "no-store" } });
-  return Response.json(
-    manage
-      ? await managedOffers()
-      : (await read())
-          .filter((h) => h.expires > Date.now())
-          .map((h) => ({ ...h, accountId: undefined })),
-    { headers: { "Cache-Control": "no-store" } },
-  );
+  const homepage = !manage && new URL(req.url).searchParams.has("homepage");
+  const offers = manage
+    ? await managedOffers()
+    : (homepage ? await publicOffers() : await withPins(await publicOffers())).map((h) => ({
+        ...h,
+        accountId: undefined,
+      }));
+  if (homepage) {
+    const config = validBanners(site?.banners) ? site.banners : automatic;
+    const banners = {
+      seconds: config.seconds,
+      slides: config.slides
+        .filter((s) => offers.some((h) => h.id === s.id))
+        .map((s) =>
+          slideStatus(s, Date.now()) === "Live"
+            ? s
+            : {
+                id: s.id,
+                enabled: false,
+                headline: "",
+                accent: "",
+                description: "",
+                start: "",
+                end: "",
+              },
+        ),
+    };
+    return Response.json({ offers, banners }, { headers: { "Cache-Control": "no-store" } });
+  }
+  return Response.json(offers, { headers: { "Cache-Control": "no-store" } });
 }
 export async function POST(req: Request) {
   const fail = (message: string, status = 400) => Response.json({ message }, { status });
@@ -151,12 +198,27 @@ export async function POST(req: Request) {
   const hotelId = await hotelAccount();
   if (!hotelId) return fail("Please sign in.", 403);
   const previous = rows[index]?.image;
-  if (body.remove === true && index >= 0) rows.splice(index, 1);
+  if (body.action === "toggle") {
+    if (index < 0 || multipart || typeof body.enabled !== "boolean")
+      return fail("Select a valid offer.");
+    if (body.enabled && rows[index].expires <= Date.now())
+      return fail("Update the end date before republishing.");
+    rows[index].enabled = body.enabled;
+  } else if (body.remove === true && index >= 0) rows.splice(index, 1);
   else {
     if (!contact) return fail("Enter a valid number for each selected method.");
     const kind = body.kind ?? "Stays";
     if (!kinds.includes(kind)) return fail("Invalid offer type.");
     const { name, city, room, meal, category, rate, discount, expires } = body;
+    const starts = body.starts ?? 0;
+    const enabled = body.enabled ?? rows[index]?.enabled ?? true;
+    if (
+      typeof enabled !== "boolean" ||
+      !Number.isSafeInteger(starts) ||
+      starts < 0 ||
+      starts >= expires
+    )
+      return fail("Choose a start date before the end date.");
     const district = body.district ?? rows[index]?.district;
     if (district !== undefined && !districts.includes(district))
       return fail("Select a valid district.");
@@ -178,11 +240,23 @@ export async function POST(req: Request) {
       discount < 1 ||
       discount > 99 ||
       !Number.isSafeInteger(expires) ||
-      expires <= Date.now() ||
+      (enabled && expires <= Date.now()) ||
       expires > 8640000000000000
     )
       return fail("Check the details, HTTPS photo URL and future expiry date.");
+    const coordinates =
+      body.coordinates ?? (rows[index]?.city === city ? (rows[index]?.coordinates ?? "") : "");
+    if (
+      typeof coordinates !== "string" ||
+      coordinates.length > 64 ||
+      (coordinates.trim() && !venuePoint(coordinates))
+    )
+      return fail("Use Sri Lankan venue coordinates in latitude, longitude order.");
     const row = {
+      enabled,
+      starts,
+      sample: rows[index]?.sample,
+      coordinates: coordinates.trim() || undefined,
       accountId: hotelId,
       kind,
       contact,
@@ -210,13 +284,7 @@ export async function POST(req: Request) {
     if (!(await persist(updated?.id ?? body.id, snapshot[index], updated, upload)))
       return conflict();
   } else save(rows);
-  if (
-    !production &&
-    previous &&
-    localCover.test(previous) &&
-    !rows.some((h) => h.image === previous)
-  )
-    rmSync(pathFor(previous), { force: true });
+  if (!production) dropCover(previous, rows);
   return Response.json(await managedOffers(), {
     headers: upload ? { "X-Cover-Bytes": String(upload.length) } : {},
   });

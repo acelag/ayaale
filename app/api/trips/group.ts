@@ -41,7 +41,25 @@ export function groupAction(
     const c = b.comments.find((c) => c.id === target);
     if (!c || (user !== owner && c.user !== user)) return 403;
     b.comments = b.comments.filter((x) => x !== c);
+  } else if (action === "confirm-activity" || action === "reopen-activity") {
+    if (user !== owner) return 403;
+    if (!activity || activity.type !== "Activity") return 400;
+    const decisions = (b.decisions ??= []);
+    const decision = decisions.find((d) => d.activity === activity.id);
+    if (action === "confirm-activity") {
+      if (decision || !b.votes.some((v) => v.activity === activity.id && v.choice === "Yes"))
+        return 400;
+      decisions.push({ activity: activity.id, wasLocked: !!activity.locked });
+      activity.locked = true;
+      notify(t, user, "confirmed the group activity · " + activity.title);
+    } else {
+      if (!decision) return 400;
+      b.decisions = decisions.filter((d) => d !== decision);
+      activity.locked = decision.wasLocked;
+      notify(t, user, "reopened voting · " + activity.title);
+    }
   } else if (action === "vote") {
+    if (b.decisions?.some((d) => d.activity === target)) return 403;
     if (
       !activity ||
       activity.type !== "Activity" ||

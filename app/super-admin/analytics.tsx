@@ -232,7 +232,7 @@ function Results({ report }: { report: Report }) {
                   {i.active ? (
                     <a href={"/offers/" + encodeURIComponent(i.id)}>{i.name}</a>
                   ) : (
-                    i.name + " · Expired"
+                    i.name + " · Not live"
                   )}
                 </td>
                 <td>{rows ? i.hits : "—"}</td>

@@ -1,7 +1,24 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { localHost, localTesting, previewCookie, unlocked } from "./app/local-testing";
+
 export function proxy(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+  if (localTesting) {
+    if (!localHost(request.headers.get("host"))) return new NextResponse(null, { status: 403 });
+    if (
+      !["/test-access", "/access", "/ayaale-icon.svg"].includes(pathname) &&
+      !unlocked(request.cookies.get(previewCookie)?.value)
+    ) {
+      if (pathname.startsWith("/api/") || request.method !== "GET")
+        return new NextResponse(null, { status: 401 });
+      const url = new URL("/test-access", request.url);
+      url.searchParams.set("next", pathname + search);
+      return NextResponse.redirect(url);
+    }
+  }
+  if (pathname.startsWith("/api/")) return NextResponse.next();
   const headers = new Headers(request.headers);
-  headers.set("x-ayaale-path", request.nextUrl.pathname);
+  headers.set("x-ayaale-path", pathname);
   return NextResponse.next({ request: { headers } });
 }
-export const config = { matcher: ["/((?!api/|_next/|favicon.ico).*)"] };
+export const config = { matcher: ["/((?!_next/|favicon.ico).*)"] };

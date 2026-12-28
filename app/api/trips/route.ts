@@ -59,6 +59,13 @@ function snapshot(data: Row[], id: string) {
     }
   return out;
 }
+function keepsDecisions(team: Team, original: Trip, next: Trip) {
+  return (team.board?.decisions ?? []).every(({ activity }) => {
+    const before = original.items.find((i) => i.id === activity);
+    const after = next.items.find((i) => i.id === activity);
+    return before && after?.locked && after.type === "Activity" && after.title === before.title;
+  });
+}
 async function handle(req: Request) {
   const user = await member();
   if (!user || !(await allowed(await settings()))) return fail(401);
@@ -107,6 +114,7 @@ async function handle(req: Request) {
     for (const t of row.teams) {
       const prior = row.plans.find((p) => p.id === t.trip);
       const next = plans.find((p) => p.id === t.trip);
+      if (prior && next && !keepsDecisions(t, prior, next)) return fail(403);
       const common = (p: Trip) =>
         JSON.stringify([p.items, p.name, p.start, p.days, p.budget, p.people]);
       if (next && prior && common(prior) !== common(next)) notify(t, id, "updated the itinerary");
@@ -168,6 +176,7 @@ async function handle(req: Request) {
       m.personal = { ...m.personal, notes: plan.notes, bags: plan.bags };
       if (action === "edit") {
         m.personal = { notes: plan.notes, bags: plan.bags, home: plan.home };
+        if (!keepsDecisions(t, original, plan)) return fail(403);
         const updated = {
           ...original,
           items: plan.items,

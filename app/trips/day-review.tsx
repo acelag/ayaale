@@ -1,4 +1,6 @@
 import { useState, useRef } from "react";
+import { RoadCheck, useRoadTimes } from "./road-check";
+import { offlineCopy, schedule } from "./schedule";
 import { rankTrip } from "./ai";
 import { type Item, type Trip, amount, valid, shift, display } from "./model";
 import { city } from "./sri-lanka";
@@ -26,6 +28,13 @@ export function DayReview({
   const [error, warn] = useState("");
   const [busy, work] = useState(false);
   const task = useRef<AbortController | null>(null);
+  const roads = useRoadTimes();
+  const [checkingRoads, setCheckingRoads] = useState(false);
+  const timing = schedule(
+    proposal?.items.filter((i) => i.day === day) ?? [],
+    trip.guide?.mode,
+    roads,
+  );
   const area = dayCity(trip, day);
   if (!area) return null;
   const plans = trip.items.filter((i) => i.day === day);
@@ -190,10 +199,20 @@ export function DayReview({
                   </p>
                 ))}
             </section>
+            <RoadCheck onBusy={setCheckingRoads} missing={timing.missing} />
+            {timing.journeys.map((j, index) => (
+              <small key={index}>{j}</small>
+            ))}
+            {timing.warnings.map((w, index) => (
+              <p key={index} className="warn">
+                {w}
+              </p>
+            ))}
             <div className="lk-buttons">
               <button onClick={() => show(undefined)}>Revise</button>
               <button
                 className="primary"
+                disabled={checkingRoads}
                 onClick={() => {
                   save(proposal);
                   modal.current?.close();
@@ -268,28 +287,25 @@ export function Overview({
   trip: Trip;
   save: (t: Trip) => void;
 }) {
+  const roads = useRoadTimes();
   const total = spent(trip);
   const planned = trip.items.reduce((s, i) => s + i.cost, 0);
   const [message, set] = useState("");
   async function share(download = false) {
-    const text = [
-      trip.name,
-      ...Array.from({ length: trip.days }, (_, d) =>
-        [
-          "Day " + (d + 1) + " · " + display(shift(trip.start, d)),
-          ...trip.items
-            .filter((i) => i.day === d)
-            .sort((a, b) => a.time.localeCompare(b.time))
-            .map(
-              (i) =>
-                i.time +
-                " " +
-                i.title +
-                (download ? " · " + i.from + " " + i.to + " · " + amount(i.cost) : ""),
-            ),
-        ].join("\n"),
-      ),
-    ].join("\n\n");
+    const text = download
+      ? offlineCopy(trip, new Date(), roads)
+      : [
+          trip.name,
+          ...Array.from({ length: trip.days }, (_, d) =>
+            [
+              "Day " + (d + 1) + " · " + display(shift(trip.start, d)),
+              ...trip.items
+                .filter((i) => i.day === d)
+                .sort((a, b) => a.time.localeCompare(b.time))
+                .map((i) => i.time + " " + i.title),
+            ].join("\n"),
+          ),
+        ].join("\n\n");
     try {
       if (download) {
         const a = document.createElement("a");

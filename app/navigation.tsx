@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useSavedCount } from "./saved";
 import "./navigation.css";
 
 const paths = {
@@ -53,27 +54,13 @@ export default function Navigation({
   const params = useSearchParams();
   const isSaved = path === "/" && params.get("saved") === "1";
   const [open, setOpen] = useState(false);
-  const [count, setCount] = useState(0);
+  const count = useSavedCount();
   const toggle = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const guest = role === "guest";
   const hotel =
     role === "hotel" ? "Hotel Admin" : role === "super" ? "Super Admin" : "Hotel owners";
   const admin = role === "super" ? "/super-admin" : "/admin";
-  useEffect(() => {
-    function sync() {
-      try {
-        const items = JSON.parse(sessionStorage.getItem("ayaale.saved") || "[]");
-        if (Array.isArray(items)) setCount(items.length);
-      } catch {}
-    }
-    const frame = requestAnimationFrame(sync);
-    window.addEventListener("ayaale:saved", sync);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("ayaale:saved", sync);
-    };
-  }, []);
   useEffect(() => {
     if (!open) return;
     function outside(e: Event) {
@@ -121,13 +108,7 @@ export default function Navigation({
                 onClick={() => setOpen(false)}
               >
                 <Glyph name={label} />
-                {label === "Offers" ? (
-                  "Explore Offers"
-                ) : label === "Trips" ? (
-                  "Plan a Trip"
-                ) : (
-                  label
-                )}
+                {label === "Offers" ? "Explore Offers" : label === "Trips" ? "Plan a Trip" : label}
                 {label === "Saved" && count > 0 && (
                   <span className="site-count">{count > 99 ? "99+" : count}</span>
                 )}

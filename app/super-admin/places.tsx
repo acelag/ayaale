@@ -1,4 +1,5 @@
 "use client";
+import Explore from "../map/explore";
 import dynamic from "next/dynamic";
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { categories, inBounds, type Place } from "../map/place";
@@ -132,13 +133,20 @@ export default function Places() {
         <>
           <div className="place-actions">
             <a href="/map" target="_blank" rel="noreferrer">
-              View map ↗
+              Public map ↗
             </a>
             <button className="place-save" disabled={!items} onClick={() => open({})}>
               + Add place
             </button>
           </div>
           <p role="status">{notice}</p>
+          {items && (
+            <>
+              <p>Choose a pin to edit a place. Hidden places are visible only to super admins.</p>
+              <Explore items={items} onEdit={open} />
+              <h2>All places ({items.length})</h2>
+            </>
+          )}
           {items?.map((p) => (
             <button key={p.id} className="place-item" onClick={() => open(p)}>
               <span>

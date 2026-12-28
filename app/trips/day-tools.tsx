@@ -83,7 +83,7 @@ export function PlanTools(props: Context & { item: Item; edit: (i: Item) => void
                 </option>
                 {choices.map((c, k) => (
                   <option key={k} value={k}>
-                    {c.item.title} · ~{c.distance.toFixed(1)} km
+                    {c.item.title} · ~{c.distance.toFixed(1)} km straight-line
                   </option>
                 ))}
               </select>

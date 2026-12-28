@@ -1,3 +1,4 @@
+import { localTesting } from "../local-testing";
 import { cookies } from "next/headers";
 import { createHmac, timingSafeEqual } from "node:crypto";
 export const accountCookie = "ayaale-member";
@@ -13,7 +14,7 @@ function signature(body: string) {
   const key = process.env.AYAALE_KEY;
   if (!key) throw Error("Missing signing key");
   return createHmac("sha256", key)
-    .update("member-v1:" + body)
+    .update((localTesting ? "local-test:" : "") + "member-v1:" + body)
     .digest("base64url");
 }
 export function sign(kind: string, role: Role, value: string, seconds: number) {

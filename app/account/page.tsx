@@ -1,3 +1,4 @@
+import TestLogin from "../test-login";
 import Link from "next/link";
 import "./account.css";
 const messages: Record<string, string> = {
@@ -25,6 +26,7 @@ export default async function Account({
       <section>
         <div className="eyebrow">{hotel ? "Hotel owner" : "Traveller"}</div>
         <h1>{hotel ? "Manage your offers" : "Take your trips with you"}</h1>
+        <TestLogin role={hotel ? "hotel" : "traveller"} />
         <p>
           Sign in or create a free account.{" "}
           {hotel

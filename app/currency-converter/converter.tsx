@@ -2,39 +2,45 @@
 import { PageView, track } from "../metrics";
 
 import { useEffect, useState } from "react";
+import {
+  arrange,
+  clean,
+  defaults,
+  format,
+  group,
+  home,
+  nameOf,
+  quickAmounts,
+  replace,
+  typed,
+} from "./currencies";
+import Picker from "./picker";
 import "./currency.css";
 
-const defaults = ["USD", "LKR", "MYR", "THB", "AUD", "VND"];
 const key = "ayaale.currency.v1";
-const names = new Intl.DisplayNames(["en"], { type: "currency" });
-const label = (code: string) => code + " · " + names.of(code);
 type Feed = { rates: Record<string, number>; time_last_update_unix: number };
 function valid(data: Feed) {
   return (
     data?.rates?.USD === 1 &&
     Number.isFinite(data.time_last_update_unix) &&
-    defaults.every((c) => data.rates[c] > 0) &&
+    data.rates[home] > 0 &&
     Object.entries(data.rates).every(
       ([c, v]) => /^[A-Z]{3}$/.test(c) && Number.isFinite(v) && v > 0,
     )
   );
 }
-function format(value: number) {
-  return value.toLocaleString(
-    "en-US",
-    value !== 0 && value < 0.01
-      ? { maximumSignificantDigits: 4 }
-      : { minimumFractionDigits: 2, maximumFractionDigits: 2 },
-  );
-}
 export default function Converter() {
-  const [amount, setAmount] = useState("100");
+  const [amount, setAmount] = useState("10000");
   const [codes, setCodes] = useState(defaults);
   const [feed, setFeed] = useState<Feed>();
   const [busy, setBusy] = useState(true);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
-  const [source, ...targets] = codes;
+  // The amount before the last swap, so swapping back does not pick up rounding.
+  const [before, setBefore] = useState<{ shown: string; was: string }>();
+  const [picking, setPicking] = useState<"mine" | "add">();
+  const [source, target, ...others] = codes;
+  const mine = source === home ? target : source;
   useEffect(() => {
     const controller = new AbortController();
     async function load() {
@@ -45,8 +51,11 @@ export default function Converter() {
             Array.isArray(saved) &&
             saved.length >= 2 &&
             saved.every((c) => typeof c === "string" && /^[A-Z]{3}$/.test(c))
-          )
-            setCodes([...new Set<string>(saved)]);
+          ) {
+            const next = arrange(saved);
+            setCodes(next);
+            if (next[0] !== home) setAmount("100");
+          }
         } catch {}
       }
       let cached: Feed | undefined;
@@ -86,103 +95,173 @@ export default function Converter() {
       localStorage.setItem(key, JSON.stringify(next));
     } catch {}
   }
-  function swap(code: string) {
-    choose(codes.map((c) => (c === code ? source : c === source ? code : c)));
-  }
-  const available = Object.keys(feed?.rates ?? {}).sort();
+  const available = Object.keys(feed?.rates ?? {});
   const number = Number(amount);
-  const usable = amount !== "" && number >= 0 && number <= 1e15;
+  const usable = /\d/.test(amount) && number <= 1e15;
+  const convert = (code: string) =>
+    feed && usable && feed.rates[code] && feed.rates[source]
+      ? (number * feed.rates[code]) / feed.rates[source]
+      : undefined;
+  function edit({ target: box, nativeEvent }: React.ChangeEvent<HTMLInputElement>) {
+    const { data, inputType } = nativeEvent as InputEvent;
+    let caret = box.selectionStart ?? box.value.length;
+    let text = box.value;
+    // Some phone keypads have a comma where others have a decimal point.
+    if (data === ",") text = text.slice(0, caret - 1) + "." + text.slice(caret);
+    const next = clean(text, inputType === "insertFromPaste");
+    // Adding commas moves the text, so keep the cursor before the same digits.
+    const after = clean("1" + text.slice(caret)).length - 1;
+    const shown = group(next);
+    caret = shown.length;
+    for (let left = after; left > 0 && caret > 0; caret--) if (shown[caret - 1] !== ",") left--;
+    box.value = shown;
+    box.setSelectionRange(caret, caret);
+    setAmount(next);
+  }
+  function swap() {
+    const value = convert(target);
+    const next =
+      before?.shown === amount ? before.was : value === undefined ? amount : typed(value);
+    setBefore({ shown: next, was: amount });
+    setAmount(next);
+    choose([target, source, ...others]);
+  }
+  function change(code: string) {
+    setBefore(undefined);
+    choose(replace(codes, code));
+  }
+  function start(code: string) {
+    const value = convert(code);
+    if (value !== undefined) setAmount(typed(value));
+    setBefore(undefined);
+    choose(arrange([code, ...replace(codes, code)]));
+  }
+  const currency = (code: string) =>
+    code === home ? (
+      <span className="fx-home">
+        {home}
+        <span> · {nameOf(home)}</span>
+      </span>
+    ) : (
+      <button
+        type="button"
+        className="fx-mine"
+        aria-label={"Your currency: " + mine + ", " + nameOf(mine)}
+        aria-haspopup="dialog"
+        disabled={!feed}
+        onClick={() => setPicking("mine")}
+      >
+        <span>
+          {mine}
+          <span> · {nameOf(mine)}</span>
+        </span>
+      </button>
+    );
+  const value = convert(target);
+  const result = value === undefined ? "—" : format(value);
+  const mineRate = feed && feed.rates[home] / feed.rates[mine];
   return (
     <div className="fx">
       <main>
         <PageView page="Converter" />
         <div className="eyebrow">Travel tools</div>
         <h1>Currency converter</h1>
-        <p>Compare one amount across your destinations.</p>
+        <p>See Sri Lankan prices in your money, or your money in rupees.</p>
         <section className="fx-source">
-          <div>
+          <div className="fx-side">
             <label htmlFor="money">Amount</label>
-            <input
-              id="money"
-              type="number"
-              inputMode="decimal"
-              min="0"
-              max="1000000000000000"
-              step="any"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-            />
+            <div className="fx-pair">
+              <input
+                id="money"
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                value={group(amount)}
+                onChange={edit}
+              />
+              {currency(source)}
+            </div>
           </div>
-          <div>
-            <label htmlFor="from">From</label>
-            <select
-              id="from"
-              value={source}
-              disabled={!feed}
-              onChange={(e) => swap(e.target.value)}
-            >
-              {(available.length ? available : [source]).map((c) => (
-                <option key={c} value={c}>
-                  {label(c)}
-                </option>
-              ))}
-            </select>
+          <button type="button" className="fx-swap" aria-label="Swap currencies" onClick={swap}>
+            ⇄
+          </button>
+          <div className="fx-side">
+            <label htmlFor="result">Converts to about</label>
+            <div className="fx-pair">
+              <output
+                id="result"
+                htmlFor="money"
+                className={result.length > 9 ? "fx-long" : undefined}
+              >
+                {result}
+              </output>
+              {currency(target)}
+            </div>
           </div>
+          <div className="fx-quick" role="group" aria-label={"Quick amounts in " + source}>
+            {quickAmounts(source, feed?.rates[source]).map((n) => (
+              <button
+                type="button"
+                key={n}
+                aria-pressed={amount !== "" && number === n}
+                onClick={() => setAmount(String(n))}
+              >
+                {source} {n.toLocaleString("en-US")}
+              </button>
+            ))}
+          </div>
+          {!!mineRate && (
+            <p className="fx-rate">
+              1 {mine} = {mineRate.toLocaleString("en-US", { maximumSignificantDigits: 6 })} {home}
+            </p>
+          )}
         </section>
-        {!usable && amount !== "" && (
-          <p role="alert">Enter a positive amount up to 10¹⁵ or zero.</p>
-        )}
+        {number > 1e15 && <p role="alert">That amount is too large. Try a smaller one.</p>}
         <div className="fx-toolbar">
-          <h2>Convert to</h2>
-          <select
-            aria-label="Add currency"
+          <h2>Other currencies</h2>
+          <button
+            type="button"
+            className="fx-add"
+            aria-haspopup="dialog"
             disabled={!feed}
-            value=""
-            onChange={(e) => choose([...codes, e.target.value])}
+            onClick={() => setPicking("add")}
           >
-            <option disabled value="">
-              ＋ Add currency
-            </option>
-            {available
-              .filter((c) => !codes.includes(c))
-              .map((c) => (
-                <option value={c} key={c}>
-                  {label(c)}
-                </option>
-              ))}
-          </select>
+            ＋ Add currency
+          </button>
         </div>
         <div className="fx-grid" aria-live="polite">
-          {targets.map((c) => {
+          {others.map((c) => {
             const rate = feed && feed.rates[c] / feed.rates[source];
+            const value = convert(c);
             return (
               <article key={c}>
                 <div className="fx-row">
                   <strong>{c}</strong>
-                  {targets.length > 1 && (
-                    <button
-                      aria-label={"Remove " + c}
-                      onClick={() => choose(codes.filter((x) => x !== c))}
-                    >
-                      ×
-                    </button>
-                  )}
+                  <button
+                    aria-label={"Remove " + c}
+                    onClick={() => choose(codes.filter((x) => x !== c))}
+                  >
+                    ×
+                  </button>
                 </div>
-                <p>{names.of(c)}</p>
-                <output>{rate && usable ? format(rate * number) : "—"}</output>
+                <p>{nameOf(c)}</p>
+                <output>{value === undefined ? "—" : format(value)}</output>
                 <p>
                   {rate
-                    ? "1 " +
-                      source +
+                    ? // "1 GBP = 420 LKR" reads better than "1 LKR = 0.00238 GBP".
+                      "1 " +
+                      (source === home ? c : source) +
                       " = " +
-                      rate.toLocaleString("en-US", { maximumSignificantDigits: 6 }) +
+                      (source === home ? 1 / rate : rate).toLocaleString("en-US", {
+                        maximumSignificantDigits: 6,
+                      }) +
                       " " +
-                      c
+                      (source === home ? home : c)
                     : busy
                       ? "Loading…"
                       : "Rate unavailable"}
                 </p>
-                <button onClick={() => swap(c)}>⇄ Use as source</button>
+                <button onClick={() => start(c)}>Convert from {c}</button>
               </article>
             );
           })}
@@ -193,17 +272,16 @@ export default function Converter() {
               ? "Checking rates…"
               : failed
                 ? feed
-                  ? "Refresh failed. Showing saved rates."
-                  : "Rates unavailable. Check your connection."
+                  ? "Could not update. Showing the last saved rates."
+                  : "Could not load rates. Check your connection and try again."
                 : null}
             {feed && (
               <p>
-                Rates dated{" "}
+                Rates from{" "}
                 {new Date(feed.time_last_update_unix * 1000).toLocaleDateString("en-GB", {
                   dateStyle: "long",
                   timeZone: "UTC",
-                })}{" "}
-                (UTC)
+                })}
               </p>
             )}
           </div>
@@ -215,7 +293,7 @@ export default function Converter() {
               setRetry((n) => n + 1);
             }}
           >
-            ↻ Refresh rates
+            ↻ Update rates
           </button>
         </div>
         <p>
@@ -223,6 +301,15 @@ export default function Converter() {
           Your bank may apply different rates and fees.
         </p>
       </main>
+      {picking && (
+        <Picker
+          title={picking === "mine" ? "Choose your currency" : "Add a currency"}
+          codes={available.filter((c) => (picking === "mine" ? c !== home : !codes.includes(c)))}
+          current={picking === "mine" ? mine : undefined}
+          pick={picking === "mine" ? change : (c) => choose([...codes, c])}
+          close={() => setPicking(undefined)}
+        />
+      )}
     </div>
   );
 }
