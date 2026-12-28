@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useSavedCount } from "./saved";
 import "./navigation.css";
 
@@ -43,6 +43,10 @@ const links = [
   ["Currency", "/currency-converter"],
   ["Saved", "/?saved=1"],
 ] as const;
+// Each page has its own header, so this keeps the logo from replaying on every page change.
+// It is only set in the browser, and a reload starts afresh.
+let logoSettled = false;
+
 export default function Navigation({
   role,
   preview,
@@ -50,6 +54,10 @@ export default function Navigation({
   role: "guest" | "hotel" | "super" | "traveller";
   preview: boolean;
 }) {
+  const [settling] = useState(() => !logoSettled);
+  useEffect(() => {
+    logoSettled = true;
+  }, []);
   const path = usePathname();
   const params = useSearchParams();
   const isSaved = path === "/" && params.get("saved") === "1";
@@ -84,8 +92,16 @@ export default function Navigation({
   return (
     <header className="site-head" id="top">
       <div className="site-row">
-        <Link href="/" className="site-logo" aria-label="Ayaale home">
-          ayaale<span>.</span>
+        <Link
+          href="/"
+          className={settling ? "site-logo settling" : "site-logo"}
+          aria-label="Ayaale home"
+        >
+          {Array.from("ayaale.", (letter, i) => (
+            <span key={i} style={{ "--i": i } as CSSProperties}>
+              {letter}
+            </span>
+          ))}
         </Link>
         {preview && (
           <span className="site-preview" title="Private preview">

@@ -29,7 +29,23 @@
   color: #105747;
 }
 .site-logo span {
+  display: inline-block;
+}
+.site-logo span:last-child {
   color: #dd9b34;
+}
+/* Plays once when the site opens: the letters start slightly apart, then close up.
+   They move with transforms, so nothing beside the logo shifts. */
+@media (prefers-reduced-motion: no-preference) {
+  .site-logo.settling span {
+    animation: logo-settle 1.6s ease-out both;
+  }
+}
+@keyframes logo-settle {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--i) * 0.075em));
+  }
 }
 .site-preview {
   font-size: 11px;
