@@ -21,7 +21,9 @@ export function Signup() {
       <div>
         <h2>Get offers in your inbox</h2>
         <p>
-          Subscribe to Ayaale promotions for stays, dining and day outs across Sri Lanka.
+          <span className="mailAbout">
+            Subscribe to Ayaale promotions for stays, dining and day outs across Sri Lanka.{" "}
+          </span>
           Unsubscribe anytime.
         </p>
       </div>

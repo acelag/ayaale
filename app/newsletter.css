@@ -128,3 +128,19 @@
     flex-direction: column;
   }
 }
+@media (max-width: 640px) {
+  .mailJoin {
+    gap: 12px;
+    padding: 26px 0 22px;
+  }
+  .mailJoin h2 {
+    font-size: 25px;
+    margin-bottom: 2px;
+  }
+  .mailJoin p {
+    font-size: 14px;
+  }
+  .mailAbout {
+    display: none;
+  }
+}

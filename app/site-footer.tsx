@@ -23,16 +23,27 @@ export default function SiteFooter({ compact = false }: { compact?: boolean }) {
               </div>
               <div className="foot-group">
                 <h2>Explore</h2>
-                <Link href="/#offers">Hotel offers</Link>
-                <Link href="/trips">Trip planner</Link>
-                <Link href="/map">Map</Link>
-                <Link href="/calendar">Holiday calendar</Link>
+                {/* Phones hide the links that are already in their bottom menu. */}
+                <Link href="/#offers" className="foot-tabbed">
+                  Hotel offers
+                </Link>
+                <Link href="/trips" className="foot-tabbed">
+                  Trip planner
+                </Link>
+                <Link href="/map" className="foot-tabbed">
+                  Map
+                </Link>
+                <Link href="/calendar" className="foot-tabbed">
+                  Holiday calendar
+                </Link>
                 <Link href="/currency-converter">Currency converter</Link>
               </div>
               <div className="foot-group">
                 <h2>Travellers</h2>
                 <Link href="/account">Sign in or register</Link>
-                <Link href="/trips">My trips</Link>
+                <Link href="/trips" className="foot-tabbed">
+                  My trips
+                </Link>
               </div>
               <div className="foot-group">
                 <h2>Hotel partners</h2>
