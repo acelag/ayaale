@@ -2,7 +2,7 @@ import type { Hotel } from "../card";
 import { districts } from "../offer-locations";
 import { plain } from "../plain";
 import type { offerPins } from "./offer-pins";
-import type { Place } from "./place";
+import { placeNames, type Place } from "./place";
 import { townPoints } from "./town-points";
 
 export type Result = {
@@ -69,6 +69,7 @@ export function searchMap(
 ): Result[] {
   const query = plain(text);
   if (query.length < 2) return [];
+  const names = new Map(places.map((p) => ["place:" + p.id, placeNames(p)]));
   const spots: Result[] = places.map((p) => ({
     id: "place:" + p.id,
     kind: "Place",
@@ -81,8 +82,10 @@ export function searchMap(
   }));
   return [...areas, ...towns, ...spots, ...venues(pins)]
     .flatMap((result) => {
-      const rank = score(result.name, query);
-      return rank === null ? [] : [{ result, rank }];
+      const rank = Math.min(
+        ...(names.get(result.id) ?? [result.name]).map((n) => score(n, query) ?? Infinity),
+      );
+      return !Number.isFinite(rank) ? [] : [{ result, rank }];
     })
     .sort(
       (a, b) =>

@@ -2,7 +2,9 @@
 import { useState } from "react";
 import { phases, tasks, statuses, type Task, type Progress } from "../roadmap";
 
-const startingProgress: Progress = Object.fromEntries(phases[0].map((id) => [id, "In progress"]));
+const startingProgress: Progress = Object.fromEntries(
+  [...phases[0], ...phases[1]].map((id) => [id, "In progress"]),
+);
 export default function PlanningNote({ initial = startingProgress }: { initial?: Progress }) {
   const [progress, setProgress] = useState(initial);
   const [saved, setSaved] = useState(initial);

@@ -1,3 +1,4 @@
+import { kandy } from "./kandy";
 import { cities, spots } from "../trips/sri-lanka";
 import { districtFor } from "../offer-locations";
 import type { Place } from "./place";
@@ -114,6 +115,7 @@ async function db(query: string, body?: Row): Promise<Row[]> {
 export async function places() {
   const entries = new Map(seed.map((p) => [p.id, p]));
   const rows = local ? read() : await db("select=id,payload&order=id");
+  for (const p of kandy) entries.set(p.id, p);
   for (const row of rows) entries.set(row.id, row.payload);
   return [...entries.values()];
 }
