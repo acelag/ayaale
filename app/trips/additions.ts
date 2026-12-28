@@ -1,3 +1,4 @@
+import { visitFits } from "../map/visit";
 import { price, unit, validity, type Hotel } from "../card";
 import type { Place } from "../map/place";
 import { districtFor } from "../offer-locations";
@@ -19,7 +20,10 @@ const minutes = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3));
 const clock = (n: number) =>
   String(Math.floor(n / 60)).padStart(2, "0") + ":" + String(n % 60).padStart(2, "0");
 const length = (a: Addition) =>
-  a.offer?.kind === "Day Outs" ? 180 : kindOf(a) === "Food" ? 90 : 120;
+  a.place?.visit?.duration ??
+  (a.offer?.kind === "Day Outs" ? 180 : kindOf(a) === "Food" ? 90 : a.place?.visit ? 90 : 120);
+export const fitsDay = (trip: Trip, a: Addition, day: number, time?: string) =>
+  visitFits(a.place?.visit, shift(trip.start, day), time ? minutes(time) : undefined, length(a));
 
 /** The planner fills nights with "Hotel near Kandy centre" until a real hotel is chosen. */
 const suggested = (i: Item) =>
@@ -47,7 +51,10 @@ export function nightsFrom(trip: Trip, day: number) {
 /** Days from today onwards that can take this addition. */
 export function openDays(trip: Trip, a: Addition, today: string) {
   return Array.from({ length: trip.days }, (_, day) => day).filter(
-    (day) => shift(trip.start, day) >= today && (kindOf(a) !== "Stay" || nightsFrom(trip, day) > 0),
+    (day) =>
+      shift(trip.start, day) >= today &&
+      fitsDay(trip, a, day) &&
+      (kindOf(a) !== "Stay" || nightsFrom(trip, day) > 0),
   );
 }
 export function buildItem(
@@ -75,10 +82,14 @@ export function buildItem(
       title: place.name,
       from: place.name + ", " + place.town,
       fromPin: [place.lat, place.lng],
-      area: dayCity(trip, day) ?? spot?.area,
-      spot: spot?.id,
-      cost: (spot?.fee ?? 0) * trip.people,
-      notes: "Added from the Ayaale map. Check opening times and entry fees.",
+      area: place.area ?? spot?.area ?? dayCity(trip, day),
+      closes: place.visit?.closes,
+      spot: place.id,
+      cost: (place.visit?.local ?? (place.visit ? 0 : (spot?.fee ?? 0))) * trip.people,
+      notes:
+        place.visit?.local !== undefined
+          ? "Added from the Ayaale map. Based on the local adult rate."
+          : "Added from the Ayaale map. Check opening times and entry fees.",
     };
   }
   const city = offer.city.trim();
@@ -109,11 +120,18 @@ export function suggestTime(trip: Trip, a: Addition, day: number) {
   const usual = kindOf(a) === "Food" ? "12:30" : "09:00";
   // Meals can be in the evening. Visits should start by 4 pm.
   const latest = kindOf(a) === "Food" ? 1200 : 960;
-  for (let start = minutes(usual); start <= latest; start += 30) {
-    const time = clock(start);
+  const v = a.place?.visit;
+  const first = v?.opens ?? "00:00";
+  const choices = Array.from({ length: 48 }, (_, i) => clock(30 * i)).filter(
+    (t) => minutes(t) >= minutes(usual) && minutes(t) <= latest,
+  );
+  if (v && (v.opens || v.closes || v.last))
+    choices.push(first, ...Array.from({ length: 48 }, (_, i) => clock(i * 30)));
+  const possible = choices.filter((t) => fitsDay(trip, a, day, t));
+  for (const time of possible) {
     if (!clashes(trip, buildItem(trip, a, { day, nights: 0, time })).length) return time;
   }
-  return usual;
+  return possible[0] ?? usual;
 }
 /** The first open day with room for a visit, or the first open day when all are busy. */
 export function bestDay(trip: Trip, a: Addition, days: number[]): number | undefined {

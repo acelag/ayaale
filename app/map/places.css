@@ -507,3 +507,24 @@
     top: 66px;
   }
 }
+.visit-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.visitor-info {
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  margin-bottom: 12px;
+}
+.visitor-info details {
+  margin: 12px 0;
+  padding: 10px;
+  background: #edf6f2;
+  border-radius: 10px;
+}
+.visitor-info summary {
+  cursor: pointer;
+  font-weight: 700;
+}

@@ -123,6 +123,7 @@ function TripSummary({ trip }: { trip: Trip }) {
   );
 }
 
+import { useCatalogue } from "./catalogue-context";
 export default function Planner({
   account,
   isTraveller = false,
@@ -132,6 +133,7 @@ export default function Planner({
   isTraveller?: boolean;
   aiEnabled?: boolean;
 }) {
+  const catalogue = useCatalogue();
   const revision = useRef<string | null>(null);
   const pending = useRef(Promise.resolve());
   const [ready, setReady] = useState(!account);
@@ -740,7 +742,7 @@ export default function Planner({
                 </p>
                 <div className="trip-list">
                   {samples.map((s) => (
-                    <button key={s.name} onClick={() => update(makeSample(s))}>
+                    <button key={s.name} onClick={() => update(makeSample(s, catalogue))}>
                       <span
                         className="sample-cover"
                         style={{ backgroundImage: "url(/map/" + s.image + ".webp)" }}

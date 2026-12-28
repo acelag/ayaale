@@ -4,9 +4,10 @@ import { offlineCopy, schedule } from "./schedule";
 import { rankTrip } from "./ai";
 import { type Item, type Trip, amount, valid, shift, display } from "./model";
 import { city } from "./sri-lanka";
-import { generateDay, candidates, spent, changeable, dayCity } from "./discovery";
+import { visitSlot, generateDay, candidates, spent, changeable, dayCity } from "./discovery";
 import { hotelDay } from "./route-points";
 
+import { useCatalogue } from "./catalogue-context";
 export function DayReview({
   trip,
   day,
@@ -20,6 +21,7 @@ export function DayReview({
   save: (t: Trip) => void;
   edit: (i: Item) => void;
 }) {
+  const catalogue = useCatalogue();
   const modal = useRef<HTMLDialogElement>(null);
   const [mode, open] = useState("");
   const [keep, setKeep] = useState<string[]>([]);
@@ -39,7 +41,7 @@ export function DayReview({
   if (!area) return null;
   const plans = trip.items.filter((i) => i.day === day);
   const { start, finish } = hotelDay(trip.items, day);
-  const options = candidates(trip, day, prompt);
+  const options = candidates(trip, day, prompt, trip.items, catalogue);
   function begin(name: string) {
     open(name);
     ask("");
@@ -68,10 +70,11 @@ export function DayReview({
             day,
             prompt,
             controller.signal,
+            catalogue,
           )
         : undefined;
       if (controller.signal.aborted) return;
-      const items = generateDay(trip, day, prompt, order, keep);
+      const items = generateDay(trip, day, prompt, order, keep, false, catalogue);
       const reduction = prompt.match(
         /(?:reduce|cut|lower)\s+(?:the\s+)?(?:budget|costs?)\s+(?:by\s+)?(?:LKR\s*)?([0-9][0-9,]*)/i,
       );
@@ -146,15 +149,18 @@ export function DayReview({
                     type: "Activity",
                     day,
                     until: day,
-                    time: "10:30",
-                    end: "",
+                    ...visitSlot(s),
                     title: s.title,
                     area,
                     from: s.title + ", " + city(area).name,
                     fromPin: s.pin,
                     spot: s.id,
                     cost: s.fee * trip.people,
-                    notes: "",
+                    notes: s.unknownFee
+                      ? "Entry fee unknown. Confirm before visiting."
+                      : s.visit?.local !== undefined
+                        ? "Based on the local adult rate."
+                        : "",
                     booked: false,
                     to: "",
                   });
@@ -162,7 +168,8 @@ export function DayReview({
               >
                 {s.title} ＋
                 <small>
-                  {s.distance.toFixed(1)} km · {amount(s.fee)} est.
+                  {s.distance.toFixed(1)} km ·{" "}
+                  {s.unknownFee ? "Entry unknown" : amount(s.fee) + " est."}
                 </small>
               </button>
             ))}

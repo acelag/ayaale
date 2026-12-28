@@ -1,4 +1,5 @@
 "use client";
+import VisitorInfo from "./visitor-info";
 import dynamic from "next/dynamic";
 import { useMemo, useRef, useState, type Ref } from "react";
 import Link from "next/link";
@@ -163,6 +164,7 @@ export default function Explore({
                 </button>
               )}
               <p>{selected.description}</p>
+              <VisitorInfo visit={selected.visit} />
               <a
                 target="_blank"
                 rel="noreferrer"
@@ -170,7 +172,11 @@ export default function Explore({
               >
                 Get directions ↗
               </a>
-              <small>Map pins are approximate. Check local access before visiting.</small>
+              <small>
+                {selected.visit?.entrance
+                  ? "Visitor entrance"
+                  : "Approximate pin. Check local access before visiting."}
+              </small>
               {nearby && (
                 <NearbyOffers
                   ref={nearbyList}

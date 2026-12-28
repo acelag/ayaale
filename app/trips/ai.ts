@@ -1,7 +1,13 @@
 import { type Trip } from "./model";
 import { spots } from "./sri-lanka";
 import { spent, protectedItem } from "./discovery";
-export async function rankTrip(t: Trip, day: number | null, request: string, signal: AbortSignal) {
+export async function rankTrip(
+  t: Trip,
+  day: number | null,
+  request: string,
+  signal: AbortSignal,
+  catalogue: import("../map/catalogue").Catalogue = spots,
+) {
   const res = await fetch("/api/trips/generate", {
     method: "POST",
     signal,
@@ -41,7 +47,7 @@ export async function rankTrip(t: Trip, day: number | null, request: string, sig
     !Array.isArray(order) ||
     !order.length ||
     new Set(order).size !== order.length ||
-    !order.every((id) => spots.some((s) => s.id === id))
+    !order.every((id) => catalogue.some((s) => s.id === id))
   )
     throw Error("Invalid AI response.");
   return order as string[];

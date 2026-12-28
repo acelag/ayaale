@@ -45,6 +45,7 @@ function Place({ title, select }: { title: string; select: (id: string) => void 
     </div>
   );
 }
+import { useCatalogue } from "./catalogue-context";
 export function NewTrip({
   ready,
   ai,
@@ -59,6 +60,7 @@ export function NewTrip({
   dates?: StartDates;
   closed?: () => void;
 }) {
+  const catalogue = useCatalogue();
   const dialog = useRef<HTMLDialogElement>(null);
   const [mode, setMode] = useState("");
   const [origin, setOrigin] = useState("");
@@ -187,10 +189,13 @@ export function NewTrip({
                 warn("");
                 try {
                   const order =
-                    mode === "ai" ? await rankTrip(t, null, "", controller.signal) : undefined;
+                    mode === "ai"
+                      ? await rankTrip(t, null, "", controller.signal, catalogue)
+                      : undefined;
                   if (controller.signal.aborted) return;
                   if (mode !== "manual")
-                    for (let d = 0; d < days; d++) t.items = generateDay(t, d, "", order, [], true);
+                    for (let d = 0; d < days; d++)
+                      t.items = generateDay(t, d, "", order, [], true, catalogue);
                   if (!valid(t)) throw Error("Check your dates and preferences.");
                   review(t);
                   dialog.current?.scrollTo(0, 0);

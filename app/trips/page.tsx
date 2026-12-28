@@ -1,3 +1,6 @@
+import { CatalogueProvider } from "./catalogue-context";
+import { buildCatalogue } from "../map/catalogue";
+import { places } from "../map/store";
 import { KeepInvitation } from "./members";
 import SiteHeader from "../site-header";
 import { cache } from "react";
@@ -34,17 +37,27 @@ export default async function Trips({
         <Login trips error={s ? (await searchParams).error : "offline"} />
       </main>
     );
+  const catalogue = await places()
+    .then(buildCatalogue)
+    .catch(() => null);
   const user = await member();
   const owner = (await session("hotel")) || (await session("super"));
   return (
     <>
       <SiteHeader preview={!!s?.locked} />
-      <Planner
-        isTraveller={user?.role === "traveller"}
-        aiEnabled={Boolean(user && process.env.OPENAI_API_KEY)}
-        key={user?.value ?? "guest"}
-        account={user?.value}
-      />
+      {!catalogue && (
+        <p role="status">
+          Place suggestions are temporarily unavailable. Your saved trips are still accessible.
+        </p>
+      )}
+      <CatalogueProvider value={catalogue ?? []}>
+        <Planner
+          isTraveller={user?.role === "traveller"}
+          aiEnabled={Boolean(user && process.env.OPENAI_API_KEY)}
+          key={user?.value ?? "guest"}
+          account={user?.value}
+        />
+      </CatalogueProvider>{" "}
       {!owner && <GoogleAnalytics title="Trips" />}
     </>
   );

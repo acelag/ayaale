@@ -1,7 +1,9 @@
+import { places } from "../../../map/store";
+import { buildCatalogue } from "../../../map/catalogue";
 import { createHash } from "node:crypto";
 import { member } from "../../../account/session";
 import { allowed, settings } from "../../../gate";
-import { guideOK, spots, interests, isCity } from "../../../trips/sri-lanka";
+import { guideOK, interests, isCity } from "../../../trips/sri-lanka";
 import { categories } from "../../../trips/model";
 const recent: { account: string; at: number }[] = [];
 async function reserve(id: string) {
@@ -85,7 +87,7 @@ export async function POST(req: Request) {
         Number.isInteger(i.until) &&
         i.until >= i.day &&
         i.until < days &&
-        (!i.spot || spots.some((p) => p.id === i.spot)) &&
+        (!i.spot || (typeof i.spot === "string" && /^[a-z0-9_-]{1,120}$/i.test(i.spot))) &&
         (!i.area || isCity(i.area)) &&
         Number.isFinite(i.cost) &&
         [i.time, i.end].every((t) => typeof t === "string" && (!t || /^\d\d:\d\d$/.test(t))),
@@ -93,16 +95,21 @@ export async function POST(req: Request) {
   )
     return fail(400);
   const { origin, stops, party, mode, pace, request: requirements } = guide;
+  const spots = await places()
+    .then(buildCatalogue)
+    .catch(() => null);
+  if (!spots) return fail(503);
   const catalogue = spots.filter((s) =>
     day === null
       ? stops.includes(s.area)
       : s.area === stops[Math.floor((day * stops.length) / days)],
   );
+  if (!catalogue.length) return fail(400);
   const context = schedule.map(
     ({ type, area, spot, time, end, day, until, cost, done, fixed }: Record<string, unknown>) => ({
       type,
       area,
-      spot,
+      spot: catalogue.some((p) => p.id === spot) ? spot : undefined,
       time,
       end,
       day,
@@ -142,7 +149,21 @@ export async function POST(req: Request) {
           requirements,
           request,
           context,
-          catalogue,
+          catalogue: catalogue.map(({ id, area, title, pin, tags, fee, unknownFee, visit }) => ({
+            id,
+            area,
+            title,
+            pin,
+            tags,
+            fee: unknownFee ? undefined : fee,
+            opens: visit?.opens,
+            closes: visit?.closes,
+            week: visit?.week,
+            last: visit?.last,
+            duration: visit?.duration,
+            closedFrom: visit?.closedFrom,
+            closedTo: visit?.closedTo,
+          })),
         }),
         text: {
           format: {

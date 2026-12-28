@@ -11,10 +11,12 @@ export function swap({ trip, save }: Context, a: Item, b?: Item) {
     items: trip.items.map((i) => (i === a ? slot(a, b) : i === b ? slot(b, a) : i)),
   });
 }
+import { useCatalogue } from "./catalogue-context";
 export function PlanTools(props: Context & { item: Item; edit: (i: Item) => void }) {
+  const catalogue = useCatalogue();
   const { trip, plans, item, save, edit } = props;
   const index = plans.indexOf(item);
-  const choices = flexible(item) ? nearby(trip, [item])?.choices : [];
+  const choices = flexible(item) ? nearby(trip, [item], catalogue)?.choices : [];
   return (
     <details className="plan-tools">
       <summary>
@@ -75,7 +77,12 @@ export function PlanTools(props: Context & { item: Item; edit: (i: Item) => void
                 value=""
                 onChange={(e) => {
                   const alternative = choices[Number(e.target.value)].item;
-                  edit({ ...alternative, id: item.id, time: item.time, end: item.end });
+                  edit({
+                    ...alternative,
+                    id: item.id,
+                    time: item.time,
+                    end: alternative.end || item.end,
+                  });
                 }}
               >
                 <option disabled value="">

@@ -1,4 +1,7 @@
 "use client";
+import VisitorFields from "./visitor-fields";
+import { placeNames } from "../map/place";
+import { plain } from "../plain";
 import Explore from "../map/explore";
 import dynamic from "next/dynamic";
 import { useEffect, useState, useCallback, useMemo } from "react";
@@ -11,9 +14,25 @@ export default function Places() {
     [draft, edit] = useState<Partial<Place>>(),
     [notice, tell] = useState(""),
     [busy, saving] = useState(false);
+  const [query, search] = useState(""),
+    [status, filter] = useState("");
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Colombo" });
+  const state = (p: Place) =>
+    !p.published
+      ? "Draft"
+      : p.visit?.review && p.visit.review <= today
+        ? "Review due"
+        : !p.visit?.entrance
+          ? "Check entrance"
+          : "Published";
+  const visible = items?.filter(
+    (p) =>
+      (!status || state(p) === status) &&
+      plain([...placeNames(p), p.town, p.district].join(" ")).includes(plain(query)),
+  );
   useEffect(() => {
     const c = new AbortController();
-    fetch("/api/places", { signal: c.signal, cache: "no-store" })
+    fetch("/api/places?manage=1", { signal: c.signal, cache: "no-store" })
       .then(async (r) => {
         if (!r.ok) throw Error();
         set(await r.json());
@@ -92,7 +111,6 @@ export default function Places() {
             <label>
               Visitor guide
               <textarea
-                required
                 name="description"
                 rows={3}
                 maxLength={800}
@@ -110,11 +128,19 @@ export default function Places() {
                 Remove current photo
               </label>
             )}
+            <VisitorFields place={draft} />
             <Pin initial={draft} />
             <label className="place-check">
               <input type="checkbox" name="published" defaultChecked={draft.published} />
-              Show on the public map
+              Publish on the map and in the trip planner
             </label>
+            {!draft.published && (
+              <p>
+                To publish, add a visitor guide, verify the entrance and record a source, last check
+                and next review date.
+              </p>
+            )}
+            <p role="alert">{notice}</p>
             <div className="place-actions">
               <button className="place-save">{busy ? "Saving…" : "Save place"}</button>
               <button
@@ -142,12 +168,34 @@ export default function Places() {
           <p role="status">{notice}</p>
           {items && (
             <>
-              <p>Choose a pin to edit a place. Hidden places are visible only to super admins.</p>
+              <p>Choose a pin to edit a place. Only super admins can see drafts.</p>
               <Explore items={items} onEdit={open} />
-              <h2>All places ({items.length})</h2>
+              <h2>
+                Places ({visible?.length} of {items.length})
+              </h2>
+              <div className="place-fields">
+                <label>
+                  Find a place
+                  <input
+                    type="search"
+                    value={query}
+                    placeholder="Name, spelling, town or district"
+                    onChange={(e) => search(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Status
+                  <select value={status} onChange={(e) => filter(e.target.value)}>
+                    <option value="">All statuses</option>
+                    {["Published", "Check entrance", "Draft", "Review due"].map((s) => (
+                      <option key={s}>{s}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
             </>
           )}
-          {items?.map((p) => (
+          {visible?.map((p) => (
             <button key={p.id} className="place-item" onClick={() => open(p)}>
               <span>
                 {p.name}
@@ -155,12 +203,11 @@ export default function Places() {
                   {p.town} · {p.district} District
                 </small>
               </span>
-              <small>{p.published ? "Published" : "Hidden"}</small>Edit
+              <small>{state(p)}</small>Edit
             </button>
           ))}
         </>
       )}
-      {draft && notice && <p role="alert">{notice}</p>}
     </div>
   );
 }
@@ -178,7 +225,7 @@ function Pin({ initial }: { initial: Partial<Place> }) {
   );
   return (
     <>
-      <p>Tap the map to place the pin, or enter coordinates.</p>
+      <p>Tap the visitor entrance on the map or enter its coordinates.</p>
       <PlaceMap items={pins} drop={drop} />
       <div className="place-fields">
         <label>

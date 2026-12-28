@@ -38,7 +38,10 @@ export const samples = [
     offset: 42,
   },
 ];
-export function makeSample(s: (typeof samples)[number]) {
+export function makeSample(
+  s: (typeof samples)[number],
+  catalogue?: import("../map/catalogue").Catalogue,
+) {
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Colombo" });
   const trip = foundation(
     { origin: "colombo", stops: s.stops, party: s.party, mode: s.mode, pace: 2, request: "" },
@@ -52,6 +55,6 @@ export function makeSample(s: (typeof samples)[number]) {
   trip.sample = true;
   trip.draft = true;
   for (let day = 0; day < trip.days; day++)
-    trip.items = generateDay(trip, day, "", undefined, [], true);
+    trip.items = generateDay(trip, day, "", undefined, [], true, catalogue);
   return trip;
 }

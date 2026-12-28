@@ -1,3 +1,5 @@
+import { visitFits } from "../map/visit";
+import type { Catalogue, Destination } from "../map/catalogue";
 import { blank, empty, shift, type Item, type Trip } from "./model";
 import { city, km, spots, type Guide } from "./sri-lanka";
 import { hotelDay, locate, type Point } from "./route-points";
@@ -131,7 +133,30 @@ export function foundation(
   }
   return t;
 }
-export function candidates(t: Trip, day: number, request = "", exclude = t.items) {
+export function visitSlot(s: Destination) {
+  const v = s.visit,
+    duration = v?.duration ?? 90;
+  const start = Math.max(
+    v?.opens ? minutes(v.opens) : 0,
+    Math.min(
+      630,
+      v?.last ? minutes(v.last) : 1440,
+      (v?.closes ? minutes(v.closes) : 1440) - duration,
+    ),
+  );
+  return {
+    time: time(start),
+    end: start + duration < 1440 ? time(start + duration) : "",
+    closes: v?.closes,
+  };
+}
+export function candidates(
+  t: Trip,
+  day: number,
+  request = "",
+  exclude = t.items,
+  catalogue: Catalogue = spots,
+) {
   const area = dayCity(t, day);
   const hotel = hotelDay(t.items, day);
   const base = hotel.finish ?? hotel.start;
@@ -142,10 +167,11 @@ export function candidates(t: Trip, day: number, request = "", exclude = t.items
   const cheap =
     /cheap|budget|reduce|less expensive/.test(text) ||
     (!!t.budget && t.budget - spent(t) < 5000 * t.people);
-  return spots
+  return catalogue
     .filter(
       (s) =>
         s.area === area &&
+        visitFits(s.visit, shift(t.start, day)) &&
         !exclude.some((i) => i.spot === s.id || i.title === s.title) &&
         (!low || !/(peak|fortress|bridge|rock|cave|leap)/i.test(s.title)),
     )
@@ -171,6 +197,7 @@ export function generateDay(
   order?: string[],
   keep: string[] = [],
   initial = false,
+  catalogue: Catalogue = spots,
 ) {
   const area = dayCity(t, day);
   if (!area) return t.items;
@@ -184,7 +211,7 @@ export function generateDay(
     (/afternoon/i.test(request) && i.time < "12:00");
   const fixed = t.items.filter(preserve);
   const old = t.items.filter((i) => !preserve(i));
-  const options = candidates(t, day, request);
+  const options = candidates(t, day, request, t.items, catalogue);
   const ranked = order
     ? order.map((id) => options.find((s) => s.id === id)).filter((s) => !!s)
     : options;
@@ -213,12 +240,13 @@ export function generateDay(
     const start = minutes(i.day === day ? i.time : i.end);
     return [start, i.day === i.until && i.end ? minutes(i.end) : start + 45];
   });
-  const slots = [540, 660, 810, 930, 1020].filter(
-    (m) =>
-      m >= arrival &&
-      (!/afternoon/i.test(request) || m >= 720) &&
-      !occupied.some(([a, b]) => m < b && m + 90 > a),
-  );
+  const availableAt = (duration: number, starts = [540, 660, 810, 930, 1020]) =>
+    starts.filter(
+      (m) =>
+        m >= arrival &&
+        (!/afternoon/i.test(request) || m >= 720) &&
+        !occupied.some(([a, b]) => m < b && m + duration > a),
+    );
   const hotel = hotelDay(t.items, day);
   const startingPin = hotel.start?.area === area ? hotel.start.fromPin : undefined;
   let last = startingPin ?? city(area).pin,
@@ -227,7 +255,23 @@ export function generateDay(
     if (result.length >= count) break;
     if (adding && /waterfall/i.test(request) && !s.tags.includes("Waterfalls")) continue;
     const leg = transit(last, s.pin, t.guide!.mode, t.people);
-    const m = slots.find((x) => x >= lastEnd + leg.duration);
+    const duration = s.visit?.duration ?? 90;
+    const v = s.visit;
+    const starts =
+      v && (v.opens || v.closes || v.last || v.duration)
+        ? [
+            ...new Set([
+              ...(v.opens ? [minutes(v.opens)] : []),
+              ...Array.from({ length: 64 }, (_, i) => 480 + i * 15),
+            ]),
+          ].sort((a, b) => a - b)
+        : undefined;
+    const m = availableAt(duration, starts).find(
+      (x) =>
+        x >= lastEnd + leg.duration &&
+        x + duration < 1440 &&
+        visitFits(v, shift(t.start, day), x, duration),
+    );
     if (!m) continue;
     result.push({
       ...empty,
@@ -237,7 +281,8 @@ export function generateDay(
       day,
       until: day,
       time: time(m),
-      end: time(m + 90),
+      end: time(m + duration),
+      closes: s.visit?.closes,
       title: s.title,
       from: s.title + ", " + city(area).name,
       fromPin: s.pin,
@@ -247,10 +292,15 @@ export function generateDay(
         leg.duration +
         " min travel from " +
         (result.length ? "previous attraction" : startingPin ? "hotel" : "city centre") +
-        " · travel included",
+        " · travel included" +
+        (s.unknownFee
+          ? " · entry fee unknown"
+          : s.visit?.local !== undefined
+            ? " · local adult rate"
+            : " · estimated allowance"),
     });
     last = s.pin;
-    lastEnd = m + 90;
+    lastEnd = m + duration;
   }
   if (!result.length && initial)
     return [
@@ -264,7 +314,7 @@ export function generateDay(
         title: "Free time in " + city(area).name,
         from: city(area).name,
         type: "Other" as const,
-        time: time(slots[0] ?? arrival),
+        time: time(availableAt(90)[0] ?? arrival),
       },
     ];
   return result.length
@@ -273,18 +323,33 @@ export function generateDay(
       ? fixed
       : t.items;
 }
-export function nearby(t: Trip, plans: Item[]) {
+export function nearby(t: Trip, plans: Item[], catalogue: Catalogue = spots) {
   if (!plans.length) return;
   const anchor = plans[0],
     origin = anchor.fromPin ?? locate(anchor.from);
   return {
-    choices: candidates(t, anchor.day)
+    choices: candidates(t, anchor.day, "", t.items, catalogue)
+      .filter(
+        (s) =>
+          !anchor.time ||
+          visitFits(
+            s.visit,
+            shift(t.start, anchor.day),
+            minutes(anchor.time),
+            s.visit?.duration ?? (anchor.end ? minutes(anchor.end) - minutes(anchor.time) : 90),
+          ),
+      )
       .slice(0, 3)
       .map((s) => ({
         distance: origin ? km(origin, s.pin) : s.distance,
         item: {
           ...empty,
           day: anchor.day,
+          closes: s.visit?.closes,
+          end:
+            anchor.time && s.visit?.duration
+              ? time(minutes(anchor.time) + s.visit.duration)
+              : anchor.end,
           until: anchor.day,
           area: s.area,
           spot: s.id,

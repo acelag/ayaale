@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { track } from "../metrics";
 import {
+  fitsDay,
   addItem,
   bestDay,
   buildItem,
@@ -79,8 +80,9 @@ export default function AddToTrip({
   const most = stay && day !== undefined ? nightsFrom(trip, day) : 0;
   const nights = Math.min(pickedNights, most);
   const time = pickedTime ?? (day === undefined ? "09:00" : suggestTime(trip, addition, day));
+  const invalid = day !== undefined && !!time && !fitsDay(trip, addition, day, time);
   const item =
-    day === undefined || (!stay && !time)
+    invalid || day === undefined || (!stay && !time)
       ? undefined
       : buildItem(trip, addition, { day, nights, time });
   const notes = item
@@ -103,6 +105,8 @@ export default function AddToTrip({
     try {
       const saved = await storeTrip(account, existing?.id ?? "", (latest) => {
         const target = latest ?? { ...fresh, id: crypto.randomUUID(), name: fresh.name.trim() };
+        if (!fitsDay(target, addition, item.day, time))
+          throw Error("Check the opening hours for this date.");
         return addItem(target, buildItem(target, addition, { day: item.day, nights, time }));
       });
       if (!existing) track("Trip created");
@@ -279,11 +283,19 @@ export default function AddToTrip({
             </>
           )}
           <div className="wide trip-add-notes" aria-live="polite">
-            {existing && !days.length && (
+            {invalid && (
+              <p className="warn">
+                Choose a time within opening hours that allows the full visit and meets last
+                admission.
+              </p>
+            )}
+            {ready && !days.length && (
               <p className="warn">
                 {stay
                   ? "Every night in this trip already has a hotel, or the trip has no nights left. Choose another trip."
-                  : "This trip has no days left. Choose another trip."}
+                  : addition.place
+                    ? "No remaining day fits this visit. Check opening days and closures."
+                    : "This trip has no days left. Choose another trip."}
               </p>
             )}
             {!!item?.cost && (
@@ -310,11 +322,7 @@ export default function AddToTrip({
             <button type="button" disabled={saving} onClick={() => dialog.current?.close()}>
               Cancel
             </button>
-            <button
-              type="submit"
-              className="trip-add-save"
-              disabled={saving || (!!existing && !item)}
-            >
+            <button type="submit" className="trip-add-save" disabled={saving || (ready && !item)}>
               {saving ? "Adding…" : existing ? "Add to trip" : "Create trip and add"}
             </button>
           </div>
