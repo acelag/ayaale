@@ -15,9 +15,21 @@ import { rememberList } from "./last-list";
 import { noteEnded, toggleSaved, useSaved } from "./saved";
 import { searchOffers } from "./offer-search";
 import { useOffers } from "./use-offers";
+/** Says hello in each language once when it comes into view, then rests on Sinhala. */
 function Welcome() {
+  const words = useRef<HTMLDivElement>(null);
+  const [greet, setGreet] = useState(false);
+  useEffect(() => {
+    const watcher = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setGreet(true);
+      watcher.disconnect();
+    });
+    watcher.observe(words.current!);
+    return () => watcher.disconnect();
+  }, []);
   return (
-    <div className="welcome-words">
+    <div ref={words} className={greet ? "welcome-words greet" : "welcome-words"}>
       <span lang="si">ආයුබෝවන්</span>
       <span lang="en">Aayubowan</span>
       <span lang="ta">வணக்கம்</span>
@@ -106,6 +118,14 @@ export default function Grid({ onlySaved }: { onlySaved: boolean }) {
   }, [shown]);
 
   const { hotels, now, error, banners } = useOffers(false, !onlySaved, true);
+  const loaded = !!hotels;
+  const placed = useRef(loaded);
+  useEffect(() => {
+    // A link to #offers from another page arrives before the offers do.
+    if (!loaded || placed.current) return;
+    placed.current = true;
+    if (window.location.hash === "#offers") document.getElementById("offers")?.scrollIntoView();
+  }, [loaded]);
   useEffect(() => {
     if (hotels) noteEnded(hotels.map((h) => h.id));
   }, [hotels, saved]);
@@ -148,87 +168,64 @@ export default function Grid({ onlySaved }: { onlySaved: boolean }) {
           {onlySaved ? (
             <h1>Saved offers</h1>
           ) : (
-            <h2>{sort === "Ending soon" ? "Offers ending soon" : "All offers"}</h2>
+            <div>
+              <Welcome />
+              <h2>{sort === "Ending soon" ? "Offers ending soon" : "All offers"}</h2>
+            </div>
           )}
-          {!onlySaved && <Welcome />}
+          <p className="offer-count" role="status">
+            {hotels &&
+              `${visible.length} ${visible.length === 1 ? "offer" : "offers"}${
+                selected.length > 1
+                  ? ` in ${selected.length} districts`
+                  : selected.length
+                    ? ` in ${selected[0]}`
+                    : ""
+              }`}
+          </p>
         </div>
-        <div className="offer-types" role="group" aria-label="Offer type">
-          {["All", ...kinds].map((k) => (
-            <button
-              key={k}
-              aria-pressed={kind === k}
-              onClick={() => change({ type: k, meal: "", area: "All offers" })}
+        {/* In the order seen on computers. Smaller screens reorder it in globals.css. */}
+        <section className="offer-tools" aria-label="Offer filters">
+          <search className="offer-search">
+            <svg
+              aria-hidden="true"
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
             >
-              {k}
-              <span>{local.filter((h) => k === "All" || k === (h.kind ?? "Stays")).length}</span>
-            </button>
-          ))}
-        </div>
-        {kind === "Stays" && (
-          <div className="stay-plans" role="group" aria-label="Meal plan">
-            {[{ value: "", label: "All meal plans" }, ...stayPlans].map(({ value, label }) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={plan === value}
-                onClick={() => change({ meal: value })}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
-        <search className="offer-search">
-          <svg
-            aria-hidden="true"
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-          >
-            <circle cx="10" cy="10" r="7" />
-            <path d="m15 15 6 6" />
-          </svg>
-          <input
-            ref={search}
-            type="search"
-            aria-label="Search offers"
-            placeholder="Search stays, dining, or day outs"
-            value={query}
-            onChange={(e) => type(e.target.value)}
-            onBlur={() => sendQuery(query)}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") clearQuery();
-              if (e.key === "Enter") sendQuery(query);
-            }}
-          />
-          {query && (
-            <button
-              type="button"
-              aria-label="Clear search"
-              onClick={() => {
-                clearQuery();
-                search.current?.focus();
+              <circle cx="10" cy="10" r="7" />
+              <path d="m15 15 6 6" />
+            </svg>
+            <input
+              ref={search}
+              type="search"
+              aria-label="Search offers"
+              placeholder="Hotel, town or type of food"
+              value={query}
+              onChange={(e) => type(e.target.value)}
+              onBlur={() => sendQuery(query)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") clearQuery();
+                if (e.key === "Enter") sendQuery(query);
               }}
-            >
-              <Icon kind="close" />
-            </button>
-          )}
-        </search>
-        <div className="sr-only" role="status">
-          {hotels && (selected.length || found || plan) ? visible.length + " matching offers" : ""}
-        </div>
-        <section className="controls" aria-label="Offer filters">
-          <div className="filters">
-            {areas.map((c) => (
-              <button key={c} aria-pressed={category === c} onClick={() => change({ area: c })}>
-                {c === "All offers" ? "All areas" : c}
+            />
+            {query && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => {
+                  clearQuery();
+                  search.current?.focus();
+                }}
+              >
+                <Icon kind="close" />
               </button>
-            ))}
-          </div>
+            )}
+          </search>
           <div className="offer-selects">
             <details
               className="district-picker"
@@ -357,6 +354,39 @@ export default function Grid({ onlySaved }: { onlySaved: boolean }) {
               </div>
             </details>
           </div>
+          <div className="offer-types" role="group" aria-label="Offer type">
+            {["All", ...kinds].map((k) => (
+              <button
+                key={k}
+                aria-pressed={kind === k}
+                onClick={() => change({ type: k, meal: "", area: "All offers" })}
+              >
+                {k}
+                <span>{local.filter((h) => k === "All" || k === (h.kind ?? "Stays")).length}</span>
+              </button>
+            ))}
+          </div>
+          <div className="filters">
+            {areas.map((c) => (
+              <button key={c} aria-pressed={category === c} onClick={() => change({ area: c })}>
+                {c === "All offers" ? "All areas" : c}
+              </button>
+            ))}
+          </div>
+          {kind === "Stays" && (
+            <div className="stay-plans" role="group" aria-label="Meal plan">
+              {[{ value: "", label: "All meal plans" }, ...stayPlans].map(({ value, label }) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={plan === value}
+                  onClick={() => change({ meal: value })}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
         </section>
         <div className="cards" ref={list}>
           {visible.map((h, i) => {

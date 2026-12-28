@@ -1,4 +1,5 @@
 import SiteHeader from "../site-header";
+import SiteFooter from "../site-footer";
 import { cache } from "react";
 import { pageMeta } from "../seo";
 import { GoogleAnalytics } from "../google";
@@ -37,6 +38,7 @@ export default async function CalendarPage({
         today={new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Colombo" }).format(new Date())}
       />
       {!owner && <GoogleAnalytics title="Sri Lanka holiday calendar" />}
+      <SiteFooter />
     </>
   );
 }

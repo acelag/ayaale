@@ -9,6 +9,7 @@ import { RoadCheck, useRoadTimes } from "./road-check";
 import { schedule } from "./schedule";
 import { PlanTools, flexible, swap } from "./day-tools";
 import { Overview, DayReview } from "./day-review";
+import { TripActions } from "./trip-actions";
 import { status, dayCity, protectedItem } from "./discovery";
 import { city, restaurants } from "./sri-lanka";
 import Packing from "./packing";
@@ -305,11 +306,22 @@ export default function Planner({
       setSelectedDay(-1);
       if (modal.current?.open) modal.current.close();
     }
+    // Site links to this page don't reload it, so close the open trip and show the list.
+    function showList(e: MouseEvent) {
+      if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (!(e.target as Element).closest('a[href="/trips"]')) return;
+      setPanel("Itinerary");
+      setMapOpen(undefined);
+      select("");
+      setSelectedDay(-1);
+    }
     const frame = requestAnimationFrame(syncTrip);
+    window.addEventListener("click", showList);
     window.addEventListener("hashchange", syncTrip);
     window.addEventListener("popstate", syncTrip);
     return () => {
       cancelAnimationFrame(frame);
+      window.removeEventListener("click", showList);
       window.removeEventListener("hashchange", syncTrip);
       window.removeEventListener("popstate", syncTrip);
     };
@@ -807,45 +819,37 @@ export default function Planner({
                     {current.people} {current.people === 1 ? "traveller" : "travellers"}
                   </span>
                 </p>
-                <div className="trip-actions">
-                  <button
-                    onClick={() => {
-                      setMapOpen(true);
-                      document.getElementById("trip-route")?.scrollIntoView({ block: "start" });
-                    }}
-                  >
-                    View map
-                  </button>
-                  {!viewer && <button onClick={() => tripForm(current)}>Edit trip</button>}
-                  <button
-                    onClick={() =>
-                      tripForm({
-                        ...current,
-                        id: "",
-                        sample: false,
-                        name: current.name + " copy",
-                        draft: true,
-                        revisions: [],
-                        items: current.items.map((i) => ({
-                          ...i,
-                          spent: undefined,
-                          done: false,
-                          booked: false,
-                        })),
-                      })
-                    }
-                  >
-                    Duplicate
-                  </button>
-                  <button
-                    onClick={() => {
-                      setSelectedDay(-1);
-                      requestAnimationFrame(() => window.print());
-                    }}
-                  >
-                    Print / PDF
-                  </button>
-                </div>
+                <TripActions
+                  key={current.id}
+                  trip={current}
+                  shared={!!shared}
+                  save={update}
+                  viewMap={() => {
+                    setMapOpen(true);
+                    document.getElementById("trip-route")?.scrollIntoView({ block: "start" });
+                  }}
+                  edit={viewer ? undefined : () => tripForm(current)}
+                  duplicate={() =>
+                    tripForm({
+                      ...current,
+                      id: "",
+                      sample: false,
+                      name: current.name + " copy",
+                      draft: true,
+                      revisions: [],
+                      items: current.items.map((i) => ({
+                        ...i,
+                        spent: undefined,
+                        done: false,
+                        booked: false,
+                      })),
+                    })
+                  }
+                  print={() => {
+                    setSelectedDay(-1);
+                    requestAnimationFrame(() => window.print());
+                  }}
+                />
               </section>
               {current.guide && (
                 <p className="lk-path">
@@ -862,7 +866,7 @@ export default function Planner({
                 busy={saving || blocked}
                 manage={manage}
               />
-              <Overview trip={current} save={update} shared={!!shared} />
+              <Overview trip={current} />
               {current.sample && (
                 <small className="sample-note">
                   Sample hotels are fictional. Pins show approximate areas. Times and prices are

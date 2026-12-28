@@ -19,7 +19,6 @@ main {
   margin: auto;
 }
 nav,
-.controls,
 footer {
   display: flex;
   align-items: center;
@@ -95,11 +94,6 @@ aside {
 main > p {
   font-size: 18px;
   margin-top: 16px;
-}
-.controls {
-  margin: 27px 0 22px;
-  flex-wrap: wrap;
-  gap: 14px;
 }
 label {
   border-radius: 10px;
@@ -410,9 +404,6 @@ dialog::backdrop {
   h1 {
     margin-top: 24px;
   }
-  .controls {
-    margin: 18px 0;
-  }
   .info {
     padding: 16px;
   }
@@ -709,8 +700,6 @@ button:disabled {
 .offer-search {
   display: flex;
   align-items: center;
-  width: 100%;
-  margin-top: 24px;
   gap: 12px;
   padding: 0 12px 0 18px;
   border: 1px solid var(--line);
@@ -758,14 +747,11 @@ button:disabled {
     font-size: 14px;
   }
 }
-.spotlight,
-.offer-heading:has(.welcome-words) {
+.spotlight {
   display: grid;
   grid-template-columns: 1fr 1.08fr;
   gap: 5%;
   align-items: center;
-}
-.spotlight {
   padding: 64px 0 36px;
 }
 .pitch .eyebrow {
@@ -975,16 +961,9 @@ button:disabled {
   margin: 0;
   font-weight: 700;
 }
-.offer-heading + .offer-search {
-  margin-top: 14px;
-}
 @media (max-width: 850px) {
-  .spotlight,
-  .offer-heading:has(.welcome-words) {
-    grid-template-columns: 100%;
-    gap: 12px;
-  }
   .spotlight {
+    grid-template-columns: 100%;
     gap: 42px;
     padding: 36px 0 24px;
   }
@@ -1164,7 +1143,6 @@ button:disabled {
   display: flex;
   gap: clamp(10px, 3vw, 32px);
   border-bottom: 1px solid var(--line);
-  margin: 14px 0 20px;
   flex-wrap: wrap;
 }
 .offer-types button {
@@ -1461,59 +1439,61 @@ button:disabled {
 
 .offer-heading {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 4px 12px;
 }
+.offer-count {
+  font-size: 15px;
+  font-weight: 600;
+  padding-bottom: 4px;
+}
 .welcome-words {
-  place-items: center;
-  color: var(--green);
   display: grid;
-  text-align: center;
-  font-size: clamp(32px, 4.2vw, 56px);
+  justify-items: start;
+  color: var(--green);
+  font-size: 17px;
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 1.5;
 }
 .welcome-words > span {
   grid-area: 1 / 1;
-  animation: ayaale-greeting 12s ease-in-out infinite;
 }
 .welcome-words [lang="si"] {
   font-family: "Noto Sans Sinhala", "Sinhala Sangam MN", "Iskoola Pota", sans-serif;
 }
-.welcome-words [lang="en"] {
-  animation-delay: -8s;
-  letter-spacing: -.03em;
-}
 .welcome-words [lang="ta"] {
   font-family: "Noto Sans Tamil", "Tamil Sangam MN", "Nirmala UI", sans-serif;
-  animation-delay: -4s;
 }
-@keyframes ayaale-greeting {
-  0%, 29% { opacity: 1; transform: translateY(0); }
-  33.333% { opacity: 0; transform: translateY(-5px); }
-  95% { opacity: 0; transform: translateY(5px); }
-  100% { opacity: 1; transform: translateY(0); }
+.welcome-words :is([lang="en"], [lang="ta"]) {
+  opacity: 0;
 }
-@media (max-width: 850px) {
-  .welcome-words {
-    order: -1;
-    font-size: clamp(30px, 8vw, 38px);
-  }
+/* Each language shows once, then the first one stays. */
+@media (prefers-reduced-motion: no-preference) {
+  .greet [lang="si"] { animation: greet-first 5s ease-in-out; }
+  .greet [lang="en"] { animation: greet-next 5s ease-in-out; }
+  .greet [lang="ta"] { animation: greet-last 5s ease-in-out; }
+}
+@keyframes greet-first {
+  0%, 28% { opacity: 1; }
+  34%, 94% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes greet-next {
+  0%, 28% { opacity: 0; }
+  34%, 60% { opacity: 1; }
+  66%, 100% { opacity: 0; }
+}
+@keyframes greet-last {
+  0%, 60% { opacity: 0; }
+  66%, 92% { opacity: 1; }
+  98%, 100% { opacity: 0; }
 }
 @media (max-width: 520px) {
   .offer-heading h2 { font-size: clamp(18px, 5.3vw, 25px); }
-}
-@media (prefers-reduced-motion: reduce) {
-  @keyframes greeting-switch {
-    0% { opacity: 1; }
-    33.333%, 100% { opacity: 0; }
-  }
-  .welcome-words > span {
-    animation-name: greeting-switch;
-    animation-timing-function: steps(1, end);
-  }
+  .offer-count { font-size: 14px; padding-bottom: 2px; }
+  .welcome-words { font-size: 15px; }
 }
 
 .meal-badge {
@@ -1540,7 +1520,6 @@ button:disabled {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 18px;
 }
 .stay-plans button {
   padding: 8px 14px;
@@ -1623,6 +1602,76 @@ dialog.call-dialog {
 .spotlight .slide-controls {flex-wrap:wrap}
 .spotlight .indicators {flex-wrap:wrap;justify-content:center}
 
+/* Offer filters: two rows on computers, and stacked with the offer types first below that. */
+.offer-tools {
+  display: flex;
+  margin: 14px 0 22px;
+}
+@media (min-width: 851px) {
+  .offer-tools {
+    flex-wrap: wrap;
+    margin-top: 18px;
+  }
+  /* Wide enough that only the two pickers fit beside it. */
+  .offer-search {
+    flex: 1 1 calc(100% - 440px);
+    margin-right: 10px;
+  }
+  .offer-search input {
+    height: 50px;
+  }
+  .offer-types {
+    flex: 1;
+    align-items: flex-end;
+    margin-top: 12px;
+  }
+  .filters {
+    border-bottom: 1px solid var(--line);
+    margin-top: 12px;
+    padding-bottom: 9px;
+  }
+  .filters button {
+    padding-inline: 14px;
+  }
+  .stay-plans {
+    width: 100%;
+    margin-top: 16px;
+  }
+}
+@media (max-width: 850px) {
+  .offer-tools {
+    flex-direction: column;
+    reading-flow: flex-visual;
+  }
+  .offer-types {
+    order: -5;
+  }
+  .stay-plans {
+    order: -4;
+    margin-top: 20px;
+  }
+  .offer-search {
+    order: -3;
+    margin-top: 24px;
+  }
+  .filters {
+    order: -2;
+    margin-top: 27px;
+  }
+  .offer-selects {
+    order: -1;
+    margin-top: 14px;
+  }
+}
+@media (max-width: 710px) {
+  .offer-tools {
+    margin-bottom: 18px;
+  }
+  .filters {
+    margin-top: 18px;
+  }
+}
+
 /* Home page on phones: a shorter banner, filters side by side and offers in batches. */
 .show-more {
   display: none;
@@ -1669,25 +1718,21 @@ dialog.call-dialog {
   .slide-controls {
     margin-top: 14px;
   }
-  .offer-heading:has(.welcome-words) {
-    grid-template-columns: auto auto;
-    justify-content: space-between;
+  .offer-heading {
     padding-top: 16px;
   }
-  .welcome-words {
-    order: 0;
-    font-size: clamp(18px, 5.6vw, 24px);
-    justify-items: end;
+  .offer-tools {
+    margin: 6px 0 16px;
   }
-  .offer-types {
-    margin: 6px 0 14px;
+  .stay-plans {
+    margin: 14px 0 4px;
   }
-  .offer-search {
+  .offer-search,
+  .filters {
     margin-top: 14px;
   }
-  .controls {
-    margin: 14px 0 16px;
-    gap: 10px;
+  .offer-selects {
+    margin-top: 10px;
   }
   .offer-selects {
     position: relative;

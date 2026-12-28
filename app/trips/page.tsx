@@ -3,6 +3,7 @@ import { buildCatalogue } from "../map/catalogue";
 import { places } from "../map/store";
 import { KeepInvitation } from "./members";
 import SiteHeader from "../site-header";
+import SiteFooter from "../site-footer";
 import { cache } from "react";
 import { pageMeta } from "../seo";
 import { GoogleAnalytics } from "../google";
@@ -59,6 +60,7 @@ export default async function Trips({
         />
       </CatalogueProvider>{" "}
       {!owner && <GoogleAnalytics title="Trips" />}
+      <SiteFooter />
     </>
   );
 }
