@@ -99,46 +99,58 @@ export default function Explore({
           choose={choose}
         >
           {group && (
-            <aside className="place-detail offer-detail" aria-label={group.name}>
-              <button type="button" onClick={() => choose("")}>
-                Close ×
-              </button>
-              <h2>{group.area}</h2>
-              <small>
-                {group.exact
-                  ? "Location provided by the venue"
-                  : "Approximate area · Confirm the venue with the hotel"}
-              </small>
-              {group.deals.map((h) => (
-                <Deal key={h.id} h={h} now={now} add={onEdit ? undefined : add} />
-              ))}
+            <aside
+              className="place-detail location-card offer-detail"
+              key={group.id}
+              aria-label={group.name}
+            >
+              <div className="location-heading">
+                <h2>{group.area}</h2>
+                <button type="button" aria-label="Close offer details" onClick={() => choose("")}>
+                  ×
+                </button>
+              </div>
+              <div className="location-body">
+                <small>
+                  {group.exact
+                    ? "Location provided by the venue"
+                    : "Approximate area · Confirm the venue with the hotel"}
+                </small>
+                {group.deals.map((h) => (
+                  <Deal key={h.id} h={h} now={now} add={onEdit ? undefined : add} />
+                ))}
+              </div>
             </aside>
           )}
           {selected && (
-            <aside className="place-detail" key={selected.id} aria-label={selected.name}>
-              <button type="button" onClick={() => choose("")}>
-                Close ×
-              </button>
-              {(selected.photo || starterPhotos.has(selected.id)) && <Photo place={selected} />}
-              <small>
-                {onEdit && (selected.published ? "Published · " : "Hidden · ")}
-                {selected.category} · {selected.district} District
-              </small>
-              <h2>{selected.name}</h2>
-              <strong>{selected.town}</strong>
-              {!onEdit && (
-                <div className="place-quick">
-                  <button
-                    type="button"
-                    className="quick-add"
-                    onClick={() => add({ place: selected })}
-                  >
-                    Add to trip
-                  </button>
-                  {!!nearby?.length && (
+            <aside
+              className="place-detail location-card"
+              key={selected.id}
+              aria-label={selected.name}
+            >
+              <div className="location-heading">
+                <div>
+                  {onEdit && (
+                    <span className={selected.published ? "is-live" : ""}>
+                      {selected.published ? "Published" : "Draft"}
+                    </span>
+                  )}
+                  {selected.category}
+                </div>
+                <button type="button" aria-label="Close place details" onClick={() => choose("")}>
+                  ×
+                </button>
+              </div>
+              <div className="location-body">
+                {(selected.photo || starterPhotos.has(selected.id)) && <Photo place={selected} />}
+                <h2>{selected.name}</h2>
+                <div className="location-town">
+                  {selected.town} · {selected.district} District
+                </div>
+                {!!nearby?.length && (
+                  <div className="place-quick">
                     <button
                       type="button"
-
                       onClick={() => {
                         const list = nearbyList.current;
                         const panel = list?.parentElement;
@@ -151,41 +163,47 @@ export default function Explore({
                     >
                       {nearby.length} nearby {nearby.length === 1 ? "offer" : "offers"} ↓
                     </button>
-                  )}
-                </div>
-              )}
-              {onEdit && (
-                <button
-                  className="place-save admin-edit-pin"
-                  type="button"
-                  onClick={() => onEdit(selected)}
+                  </div>
+                )}
+                {selected.description && <p>{selected.description}</p>}
+                <VisitorInfo visit={selected.visit} />
+                <small>
+                  {selected.visit?.entrance
+                    ? "Visitor entrance"
+                    : "Approximate pin. Check local access before visiting."}
+                </small>
+                {nearby && (
+                  <NearbyOffers
+                    ref={nearbyList}
+                    place={selected}
+                    nearby={nearby}
+                    now={now}
+                    add={add}
+                  />
+                )}
+              </div>
+              <div className="location-actions">
+                {onEdit ? (
+                  <button
+                    className="place-save admin-edit-pin"
+                    type="button"
+                    onClick={() => onEdit(selected)}
+                  >
+                    Edit place
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => add({ place: selected })}>
+                    Add to trip
+                  </button>
+                )}
+                <a
+                  target="_blank"
+                  rel="noreferrer"
+                  href={`https://www.google.com/maps/dir/?api=1&destination=${selected.lat},${selected.lng}`}
                 >
-                  Edit place
-                </button>
-              )}
-              <p>{selected.description}</p>
-              <VisitorInfo visit={selected.visit} />
-              <a
-                target="_blank"
-                rel="noreferrer"
-                href={`https://www.google.com/maps/dir/?api=1&destination=${selected.lat},${selected.lng}`}
-              >
-                Get directions ↗
-              </a>
-              <small>
-                {selected.visit?.entrance
-                  ? "Visitor entrance"
-                  : "Approximate pin. Check local access before visiting."}
-              </small>
-              {nearby && (
-                <NearbyOffers
-                  ref={nearbyList}
-                  place={selected}
-                  nearby={nearby}
-                  now={now}
-                  add={add}
-                />
-              )}
+                  Get directions ↗
+                </a>
+              </div>
             </aside>
           )}
         </PlaceMap>

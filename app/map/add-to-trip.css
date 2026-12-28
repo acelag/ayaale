@@ -87,7 +87,7 @@
 .place-quick {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 8px;
   margin-top: 10px;
 }
@@ -101,7 +101,6 @@
   font-size: 14px;
   font-weight: 600;
 }
-.destinations .place-detail .place-quick .quick-add,
 .destinations .place-detail .deal-add {
   background: white;
   border: 1px solid #14624f;

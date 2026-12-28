@@ -171,6 +171,8 @@ export default function PlaceMap({
       popup.on("remove", dismiss);
       resize = new ResizeObserver(() => popup?.update());
       resize.observe(content);
+      // A viewport change can move a fixed-width card beyond the map edge.
+      resize.observe(m.getContainer());
     }
     function place(ev: L.LeafletMouseEvent) {
       const { lat, lng } = ev.latlng;
