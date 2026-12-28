@@ -1,0 +1,133 @@
+.site-footer {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #0c4037;
+  color: #d2e8e1;
+  font-size: 14px;
+}
+.foot-wrap {
+  width: min(1180px, 92%);
+  margin: auto;
+}
+.foot-content {
+  display: grid;
+  grid-template-columns: 1.6fr repeat(3, 1fr);
+  gap: 40px;
+  padding: 48px 0 0;
+}
+.foot-brand a {
+  display: inline-block;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  color: white;
+  line-height: 1.1;
+}
+.foot-brand span,
+.foot-origin svg {
+  color: #ffda94;
+}
+.foot-brand p {
+  max-width: 260px;
+  color: #c1dcd4;
+  margin: 12px 0 8px;
+  line-height: 1.65;
+}
+.foot-brand svg {
+  width: min(100%, 300px);
+}
+.foot-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 6px 0 38px;
+}
+.foot-group h2 {
+  margin: 0 0 6px;
+  color: white;
+  font-size: 16px;
+  letter-spacing: -0.015em;
+}
+.foot-group a:hover,
+.foot-base a:hover {
+  color: #ffda94;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.site-footer a:focus-visible {
+  outline: 2px solid #ffda94;
+  outline-offset: 4px;
+}
+.foot-base,
+.foot-base a,
+.foot-origin {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.foot-base {
+  padding: 19px 0;
+  font-size: 13px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.foot-content + .foot-base {
+  border-top: 1px solid #ffffff30;
+}
+.foot-base a {
+  color: white;
+  font-weight: 600;
+}
+.foot-base a span {
+  font-size: 18px;
+}
+.launch:has(+ .site-footer) {
+  min-height: calc(100svh - 58px);
+}
+@media (max-width: 820px) {
+  .foot-content {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 22px;
+    padding-top: 30px;
+  }
+  .foot-brand {
+    grid-column: 1/-1;
+    position: relative;
+  }
+  .foot-brand svg {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 42%;
+  }
+}
+@media (max-width: 560px) {
+  .foot-content {
+    grid-template-columns: 1fr 1fr;
+    gap: 24px 14px;
+    padding-bottom: 28px;
+  }
+  .foot-brand svg {
+    position: static;
+    width: 100%;
+  }
+  .foot-group {
+    padding: 0;
+    gap: 10px;
+  }
+  .foot-group:last-child {
+    grid-column: 1/-1;
+  }
+  .foot-content + .foot-base .foot-origin {
+    order: 3;
+    width: 100%;
+  }
+}
+@media print {
+  .site-footer {
+    display: none;
+  }
+}

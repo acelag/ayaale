@@ -1,0 +1,81 @@
+.trips .team-box,
+.team-role {
+  margin: 14px 0;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #d5e4dd;
+  border-radius: 16px;
+  color: #174a3e;
+  font-size: 14px;
+}
+.team-box summary,
+.team-row,
+.team-box form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.team-box summary {
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+.team-box summary b {
+  margin-left: auto;
+  color: #10614e;
+}
+.team-box[open] summary b {
+  font-size: 0;
+}
+.team-box[open] summary b:after {
+  content: "Close ×";
+  font-size: 14px;
+}
+.team-box p {
+  margin: 12px 0;
+  color: #49635d;
+  line-height: 1.5;
+}
+.team-row,
+.team-box form {
+  padding: 10px 0;
+  border-top: 1px solid #e3ece6;
+}
+.team-row strong,
+.team-box input {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+.team-box :is(input, select) {
+  border: 1px solid #ccdcd5;
+  border-radius: 10px;
+  padding: 9px;
+  background-color: white;
+  font-size: 16px;
+}
+.team-box button,
+.team-box a {
+  min-height: 40px;
+  font-weight: 600;
+}
+.team-box h3 {
+  margin-top: 16px;
+}
+@media print {
+  .team-box,
+  .team-role {
+    display: none;
+  }
+}
+.trips .workspace[data-viewer="true"] :is(.itinerary, .trip-side) .section-top button,
+.trips .workspace[data-viewer="true"] .plan-cost button {
+  display: none;
+}
+.trips .member-notes {
+  width: 100%;
+  border: 1px solid var(--line);
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 16px;
+}

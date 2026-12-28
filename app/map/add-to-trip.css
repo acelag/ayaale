@@ -1,0 +1,123 @@
+.trip-add {
+  width: min(460px, 94%);
+  max-height: 92dvh;
+  padding: 24px;
+  overflow: auto;
+}
+.trip-add h2:focus {
+  outline: none;
+}
+.trip-add p {
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+.trip-add .trip-add-name {
+  margin: 0 0 16px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #14624f;
+  overflow-wrap: anywhere;
+}
+.trip-add form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.trip-add .wide {
+  grid-column: 1 / -1;
+}
+.trip-add label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.trip-add :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 9px;
+  border: 1px solid #b1c4ba;
+  border-radius: 9px;
+  font-size: 16px;
+  font-weight: 400;
+}
+.trip-add form select:not([multiple]):not([size]) {
+  padding-right: 32px;
+}
+.trip-add .warn {
+  color: #97401a;
+}
+.trip-add-notes:empty {
+  display: none;
+}
+.trip-add-notes p:first-child {
+  margin-top: 0;
+}
+.trip-add-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+.trip-add form .trip-add-actions {
+  margin-top: 4px;
+}
+.trip-add-actions > * {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 1px solid #cdded6;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.trip-add-actions > :is(a, .trip-add-save) {
+  border-color: #14624f;
+  background: #14624f;
+  color: white;
+}
+.place-quick {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.destinations .place-detail .place-quick button {
+  float: none;
+  margin: 0;
+  padding: 7px 14px;
+  min-height: 40px;
+  border-radius: 20px;
+  background: #e1f2e9;
+  font-size: 14px;
+  font-weight: 600;
+}
+.destinations .place-detail .place-quick .quick-add,
+.destinations .place-detail .deal-add {
+  background: white;
+  border: 1px solid #14624f;
+}
+.destinations .place-detail .deal-add {
+  float: none;
+  width: auto;
+  margin: 0 0 14px 74px;
+  padding: 7px 14px;
+  min-height: 40px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+}
+@media (max-width: 480px) {
+  .trip-add .when {
+    grid-column: 1 / -1;
+  }
+}

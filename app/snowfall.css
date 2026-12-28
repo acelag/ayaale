@@ -1,0 +1,127 @@
+.snowfall {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  z-index: 30;
+  contain: strict;
+}
+.snowfall span {
+  position: absolute;
+  top: -28px;
+  color: white;
+  text-shadow: 0 1px 3px #236891aa;
+  line-height: 1;
+  animation: ayaale-snow linear infinite;
+}
+.snowfall span:nth-child(even) {
+  animation-name: ayaale-drift;
+}
+@keyframes ayaale-snow {
+  from {
+    transform: translate(-15px, 0);
+  }
+  to {
+    transform: translate(24px, calc(100vh + 56px)) rotate(260deg);
+  }
+}
+@keyframes ayaale-drift {
+  from {
+    transform: translate(18px, 0);
+  }
+  to {
+    transform: translate(-24px, calc(100vh + 56px)) rotate(-180deg);
+  }
+}
+.winter-widget {
+  margin: 24px 0 32px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+  background: white;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 14px 24px 14px 14px;
+}
+.winter-widget p {
+  font-size: 14px;
+}
+.winter-widget [role="alert"] {
+  color: #a32e26;
+}
+.winter-preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 142px;
+  height: 90px;
+  border-radius: 12px;
+  background: linear-gradient(130deg, #123d48, #217769);
+  color: white;
+  font-size: 40px;
+}
+.snow-sample {
+  position: absolute;
+  z-index: 1;
+}
+.snow-sample span:nth-child(n) {
+  animation-name: sample-snow;
+}
+@keyframes sample-snow {
+  to {
+    transform: translate(14px, 130px) rotate(160deg);
+  }
+}
+.winter-widget button {
+  margin-left: auto;
+  flex: none;
+  padding: 10px 0;
+}
+.winter-widget button span {
+  display: block;
+  width: 46px;
+  height: 26px;
+  padding: 3px;
+  background: #677772;
+  border-radius: 20px;
+}
+.winter-widget button span:before {
+  content: "";
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: white;
+}
+.winter-widget [aria-checked="true"] span {
+  background: var(--green);
+}
+.winter-widget [aria-checked="true"] span:before {
+  transform: translateX(20px);
+}
+@media (max-width: 640px) {
+  .winter-preview {
+    width: 100%;
+    height: 72px;
+  }
+  .winter-widget {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    padding: 14px;
+    gap: 10px;
+  }
+  .winter-preview {
+    grid-column: 1/-1;
+  }
+  .snowfall:not(.snow-sample) span:nth-child(n + 25) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce), print {
+  .snowfall {
+    display: none;
+  }
+}

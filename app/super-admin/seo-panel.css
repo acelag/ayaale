@@ -1,0 +1,67 @@
+.seo-panel {
+  padding: 20px clamp(16px, 3vw, 30px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: white;
+}
+.seo-panel summary {
+  cursor: pointer;
+  font-size: 20px;
+  font-weight: 700;
+}
+.seo-panel summary span {
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--green);
+  margin-left: 10px;
+}
+.seo-panel :is(h3, label) {
+  font-weight: 600;
+  font-size: 15px;
+  border: none;
+  padding: 0;
+  margin: 14px 0 6px;
+}
+.seo-panel p {
+  font-size: 14px;
+}
+.seo-panel input {
+  accent-color: var(--green);
+}
+.seo-panel :is(input[type="text"], textarea) {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+  width: 100%;
+  font-size: 15px;
+}
+.seo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 24px;
+  margin-top: 12px;
+}
+.seo-preview {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+.seo-preview div {
+  color: #1a0dab;
+  font-size: 20px;
+  margin: 8px 0;
+}
+.seo-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 22px 0 8px;
+  color: var(--green);
+  font-size: 14px;
+}
+.seo-actions a:hover {
+  text-decoration: underline;
+}

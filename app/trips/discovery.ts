@@ -1,0 +1,298 @@
+import { blank, empty, shift, type Item, type Trip } from "./model";
+import { city, km, spots, type Guide } from "./sri-lanka";
+import { hotelDay, locate, type Point } from "./route-points";
+export const spent = (t: Trip) => t.items.reduce((sum, i) => sum + (i.spent ?? 0), 0);
+export const protectedItem = (i: Item) =>
+  !!(i.locked || i.done || i.booked || i.confirmed || i.spent !== undefined || i.until !== i.day);
+export const changeable = (i: Item) =>
+  !protectedItem(i) && ["Food", "Activity", "Other"].includes(i.type);
+export const dayCity = (t: Trip, d: number) =>
+  t.guide?.stops[Math.floor((d * t.guide.stops.length) / t.days)];
+export const status = (
+  t: Trip,
+  today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Colombo" }),
+) =>
+  t.draft
+    ? "Draft"
+    : t.start > today
+      ? "Upcoming"
+      : shift(t.start, t.days - 1) < today
+        ? "Completed"
+        : "Ongoing";
+export const offerQuery = (t: Trip, d: number) => ({
+  destinationId: dayCity(t, d),
+  date: shift(t.start, d),
+  availableLKR: t.budget ? Math.max(0, t.budget - spent(t)) : null,
+  people: t.people,
+});
+const time = (m: number) =>
+  String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+const minutes = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
+export function transit(a: Point, b: Point, mode: string, people: number) {
+  const distance = km(a, b) * 1.35;
+  const speed = mode === "Car" || mode === "Van" ? 38 : 28;
+  const fare = mode === "Train" || mode === "Bus" ? 5 * people : mode === "Tuk-tuk" ? 95 : 125;
+  return {
+    duration: Math.max(15, Math.ceil((distance / speed) * 4) * 15),
+    cost: Math.round((distance * fare) / 50) * 50,
+  };
+}
+export function foundation(
+  g: Guide,
+  start: string,
+  days: number,
+  people: number,
+  budget: number,
+  preferences: string[],
+  manual = false,
+): Trip {
+  const t: Trip = {
+    ...blank,
+    guide: g,
+    start,
+    days,
+    people,
+    budget,
+    preferences,
+    id: crypto.randomUUID(),
+    name: g.stops.map((id) => city(id).name).join(" → "),
+    items: [],
+    home: { place: city(g.origin).name, pin: city(g.origin).pin, time: "07:00", previous: false },
+    notes: g.request,
+  };
+  if (manual) return t;
+  for (let day = 0; day < days; day++) {
+    const area = dayCity(t, day)!,
+      c = city(area),
+      prev = city(day ? dayCity(t, day - 1)! : g.origin);
+    const add = (p: Partial<Item>) =>
+      t.items.push({
+        ...empty,
+        id: crypto.randomUUID(),
+        from: c.name,
+        area,
+        day,
+        until: day,
+        ...p,
+      });
+    const travel = transit(prev.pin, c.pin, g.mode, people);
+    const arrival = prev === c ? 480 : 420 + travel.duration;
+    if (prev !== c)
+      add({
+        type: "Transport",
+        title: g.mode + " · ~" + travel.duration + " min",
+        from: prev.name,
+        to: c.name,
+        time: "07:00",
+        end: time(arrival),
+        cost: travel.cost,
+        notes: "Approximate journey. Check route and connections.",
+      });
+    if (day < days - 1 && (!day || prev !== c)) {
+      let until = day + 1;
+      while (until < days - 1 && dayCity(t, until) === area) until++;
+      add({
+        type: "Stay",
+        title:
+          (/pool/i.test(g.request)
+            ? "Hotel with pool"
+            : budget && budget / days / people < 7000
+              ? "Guesthouse"
+              : "Hotel") +
+          " near " +
+          c.name +
+          " centre",
+        time: time(Math.max(840, arrival + 15)),
+        end: until === days - 1 ? "10:00" : "06:30",
+        until,
+        cost:
+          (until - day) *
+          Math.ceil(people / 2) *
+          (budget && budget / days / people < 7000 ? 5500 : 11000),
+        notes: "Suggested area only. Confirm availability and amenities.",
+      });
+    }
+    if (arrival <= 705)
+      add({
+        type: "Food",
+        title: "Lunch · rice and curry in " + c.name,
+        time: "12:30",
+        end: "13:15",
+        cost: 800 * people,
+        notes: "Estimated meal allowance.",
+      });
+    add({
+      type: "Food",
+      title: "Dinner · local restaurant in " + c.name,
+      time: time(Math.max(1140, arrival + 45)),
+      cost: 1200 * people,
+      notes: "Meal allowance. Choose a restaurant locally.",
+    });
+  }
+  return t;
+}
+export function candidates(t: Trip, day: number, request = "", exclude = t.items) {
+  const area = dayCity(t, day);
+  const hotel = hotelDay(t.items, day);
+  const base = hotel.finish ?? hotel.start;
+  const pin =
+    (base?.area === area ? base?.fromPin : undefined) ?? (area ? city(area).pin : undefined);
+  const text = [...(t.preferences ?? []), t.guide?.request, request].join(" ").toLowerCase();
+  const low = /low walking|elderly|avoid long walks|limited mobility/.test(text);
+  const cheap =
+    /cheap|budget|reduce|less expensive/.test(text) ||
+    (!!t.budget && t.budget - spent(t) < 5000 * t.people);
+  return spots
+    .filter(
+      (s) =>
+        s.area === area &&
+        !exclude.some((i) => i.spot === s.id || i.title === s.title) &&
+        (!low || !/(peak|fortress|bridge|rock|cave|leap)/i.test(s.title)),
+    )
+    .map((s) => {
+      const distance = pin ? km(pin, s.pin) : 0;
+      const score =
+        s.tags
+          .toLowerCase()
+          .split(" ")
+          .filter((x) => text.includes(x.replace(/s$/, ""))).length *
+          10 +
+        (/child|kids/.test(text) && s.tags.includes("Family") ? 15 : 0) -
+        (cheap ? s.fee / 150 : 0) -
+        distance / 5;
+      return { ...s, distance, score };
+    })
+    .sort((a, b) => b.score - a.score);
+}
+export function generateDay(
+  t: Trip,
+  day: number,
+  request = "",
+  order?: string[],
+  keep: string[] = [],
+  initial = false,
+) {
+  const area = dayCity(t, day);
+  if (!area) return t.items;
+  const adding = /\badd\b/i.test(request);
+  const preserve = (i: Item) =>
+    adding ||
+    i.day !== day ||
+    i.type !== "Activity" ||
+    protectedItem(i) ||
+    keep.includes(i.id) ||
+    (/afternoon/i.test(request) && i.time < "12:00");
+  const fixed = t.items.filter(preserve);
+  const old = t.items.filter((i) => !preserve(i));
+  const options = candidates(t, day, request);
+  const ranked = order
+    ? order.map((id) => options.find((s) => s.id === id)).filter((s) => !!s)
+    : options;
+  const busy = fixed.filter((i) => i.day === day || (i.type === "Stay" && i.until === day));
+  const pace = /relax|slow|rest/i.test(request + " " + t.guide?.request) ? 1 : t.guide!.pace;
+  const daysLeft = Array.from({ length: t.days - day }, (_, k) => dayCity(t, day + k)).filter(
+    (id) => id === area,
+  ).length;
+  const available = initial ? Math.max(1, Math.ceil((options.length - 1) / daysLeft)) : pace;
+  const count = adding
+    ? 1
+    : Math.min(available, Math.max(0, pace - busy.filter((i) => i.type === "Activity").length));
+  if (adding && /waterfall/i.test(request) && !ranked.some((s) => s.tags.includes("Waterfalls")))
+    return t.items;
+  if (adding && /waterfall/i.test(request))
+    ranked.sort(
+      (a, b) => Number(b.tags.includes("Waterfalls")) - Number(a.tags.includes("Waterfalls")),
+    );
+
+  const result: Item[] = [];
+  const arrival = Math.max(
+    480,
+    ...busy.filter((i) => i.type === "Transport" && i.end).map((i) => minutes(i.end) + 30),
+  );
+  const occupied = busy.map((i) => {
+    const start = minutes(i.day === day ? i.time : i.end);
+    return [start, i.day === i.until && i.end ? minutes(i.end) : start + 45];
+  });
+  const slots = [540, 660, 810, 930, 1020].filter(
+    (m) =>
+      m >= arrival &&
+      (!/afternoon/i.test(request) || m >= 720) &&
+      !occupied.some(([a, b]) => m < b && m + 90 > a),
+  );
+  const hotel = hotelDay(t.items, day);
+  const startingPin = hotel.start?.area === area ? hotel.start.fromPin : undefined;
+  let last = startingPin ?? city(area).pin,
+    lastEnd = arrival - 30;
+  for (const s of ranked) {
+    if (result.length >= count) break;
+    if (adding && /waterfall/i.test(request) && !s.tags.includes("Waterfalls")) continue;
+    const leg = transit(last, s.pin, t.guide!.mode, t.people);
+    const m = slots.find((x) => x >= lastEnd + leg.duration);
+    if (!m) continue;
+    result.push({
+      ...empty,
+      id: crypto.randomUUID(),
+      area,
+      spot: s.id,
+      day,
+      until: day,
+      time: time(m),
+      end: time(m + 90),
+      title: s.title,
+      from: s.title + ", " + city(area).name,
+      fromPin: s.pin,
+      cost: s.fee * t.people + leg.cost,
+      notes:
+        "~" +
+        leg.duration +
+        " min travel from " +
+        (result.length ? "previous attraction" : startingPin ? "hotel" : "city centre") +
+        " · travel included",
+    });
+    last = s.pin;
+    lastEnd = m + 90;
+  }
+  if (!result.length && initial)
+    return [
+      ...fixed,
+      {
+        ...empty,
+        id: crypto.randomUUID(),
+        area,
+        day,
+        until: day,
+        title: "Free time in " + city(area).name,
+        from: city(area).name,
+        type: "Other" as const,
+        time: time(slots[0] ?? arrival),
+      },
+    ];
+  return result.length
+    ? [...fixed, ...result]
+    : old.length && pace === 1 && count === 0
+      ? fixed
+      : t.items;
+}
+export function nearby(t: Trip, plans: Item[]) {
+  if (!plans.length) return;
+  const anchor = plans[0],
+    origin = anchor.fromPin ?? locate(anchor.from);
+  return {
+    choices: candidates(t, anchor.day)
+      .slice(0, 3)
+      .map((s) => ({
+        distance: origin ? km(origin, s.pin) : s.distance,
+        item: {
+          ...empty,
+          day: anchor.day,
+          until: anchor.day,
+          area: s.area,
+          spot: s.id,
+          title: s.title,
+          from: s.title + ", " + city(s.area).name,
+          fromPin: s.pin,
+          cost: s.fee * t.people,
+        },
+      })),
+  };
+}

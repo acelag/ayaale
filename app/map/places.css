@@ -1,0 +1,509 @@
+.destination-screen {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  height: 100dvh;
+}
+.destinations {
+  width: 100%;
+  margin: 0;
+  position: relative;
+  color: #163b34;
+  overflow: hidden;
+}
+.destinations .place-map-wrap,
+.destinations .place-map {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+.destinations .pin-detail .leaflet-popup-content {
+  margin: 0;
+  font: 15px/1.45 var(--font-sans);
+  color: #163b34;
+}
+.destinations .pin-detail .leaflet-popup-content-wrapper {
+  border-radius: 18px;
+  box-shadow: 0 6px 32px #17383238;
+}
+.destinations .place-detail {
+  margin: 0;
+  color: inherit;
+  width: min(340px, 100vw - 36px);
+  max-height: min(480px, 100dvh - 220px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 16px;
+  text-align: center;
+  white-space: normal;
+}
+.destinations .place-detail small {
+  display: block;
+}
+.destinations .place-detail a {
+  color: white;
+}
+.destinations .place-detail button {
+  float: right;
+  padding: 8px;
+}
+.destinations [role="status"] {
+  position: absolute;
+  top: 10px;
+  left: 60px;
+  background: white;
+  padding: 8px;
+  z-index: 1100;
+}
+.destinations p,
+.places-admin p {
+  color: #516c64;
+  line-height: 1.6;
+}
+.place-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 22px 0;
+}
+.places-admin :is(input:not([type="checkbox"]), select, textarea) {
+  min-width: 0;
+  background-color: white;
+  border: 1px solid #cdded6;
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 15px;
+  color: #153d32;
+}
+.place-map-wrap {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+}
+.place-map {
+  height: var(--mapheight, 300px);
+  border: 1px solid #cedfd8;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #ddebe7;
+}
+.place-map .place-pin {
+  color: #105f50;
+  filter: drop-shadow(0 2px 2px #123c3480);
+}
+.place-map .place-pin::after,
+.place-map .place-pin.grouped::before,
+.place-item b::after {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: currentColor;
+  mask: url("/destination-pin.svg") center / contain no-repeat;
+}
+.place-map .place-pin::after,
+.place-map .place-pin.grouped::before {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.place-map .place-pin.grouped::before {
+  transform: translate(9px, -5px);
+  color: #399982;
+}
+.place-map .place-pin:hover,
+.place-map .place-pin:focus-visible,
+.place-map .place-pin.picked {
+  color: #e88016;
+}
+.place-item b::after {
+  width: 16px;
+  height: 20px;
+}
+.places-admin {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 20px;
+  overflow-wrap: anywhere;
+}
+.place-detail h2 {
+  font-size: 22px;
+  margin: 0 0 12px;
+}
+.place-item {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid #e3ece6;
+  padding: 15px 2px;
+  color: #163b34;
+}
+.place-item:hover {
+  background: #f3f9f6;
+}
+.place-item b {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  background: #e1f2e9;
+  color: #145c4f;
+}
+.place-item span:first-of-type {
+  flex: 1;
+}
+.place-item small,
+.place-detail small {
+  font-weight: 450;
+  font-size: 13px;
+  color: #567268;
+  margin-top: 4px;
+}
+.place-item img {
+  width: 50px;
+  height: 50px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.place-detail img {
+  width: 100%;
+  border-radius: 12px;
+  max-height: 220px;
+  object-fit: cover;
+}
+.place-detail button {
+  color: var(--green);
+  margin-bottom: 20px;
+}
+.place-detail small {
+  margin: 15px 0 6px;
+}
+.place-detail p {
+  margin: 10px 0 20px;
+  white-space: pre-wrap;
+}
+.place-detail a,
+.places-admin .place-save {
+  display: inline-flex;
+  justify-content: center;
+  background: #14624f;
+  color: white;
+  border-radius: 12px;
+  padding: 12px 18px;
+  font-weight: 600;
+}
+.place-actions {
+  justify-content: space-between;
+  margin: 0 0 16px;
+}
+.places-admin fieldset {
+  min-width: 0;
+}
+.places-admin label {
+  padding: 0;
+  border: none;
+  display: grid;
+  font-weight: 600;
+  gap: 6px;
+  margin: 12px 0;
+  min-width: 0;
+}
+.places-admin .place-check {
+  display: flex;
+  accent-color: var(--green);
+}
+.place-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.places-admin .place-map-wrap {
+  margin: 12px 0;
+}
+@media (max-width: 880px) {
+  .destination-screen {
+    height: calc(100dvh - 67px - env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 760px) {
+  .place-fields {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .places-admin {
+    padding: 12px;
+  }
+  .places-admin .place-item {
+    flex-wrap: wrap;
+  }
+  .places-admin label {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .places-admin input {
+    max-width: 100%;
+  }
+}
+.place-map .photo-marker {
+  display: grid;
+  place-items: end center;
+  padding-bottom: 6px;
+  filter: drop-shadow(0 2px 4px #173b3555);
+  --rim: #fff;
+}
+.photo-marker::after {
+  left: calc(50% - 7px);
+  content: "";
+  position: absolute;
+  bottom: 0;
+  border: 7px solid transparent;
+  border-top-color: var(--rim);
+  border-bottom: 0;
+}
+.photo-marker .map-chip {
+  box-sizing: border-box;
+  background: #105f50;
+  color: white;
+  font: 600 12px/1.25 system-ui;
+  text-align: center;
+  border: 2px solid var(--rim);
+  border-radius: 16px;
+  padding: 5px 8px;
+  max-width: 96px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.photo-marker .map-chip {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+}
+.photo-marker:is(.picked, :hover, :focus-visible) {
+  --rim: #ffac47;
+}
+.map-modes {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  display: flex;
+  padding: 4px;
+  border-radius: 32px;
+  background: white;
+  box-shadow: 0 2px 14px #153d3233;
+}
+.map-modes button {
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 24px;
+  padding: 10px clamp(12px, 2vw, 20px);
+  color: #17463a;
+}
+.map-modes button[aria-pressed="true"] {
+  background: #105f50;
+  color: white;
+}
+.destinations .map-message {
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 12px;
+  text-align: center;
+  z-index: 2;
+}
+.place-map .offer-marker {
+  align-items: start;
+  padding: 6px 0 0;
+}
+.offer-marker .price-chip {
+  padding: 6px 9px;
+  font: 700 12px/16px system-ui;
+  background: #ffda82;
+  color: #193932;
+  border: 2px solid var(--rim);
+  border-radius: 20px;
+  white-space: nowrap;
+}
+.place-map .offer-marker::after {
+  top: 0;
+  bottom: auto;
+  transform: rotate(180deg);
+}
+.offer-marker .price-chip {
+  display: grid;
+  justify-items: center;
+  background: #fff;
+  color: #104d40;
+  border-radius: 14px;
+  line-height: 16px;
+  padding: 5px 10px;
+  box-shadow: 0 1px 4px #153d3222;
+}
+.offer-marker .price-chip b {
+  font-size: 11px;
+  font-weight: 600;
+  color: #44675e;
+}
+.offer-marker.picked .price-chip b {
+  color: #ffda82;
+}
+.map-modes {
+  white-space: nowrap;
+}
+.map-modes button:last-child:not([aria-pressed="true"]) {
+  background: #edf3ef;
+}
+@media (max-width: 600px) {
+  .destinations .map-modes {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: min(96%, 410px);
+    justify-content: space-between;
+  }
+  .map-modes button {
+    font-size: clamp(11px, 3.2vw, 13px);
+    padding: 10px 1.8vw;
+    min-height: 40px;
+  }
+  .destinations .leaflet-top.leaflet-left {
+    top: 66px;
+  }
+}
+.place-map .offer-marker.picked .price-chip {
+  background: #163b34;
+  color: white;
+}
+.destinations .offer-detail {
+  text-align: left;
+}
+.offer-detail h2 {
+  margin: 4px 0;
+}
+.destinations .offer-detail small {
+  margin: 0 0 12px;
+}
+.destinations .offer-detail a {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid #deebe5;
+  border-radius: 0;
+  font: 500 12px/1.5 system-ui;
+  background: white;
+  color: #486158;
+  padding: 12px 0;
+}
+.destinations .offer-detail a:hover {
+  background: #f4faf7;
+}
+.offer-detail strong,
+.offer-detail time {
+  display: block;
+}
+.offer-detail strong {
+  color: #153b33;
+  font-size: 15px;
+}
+.offer-detail b {
+  color: #105f50;
+}
+.offer-detail time {
+  color: #a34315;
+}
+.deal-distance {
+  display: block;
+}
+.nearby-offers {
+  border-top: 1px solid #deebe5;
+  margin-top: 16px;
+  padding-top: 14px;
+}
+.nearby-offers > :is(h3, small, button) {
+  justify-content: center;
+  text-align: center;
+}
+.nearby-offers:focus {
+  outline: none;
+}
+.nearby-offers h3 {
+  font-size: 17px;
+  font-weight: 700;
+}
+.destinations .nearby-offers button:not(.deal-add) {
+  float: none;
+  width: 100%;
+  margin: 0;
+  padding: 11px;
+  border: 1px solid #cdded6;
+  border-radius: 12px;
+  font-weight: 600;
+}
+.deal-thumb {
+  flex: none;
+  width: 64px;
+  height: 76px;
+  background: #e2eee8 center/cover;
+  border-radius: 12px;
+}
+@media (max-width: 450px) {
+  .map-modes {
+    left: auto;
+    right: 12px;
+    transform: none;
+  }
+}
+.offer-marker .price-chip {
+  padding: 4px 6px;
+  font-size: 11px;
+}
+.places-admin .destinations {
+  height: clamp(440px, 64dvh, 740px);
+  margin: 14px 0 24px;
+  border-radius: 18px;
+  container-type: inline-size;
+  isolation: isolate;
+}
+.places-admin .destinations .place-map-wrap {
+  margin: 0;
+}
+.places-admin .destinations .place-detail {
+  width: min(340px, 100cqw - 36px);
+  max-height: clamp(270px, 64dvh - 175px, 435px);
+}
+.places-admin .destinations .admin-edit-pin {
+  float: none;
+  display: flex;
+  margin: 14px auto;
+  color: white;
+  padding: 10px 20px;
+}
+@container (max-width: 540px) {
+  .places-admin .destinations .map-modes {
+    width: 96%;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    justify-content: space-between;
+  }
+  .places-admin .map-modes button {
+    font-size: clamp(10px, 3.4cqw, 13px);
+    padding: 10px 1.2cqw;
+    min-height: 40px;
+  }
+  .places-admin .destinations .leaflet-top.leaflet-left {
+    top: 66px;
+  }
+}

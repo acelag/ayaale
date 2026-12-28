@@ -1,0 +1,63 @@
+.member {
+  max-width: 460px;
+  margin: 5vh auto;
+  text-align: center;
+}
+.member section {
+  padding: clamp(22px, 5vw, 36px);
+  margin: 22px 0;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  text-align: left;
+}
+.member .eyebrow {
+  margin: 0;
+}
+.member h1 {
+  font-size: 32px;
+  margin: 8px 0;
+}
+.member p,
+.member .message {
+  margin: 14px 0 22px;
+  font-size: 14px;
+}
+.member .message {
+  padding: 14px;
+  background: #edf5eb;
+  border-radius: 12px;
+}
+.member :is(button, input[type="email"]) {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  height: 48px;
+  padding: 0 14px;
+  justify-content: center;
+}
+.member label {
+  border: 0;
+  padding: 0 0 7px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.member .email {
+  color: white;
+  background: var(--green);
+  margin-top: 12px;
+}
+.member .email:hover {
+  background: #104c3e;
+}
+.member .divider {
+  text-align: center;
+  color: var(--muted);
+  margin: 16px 0;
+}
+.member a:not(.wordmark) {
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+}

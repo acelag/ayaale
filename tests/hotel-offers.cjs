@@ -1,0 +1,167 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- Standalone TypeScript route tests with a local test inventory. */
+const assert = require("node:assert/strict"),
+  fs = require("node:fs"),
+  ts = require("typescript");
+process.env.NODE_ENV = "test";
+require.extensions[".ts"] = require.extensions[".tsx"] = (m, f) =>
+  m._compile(
+    ts.transpile(fs.readFileSync(f, "utf8"), {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      jsx: ts.JsxEmit.ReactJSX,
+      esModuleInterop: true,
+    }),
+    f,
+  );
+let account = "hotel-one",
+  admin = false;
+const mock = (p, exports) => {
+  require.cache[require.resolve(p)] = { exports, loaded: true };
+};
+mock("../app/gate.ts", {
+  hotelAccount: async () => account,
+  session: async (r) => (r === "super" ? admin : r === "hotel" && !!account),
+  allowed: async () => true,
+  settings: async () => ({ locked: false }),
+});
+const offers = require("../app/api/offers/route.ts"),
+  profiles = require("../app/api/hotel-profile/route.ts");
+const { save, read } = require("../app/api/offers/store.ts");
+const hotels = require("../app/api/hotels/route.ts"),
+  accounts = require("../app/api/hotels/store.ts"),
+  analytics = require("../app/api/analytics/route.ts");
+const { matchesVenue } = require("../app/hotel-profile.ts");
+const { offerStatus } = require("../app/offer-status.ts");
+const cwd = process.cwd(),
+  tmp = fs.mkdtempSync(require("node:os").tmpdir() + "/ayaale-offers-");
+const req = async (fn, method = "GET", data, status = 200, query = "") => {
+  const r = await fn(
+    new Request("http://localhost/" + query, {
+      method,
+      headers: {
+        host: "localhost",
+        origin: "http://localhost",
+        "content-type": "application/json",
+      },
+      body: data ? JSON.stringify(data) : undefined,
+    }),
+  );
+  assert.equal(r.status, status, await r.clone().text());
+  if (status === 200) return r.json();
+};
+async function test() {
+  process.chdir(tmp);
+  const profile = {
+    name: "Test Inn",
+    district: "Galle",
+    city: "Bentota",
+    address: "Beach Road",
+    coordinates: "6.42,80.01",
+    facilities: ["Parking", "Swimming pool"],
+  };
+  await req(profiles.PUT, "PUT", profile);
+  assert.deepEqual(await req(profiles.GET), profile);
+  await req(profiles.PUT, "PUT", { ...profile, coordinates: "0,0" }, 400);
+  await req(profiles.PUT, "PUT", { ...profile, facilities: ["unknown"] }, 400);
+  assert(!matchesVenue(profile, { ...profile, city: "Galle" }));
+  const now = Date.now(),
+    h = {
+      id: "test",
+      accountId: account,
+      city: "Bentota",
+      district: "Galle",
+      name: "Test Inn",
+      room: "Deluxe",
+      meal: "Half board",
+      image: "https://example.org/photo",
+      category: "Beach",
+      rate: 10000,
+      discount: 20,
+      contact: { method: "phone", phone: "+94712345678", whatsapp: "" },
+      expires: now + 600000,
+    };
+  save([h]);
+  const list = () => req(offers.GET);
+  const toggle = (enabled) => ({ id: h.id, action: "toggle", enabled });
+  // A new hotel can prepare offers, but nothing is public until approval.
+  await accounts.registerHotel(account, "inn@example.com");
+  assert.equal((await list()).length, 0);
+  assert.equal((await req(offers.GET, "GET", undefined, 200, "?manage=1")).length, 1);
+  account = null;
+  const hit = { metric: "Offer", id: h.id, source: "Direct", device: "Small" };
+  await req(analytics.POST, "POST", hit, 400);
+  await req(hotels.GET, "GET", undefined, 403);
+  const approval = (approved) => ({ action: "approval", id: h.accountId, approved });
+  await req(hotels.POST, "POST", approval(true), 403);
+  account = h.accountId;
+  await req(hotels.POST, "POST", approval(true), 403);
+  admin = true;
+  let seen = await req(hotels.GET);
+  assert.equal(seen.hotels[0].email, "inn@example.com");
+  assert.equal(seen.hotels[0].name, "Test Inn");
+  assert.equal(seen.offers[0].status, "Awaiting approval");
+  seen = await req(hotels.POST, "POST", approval(true));
+  assert.equal(seen.offers[0].status, "Published");
+  assert.equal((await list()).length, 1);
+  await accounts.registerHotel(account, "inn@example.com");
+  assert.equal((await list()).length, 1, "signing in again keeps approval");
+  await req(hotels.POST, "POST", approval(false));
+  assert.equal((await list()).length, 0);
+  await req(hotels.POST, "POST", approval(true));
+  await req(hotels.POST, "POST", { ...approval(true), id: "../x" }, 400);
+  await req(hotels.POST, "POST", { ...approval(false), id: "original-hotel" }, 400);
+  admin = false;
+  assert.equal((await list()).length, 1);
+  // The profile pin is used only for the hotel's own matching venue.
+  assert.equal((await list())[0].coordinates, profile.coordinates);
+  assert.equal((await list())[0].accountId, undefined);
+  save([{ ...h, coordinates: "6.5,80.1" }]);
+  assert.equal((await list())[0].coordinates, "6.5,80.1");
+  save([{ ...h, name: "Another venue" }]);
+  assert.equal((await list())[0].coordinates, undefined);
+  save([h]);
+  await req(offers.POST, "POST", toggle(false));
+  assert.equal((await list()).length, 0);
+  account = "another-hotel";
+  assert.equal(await req(profiles.GET), null);
+  await req(offers.POST, "POST", toggle(true), 403);
+  account = h.accountId;
+  await req(offers.POST, "POST", toggle(true));
+  assert.equal((await list()).length, 1);
+  await req(offers.POST, "POST", { ...h, starts: h.expires }, 400);
+  await req(offers.POST, "POST", { ...h, starts: now + 300000 });
+  assert.equal((await list()).length, 0);
+  assert.equal(offerStatus({ ...h, starts: now }, now), "Published");
+  assert.equal(offerStatus(h, h.expires), "Expired");
+  save([{ ...h, expires: now - 100 }]);
+  assert.equal((await list()).length, 0);
+  await req(offers.POST, "POST", toggle(true), 400);
+  const [expired] = await req(offers.GET, "GET", undefined, 200, "?manage=1");
+  assert.equal(expired.id, h.id);
+  await req(offers.POST, "POST", { ...expired, expires: h.expires, enabled: true });
+  const live = await list();
+  assert.equal(live.length, 1);
+  assert.equal(live[0].id, h.id);
+  assert.equal(live[0].image, h.image);
+  save([...(await read()), { ...h, id: "unlisted", accountId: "unlisted-hotel" }]);
+  const remove = { action: "remove-offer", id: h.id };
+  await req(hotels.POST, "POST", remove, 403);
+  admin = true;
+  assert((await req(hotels.GET)).hotels.some((x) => x.id === "unlisted-hotel" && !x.approved));
+  assert.deepEqual(
+    (await req(hotels.POST, "POST", remove)).offers.map((x) => x.id),
+    ["unlisted"],
+  );
+  await req(hotels.POST, "POST", remove, 409);
+  admin = false;
+  assert.equal((await list()).length, 0);
+  account = null;
+  await req(profiles.GET, "GET", undefined, 401);
+  console.log(
+    "Passed hotel approval, admin removal, profile persistence, validation, owner isolation, pause, schedule, expiry, and same-link republishing.",
+  );
+}
+test().finally(() => {
+  process.chdir(cwd);
+  fs.rmSync(tmp, { recursive: true, force: true });
+});
