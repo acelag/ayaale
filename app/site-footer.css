@@ -7,7 +7,11 @@
   border: 0;
   background: #0c4037;
   color: #d2e8e1;
-  font-size: 14px;
+  font-size: 15px;
+}
+.foot-full {
+  border-radius: 40px 40px 0 0;
+  overflow: hidden;
 }
 .foot-wrap {
   width: min(1180px, 92%);
@@ -15,47 +19,54 @@
 }
 .foot-content {
   display: grid;
-  grid-template-columns: 1.6fr repeat(3, 1fr);
+  grid-template-columns: 2fr repeat(3, 1fr);
   gap: 40px;
-  padding: 48px 0 0;
+  padding: 44px 0 40px;
 }
-.foot-brand a {
-  display: inline-block;
-  font-size: 34px;
-  font-weight: 700;
-  letter-spacing: -0.045em;
+.foot-mark {
+  display: block;
+  width: max-content;
   color: white;
-  line-height: 1.1;
+  font-size: clamp(64px, 10vw, 120px);
+  font-weight: 750;
+  letter-spacing: -0.055em;
+  line-height: 1;
+  /* Lines the tall "l" up with the column headings. */
+  margin-top: -0.12em;
 }
-.foot-brand span,
-.foot-origin svg {
+.foot-mark span {
   color: #ffda94;
 }
 .foot-brand p {
-  max-width: 260px;
-  color: #c1dcd4;
-  margin: 12px 0 8px;
-  line-height: 1.65;
-}
-.foot-brand svg {
-  width: min(100%, 300px);
+  max-width: 300px;
+  margin: 14px 0 0;
+  color: #d2e8e1;
+  font-size: 17px;
+  line-height: 1.5;
+  text-wrap: balance;
 }
 .foot-group {
   display: flex;
   flex-direction: column;
-  gap: 12px;
   align-items: flex-start;
-  padding: 6px 0 38px;
 }
 .foot-group h2 {
-  margin: 0 0 6px;
+  margin: 0 0 8px;
+  color: #9cc8bb;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.foot-group a {
+  padding: 6px 0;
   color: white;
-  font-size: 16px;
-  letter-spacing: -0.015em;
+  font-weight: 500;
 }
 .foot-group a:hover,
-.foot-base a:hover {
+.foot-top:hover {
   color: #ffda94;
+}
+.foot-group a:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -63,28 +74,32 @@
   outline: 2px solid #ffda94;
   outline-offset: 4px;
 }
-.foot-base,
-.foot-base a,
-.foot-origin {
+.foot-base {
   display: flex;
   align-items: center;
-  gap: 8px;
-}
-.foot-base {
+  justify-content: space-between;
+  gap: 8px 20px;
   padding: 19px 0;
   font-size: 13px;
-  justify-content: space-between;
-  flex-wrap: wrap;
 }
 .foot-content + .foot-base {
   border-top: 1px solid #ffffff30;
+  padding: 16px 0;
 }
-.foot-base a {
+.foot-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid #ffffff45;
+  border-radius: 99px;
   color: white;
+  font-size: 14px;
   font-weight: 600;
 }
-.foot-base a span {
-  font-size: 18px;
+.foot-top:hover {
+  border-color: #ffda94;
 }
 .launch:has(+ .site-footer) {
   min-height: calc(100svh - 58px);
@@ -92,40 +107,57 @@
 @media (max-width: 820px) {
   .foot-content {
     grid-template-columns: repeat(3, 1fr);
-    gap: 22px;
-    padding-top: 30px;
+    gap: 28px 22px;
+    padding: 34px 0 36px;
   }
   .foot-brand {
-    grid-column: 1/-1;
-    position: relative;
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
   }
-  .foot-brand svg {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    width: 42%;
+  .foot-brand p {
+    margin: 0;
   }
 }
-@media (max-width: 560px) {
+@media (max-width: 640px) {
+  .foot-full {
+    border-radius: 28px 28px 0 0;
+  }
   .foot-content {
     grid-template-columns: 1fr 1fr;
-    gap: 24px 14px;
-    padding-bottom: 28px;
+    gap: 20px 14px;
+    padding: 28px 0 24px;
   }
-  .foot-brand svg {
-    position: static;
-    width: 100%;
+  .foot-brand {
+    display: block;
   }
-  .foot-group {
-    padding: 0;
-    gap: 10px;
+  .foot-mark {
+    font-size: min(27vw, 150px);
   }
-  .foot-group:last-child {
-    grid-column: 1/-1;
+  .foot-brand p {
+    max-width: none;
+    margin-top: 8px;
+    font-size: 16px;
   }
-  .foot-content + .foot-base .foot-origin {
-    order: 3;
-    width: 100%;
+  .foot-brand + .foot-group {
+    grid-row: span 2;
+  }
+  .foot-group h2 {
+    margin-bottom: 2px;
+  }
+  .foot-group a {
+    padding: 11px 0;
+  }
+  .foot-content + .foot-base {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 14px;
+  }
+  .foot-top {
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: center;
   }
 }
 @media print {
