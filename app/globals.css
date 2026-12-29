@@ -252,6 +252,21 @@ dialog {
   font-size: 24px;
   letter-spacing: -.03em;
 }
+.about-price {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+.about-price-link {
+  display: inline-block;
+  padding: 6px 0;
+  color: var(--green);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .comparison {
   gap: 6px 12px;
   flex-wrap: wrap;

@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { openedFromList, rememberList } from "../last-list";
 import { mapAddress, mapModes, readMap, type MapMode, type View } from "./address";
 import { useOffers } from "../use-offers";
+import AboutPrice from "../about-price";
 import { price, unit, money, validity, offerPath, type Hotel } from "../card";
 import { offerPins } from "./offer-pins";
 import { distanceLabel, nearbyKm, nearbyOffers, type Nearby } from "./nearby";
@@ -267,6 +268,7 @@ function Deal({
           <b>
             LKR {money(price(h))} / {unit(h)} · {h.discount}% off
           </b>
+          <AboutPrice lkr={price(h)} />
           {distance && <span className="deal-distance">{distance}</span>}
           <time>{validity(h.expires, now, h.kind)}</time>
         </span>

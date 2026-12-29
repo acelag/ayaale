@@ -18,6 +18,7 @@ import { allowed, session, settings } from "../../gate";
 import Login from "../../login";
 import { publicOffers } from "../../api/offers/store";
 import { money, price, unit, offerPath } from "../../card";
+import { AboutPriceLink } from "../../about-price";
 import Actions from "./actions";
 import BackLink from "./back-link";
 
@@ -112,6 +113,7 @@ export default async function Offer({ params, searchParams }: Props) {
             <div className="mt-2">
               <strong className="text-3xl font-bold">LKR {money(price(h))}</strong> / {unit(h)}
             </div>
+            <AboutPriceLink lkr={price(h)} />
             <div className="text-[#14624f]">
               Save LKR {money(Math.round((h.rate - price(h)) * 100) / 100)} per {unit(h)}
             </div>

@@ -97,4 +97,52 @@ assert.deepEqual(search(all, "canadian dollar"), ["CAD"]);
 assert.deepEqual(search(all, "offshore"), ["CNH"]);
 assert.deepEqual(search(all, "zzz"), []);
 assert.equal(search(all, " ").length, all.length);
+// The page's address
+const { converterAddress, readConverter } = require("../app/currency-converter/address.ts");
+const open = (search) => readConverter(new URLSearchParams(search));
+assert.equal(converterAddress("10000", "LKR", "USD"), "/currency-converter");
+for (const [amount, from, to] of [
+  ["16575", "LKR", "GBP"],
+  ["29.98", "USD", "LKR"],
+  ["0.0000003", "JPY", "LKR"],
+])
+  assert.deepEqual(open(converterAddress(amount, from, to).split("?")[1]), {
+    amount,
+    pair: [from, to],
+  });
+assert.equal(
+  converterAddress("12.", "LKR", "GBP"),
+  "/currency-converter?amount=12&from=LKR&to=GBP",
+);
+assert.equal(converterAddress("", "LKR", "GBP"), "/currency-converter?from=LKR&to=GBP");
+assert.deepEqual(open("amount=16575.5"), { amount: "16575.5", pair: undefined });
+for (const bad of [
+  "",
+  "amount=-5",
+  "amount=1e9",
+  "amount=9999999999999999",
+  "amount=lots",
+  "from=USD&to=GBP",
+  "from=LKR&to=LKR",
+  "from=LKR",
+  "from=lkr&to=<b>",
+])
+  assert.deepEqual(open(bad), { amount: "", pair: undefined }, bad);
+
+// Prices beside offers
+const { about, due, perRupee, valid } = require("../app/currency-converter/rates.ts");
+assert.deepEqual(
+  [49.7, 1234.5, 9.996, 5.277, 0.3, 0.0012].map((n) => about(n, "USD")),
+  ["USD 50", "USD 1,235", "USD 10.00", "USD 5.28", "USD 0.30", "USD 0.0012"],
+);
+const feed = { rates: { USD: 1, LKR: 300, GBP: 0.75 }, time_last_update_unix: 1000000 };
+const updated = 1000000000,
+  aDay = 86400000;
+assert(valid(feed) && !valid({}) && !valid(null) && !valid({ ...feed, rates: { USD: 1 } }));
+assert(!due(feed, updated + aDay - 1) && due(feed, updated + aDay));
+assert(due({ ...feed, time_next_update_unix: 1000060 }, updated + 60000));
+assert.equal(perRupee(feed, "GBP", updated), 0.0025);
+assert.equal(perRupee(feed, "XXX", updated), undefined);
+assert.equal(perRupee(undefined, "GBP", updated), undefined);
+assert.equal(perRupee(feed, "GBP", updated + 8 * aDay), undefined, "too old to show");
 console.log("Currency tests passed");

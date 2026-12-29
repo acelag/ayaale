@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import AboutPrice from "../about-price";
 import { useState } from "react";
 import { money, offerPath, price, unit, validity, type Hotel } from "../card";
 import { useOffers } from "../use-offers";
@@ -22,6 +23,7 @@ function Offer({ h, now }: { h: Hotel; now: number }) {
           <strong>{h.name}</strong>
           <span>
             <b>LKR {money(price(h))}</b> / {unit(h)} · {h.discount}% off
+            <AboutPrice lkr={price(h)} />
           </span>
           <small>{validity(h.expires, now, h.kind)}</small>
         </span>

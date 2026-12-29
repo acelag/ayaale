@@ -1,4 +1,5 @@
-export const home = "LKR";
+import { home } from "./rates";
+export { home };
 /** The first two are the main pair. The rest follow the main countries visitors come from. */
 export const defaults = [home, "USD", "INR", "GBP", "EUR", "RUB", "CNY", "AUD"];
 
@@ -20,6 +21,8 @@ export function quickAmounts(code: string, perDollar = 1) {
   const scale = 10 ** Math.max(0, Math.round(Math.log10(perDollar)));
   return [10, 50, 100, 500].map((n) => n * scale);
 }
+/** Everyday rupee amounts for the price guide, from a snack to a hotel night. */
+export const guideAmounts = [100, 500, 1000, 2000, 5000, 10000, 20000, 50000];
 /** A converted value as text for the amount box, never in the 3e-7 style. */
 export const typed = (value: number) =>
   value !== 0 && value < 0.01

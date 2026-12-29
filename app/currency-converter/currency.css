@@ -145,6 +145,53 @@
   font-size: 26px;
   font-variant-numeric: tabular-nums;
 }
+.fx .fx-offers {
+  display: flex;
+  align-items: center;
+  grid-column: 1 / -1;
+  justify-self: start;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0;
+  color: white;
+  font-size: 15px;
+  cursor: pointer;
+}
+.fx .fx-offers input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  accent-color: #ffda82;
+}
+.fx-guide {
+  margin-bottom: 34px;
+}
+.fx-guide dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin-top: 14px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--line);
+}
+.fx-guide dl > div {
+  padding: 14px 18px;
+  background: white;
+}
+.fx-guide dt {
+  color: var(--muted);
+  font-size: 14px;
+}
+.fx-guide dd {
+  margin: 2px 0 0;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
 .fx h2 {
   font-size: 22px;
   font-weight: 700;
@@ -291,10 +338,25 @@
 .fx-meta {
   margin: 24px 0 6px;
 }
+@media (min-width: 701px) {
+  .fx .fx-rate {
+    grid-column: 1;
+    align-self: center;
+  }
+  .fx .fx-offers {
+    grid-column: 3;
+  }
+}
 @media (max-width: 700px) {
   .fx-source {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
+  }
+  .fx-guide dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fx-guide dl > div {
+    padding: 11px 14px;
   }
   .fx .fx-swap {
     justify-self: center;
