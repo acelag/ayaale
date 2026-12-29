@@ -10,7 +10,11 @@ export type Slide = {
   start: string;
   end: string;
 };
-export type Banners = { seconds: number; slides: Slide[] };
+export const bannerStyles = ["scene", "carousel"] as const;
+export type BannerStyle = (typeof bannerStyles)[number];
+/** Settings saved before the beach scene existed have no style. */
+export type Banners = { seconds: number; slides: Slide[]; style?: BannerStyle };
+export const bannerStyle = (b: Banners): BannerStyle => b.style ?? "scene";
 export const automatic: Banners = { seconds: 6.5, slides: [] };
 export const maxSlides = 8;
 function date(value: unknown) {
@@ -26,6 +30,7 @@ export function validBanners(value: unknown): value is Banners {
   const b = value as Banners;
   return (
     !!b &&
+    (b.style === undefined || bannerStyles.includes(b.style)) &&
     typeof b.seconds === "number" &&
     b.seconds >= 3 &&
     b.seconds <= 30 &&

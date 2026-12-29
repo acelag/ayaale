@@ -1,10 +1,15 @@
 "use client";
-import { automatic, type Banners } from "./banners";
+import dynamic from "next/dynamic";
+import { automatic, bannerStyle, type Banners } from "./banners";
 import { openedFromList } from "./last-list";
 import MealBadge from "./meal-badge";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import "./beach-banner.css";
 import { offerPath, unit, Icon, money, price, validity, type Hotel } from "./card";
+
+// Only downloaded when the banner shows it, and left alone when the slides change.
+const BeachScene = memo(dynamic(() => import("./beach-scene"), { ssr: false }));
 
 const headlines: Record<string, string> = {
   Beach: "by the sea.",
@@ -46,15 +51,9 @@ export default function Featured({
     setIndex((i + count) % count);
   }
   if (!hotel) return null;
-  return (
-    <section
-      className="spotlight"
-      aria-label="Featured offers"
-      aria-roledescription="carousel"
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      onFocus={() => setPaused(true)}
-    >
+  const scene = bannerStyle(banners) === "scene";
+  const content = (
+    <>
       <div className="pitch">
         <div className="eyebrow">Explore Sri Lanka</div>
         <h1>
@@ -190,6 +189,25 @@ export default function Featured({
           </div>
         )}
       </div>
+    </>
+  );
+  return (
+    <section
+      className={scene ? "beach-banner" : "spotlight"}
+      aria-label="Featured offers"
+      aria-roledescription="carousel"
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+      onFocus={() => setPaused(true)}
+    >
+      {scene ? (
+        <>
+          <BeachScene />
+          <div className="spotlight">{content}</div>
+        </>
+      ) : (
+        content
+      )}
     </section>
   );
 }

@@ -1,0 +1,130 @@
+/* The home page banner with the beach behind the offers. Sized by its own width, so the
+   preview in the admin panel looks the same. */
+.beach-banner {
+  position: relative;
+  container-type: inline-size;
+  margin: 24px 0 36px;
+  border-radius: 32px;
+  overflow: hidden;
+  /* Keeps the scene's layers inside the rounded corners in Safari. */
+  isolation: isolate;
+  background: linear-gradient(#a8d4ea, #d3e9ee 34%, #fdeed9 58%, #ffe0b3 76%);
+}
+.beach-view {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.beach-view .travel-scene,
+.beach-view .train-scene {
+  height: max(310px, 34.72cqw);
+  margin-top: 0;
+}
+/* The plane comes out of the haze once it is past the words. */
+.beach-view .tv-plane {
+  animation-name: tv-plane, beach-haze;
+}
+@keyframes beach-haze {
+  from,
+  39% {
+    opacity: 0;
+  }
+  45%,
+  to {
+    opacity: 1;
+  }
+}
+.beach-banner .spotlight {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) 372px;
+  gap: 40px;
+  align-items: start;
+  padding: 36px 36px 0;
+}
+.beach-banner .pitch {
+  /* The words stay on the sky, however long they are. */
+  padding-bottom: calc(34.72cqw - 84px);
+}
+.beach-banner .pitch h1 {
+  margin: 10px 0 12px;
+  font-size: clamp(38px, 5cqw, 58px);
+}
+.beach-banner .pitch p {
+  color: #2c4245;
+  font-size: 17px;
+  text-wrap: balance;
+}
+.beach-banner .hero-actions {
+  margin: 20px 0 0;
+}
+.beach-banner .hero-actions a:not(:first-child) {
+  border-color: white;
+  background: white;
+}
+.beach-banner :is(.pitch ul, .pitch-more, .layer1, .layer2) {
+  display: none;
+}
+.beach-banner .showcase {
+  width: auto;
+  margin: 0;
+  padding: 0;
+}
+.beach-banner .deck {
+  height: 384px;
+}
+.beach-banner .poster {
+  border: 4px solid white;
+  padding: 18px;
+}
+.beach-banner .hero-info h2 a {
+  font-size: 27px;
+}
+.beach-banner .slide-controls {
+  width: fit-content;
+  margin: 14px auto 0;
+  padding: 5px;
+  border-radius: 99px;
+  background: #ffffffd9;
+}
+@container (max-width: 800px) {
+  /* The offer card fills the sky here. */
+  .beach-view .tv-plane {
+    display: none;
+  }
+  .beach-banner .spotlight {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding: 20px 20px 128px;
+  }
+  .beach-banner .pitch {
+    padding-bottom: 0;
+  }
+  .beach-banner .pitch h1 {
+    margin: 6px 0 8px;
+    font-size: clamp(32px, 9.4cqw, 52px);
+  }
+  .beach-banner .pitch p {
+    font-size: 15px;
+  }
+  .beach-banner .hero-actions {
+    margin-top: 14px;
+  }
+  .beach-banner .deck {
+    height: clamp(236px, 40cqw, 300px);
+  }
+  .beach-banner .hero-info h2 a {
+    font-size: 23px;
+  }
+  .beach-banner .slide-controls {
+    margin-top: 10px;
+  }
+}
+@media (max-width: 480px) {
+  /* Runs to the edges of the screen. */
+  .beach-banner {
+    margin: 0 -4.35% 20px;
+    border-radius: 0 0 26px 26px;
+  }
+}

@@ -1,4 +1,5 @@
 import BackToTop from "./back-to-top";
+import FooterBeach from "./footer-beach";
 import { Signup } from "./newsletter";
 import Link from "next/link";
 import "./site-footer.css";
@@ -10,6 +11,7 @@ export default function SiteFooter({ compact = false }: { compact?: boolean }) {
   });
   return (
     <footer className={compact ? "site-footer" : "site-footer foot-full"}>
+      {!compact && <FooterBeach />}
       <div className="foot-wrap">
         {!compact && (
           <>

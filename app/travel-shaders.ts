@@ -1,12 +1,11 @@
+import { grain } from "./painter";
+
 // The picture is drawn in the scene's own units: 1440 wide and 500 high, with y pointing down.
 export const sceneWidth = 1440;
 export const sceneHeight = 500;
 
-export const vertex = `
-attribute vec2 corner;
-void main() { gl_Position = vec4(corner, 0.0, 1.0); }`;
-
-const common = `
+const common =
+  `
 precision highp float;
 uniform vec2 size;
 uniform float time;
@@ -16,27 +15,7 @@ vec2 place() {
   float scale = max(size.x / 1440.0, (size.y - under) / 500.0);
   return vec2((gl_FragCoord.x - size.x * 0.5) / scale + 720.0, 500.0 - (gl_FragCoord.y - under) / scale);
 }
-float hash(vec2 p) {
-  p = fract(p * vec2(123.34, 345.45));
-  p += dot(p, p + 34.345);
-  return fract(p.x * p.y);
-}
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x),
-             mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-}
-float fbm(vec2 p) {
-  float sum = 0.0, part = 0.5;
-  for (int i = 0; i < 5; i++) {
-    sum += part * noise(p);
-    p = mat2(1.6, 1.2, -1.2, 1.6) * p;
-    part *= 0.5;
-  }
-  return sum;
-}
-`;
+` + grain;
 
 const land = `
 const vec3 haze = vec3(0.96, 0.89, 0.8);

@@ -10,7 +10,13 @@ require.extensions[".ts"] = (m, f) =>
     }),
     f,
   );
-const { automatic, featuredOffers, slideStatus, validBanners } = require("../app/banners.ts");
+const {
+  automatic,
+  bannerStyle,
+  featuredOffers,
+  slideStatus,
+  validBanners,
+} = require("../app/banners.ts");
 const now = Date.parse("2026-12-28T00:00:00+05:30");
 const slide = {
   id: "a",
@@ -25,6 +31,11 @@ const config = { seconds: 6.5, slides: [slide, { ...slide, id: "b" }] };
 assert(validBanners(config));
 assert(!validBanners({ ...config, seconds: 31 }));
 assert(!validBanners({ ...config, slides: [slide, slide] }));
+assert(validBanners({ ...config, style: "scene" }));
+assert(validBanners({ ...config, style: "carousel" }));
+for (const style of ["other", null, 1]) assert(!validBanners({ ...config, style }));
+assert.equal(bannerStyle(config), "scene");
+assert.equal(bannerStyle({ ...config, style: "carousel" }), "carousel");
 for (const end of ["2026-12-27", "2026-02-30", "tomorrow"])
   assert(!validBanners({ ...config, slides: [{ ...slide, end }] }));
 assert.equal(slideStatus(slide, now - 1), "Scheduled");

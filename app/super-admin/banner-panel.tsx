@@ -2,17 +2,31 @@
 import { useState } from "react";
 import {
   automatic,
+  bannerStyle,
   featuredOffers,
   maxSlides,
   slideStatus,
   validBanners,
   type Banners,
+  type BannerStyle,
   type Slide,
 } from "../banners";
 import Featured from "../featured";
 import { useOffers } from "../use-offers";
 import "./banners.css";
 
+const looks: { value: BannerStyle; name: string; about: string }[] = [
+  {
+    value: "scene",
+    name: "Beach scene with offers",
+    about: "The moving beach, with your slides on a card in front of it.",
+  },
+  {
+    value: "carousel",
+    name: "Offer carousel",
+    about: "Your slides as large photos on a plain background.",
+  },
+];
 export default function BannerPanel({ initial = automatic }: { initial?: Banners }) {
   const { hotels, now, error } = useOffers();
   const [saved, setSaved] = useState(initial);
@@ -63,7 +77,7 @@ export default function BannerPanel({ initial = automatic }: { initial?: Banners
     <fieldset className="banner-manager" disabled={busy}>
       <div className="bm-bar">
         <div>
-          <h2>Homepage carousel</h2>
+          <h2>Homepage banner</h2>
           <p>
             Choose up to {maxSlides} offers. If none are live, Ayaale shows other active offers
             automatically.
@@ -94,6 +108,23 @@ export default function BannerPanel({ initial = automatic }: { initial?: Banners
             : dirty
               ? "Unsaved changes"
               : "")}
+      </div>
+      <div className="bm-card bm-looks" role="radiogroup" aria-labelledby="bm-looks">
+        <h2 id="bm-looks">Banner style</h2>
+        {looks.map(({ value, name, about }) => (
+          <label key={value}>
+            <input
+              type="radio"
+              name="banner-style"
+              checked={bannerStyle(draft) === value}
+              onChange={() => update({ style: value })}
+            />
+            <span>
+              {name}
+              <small>{about}</small>
+            </span>
+          </label>
+        ))}
       </div>
       <div className="bm-editor">
         <section className="bm-card">
@@ -141,7 +172,7 @@ export default function BannerPanel({ initial = automatic }: { initial?: Banners
             </select>
           </label>
           {!slides.length ? (
-            <p>Automatic selection is on. Add an offer to customise the carousel.</p>
+            <p>Automatic selection is on. Add an offer to customise the banner.</p>
           ) : (
             <p>Drag slides or use the arrows to reorder.</p>
           )}

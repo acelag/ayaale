@@ -13,8 +13,42 @@
   /* Sits at the bottom of the window when the page above it is short. */
   position: sticky;
   top: 100svh;
-  border-radius: 40px 40px 0 0;
   overflow: hidden;
+  background: none;
+}
+/* A shore: the page's sand runs into sea that deepens to the footer's green. */
+.foot-beach {
+  display: grid;
+  justify-content: center;
+  /* Tucked under the green, so no hairline shows between them. */
+  margin-bottom: -2px;
+  background: linear-gradient(transparent 60%, #0c4037 60%);
+}
+.foot-beach > * {
+  grid-area: 1 / 1;
+  width: max(100vw, 880px);
+  max-width: none;
+  height: auto;
+  mask-image: linear-gradient(#000 88%, transparent);
+}
+/* The moving waves fade in over the still picture, which then steps aside. */
+.foot-beach canvas {
+  opacity: 0;
+  transition: opacity 1.2s;
+}
+.foot-beach[data-ready] canvas {
+  opacity: 1;
+}
+.foot-beach[data-ready] img {
+  visibility: hidden;
+  transition: visibility 0s 1.2s;
+}
+/* Green from edge to edge, starting where the sea ends. */
+.foot-full .foot-wrap {
+  background: #0c4037;
+  box-shadow: 0 0 0 100vmax #0c4037;
+  clip-path: inset(0 -100vmax);
+  position: relative;
 }
 body:has(> .foot-full) {
   min-height: 100svh;
@@ -128,9 +162,6 @@ body:has(> .foot-full) {
   }
 }
 @media (max-width: 640px) {
-  .foot-full {
-    border-radius: 28px 28px 0 0;
-  }
   /* The links left after hiding the bottom menu's own sit in one small block. */
   .foot-content {
     grid-template-columns: 1fr 1fr;

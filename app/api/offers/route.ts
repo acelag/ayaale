@@ -106,6 +106,7 @@ export async function GET(req: Request) {
   if (homepage) {
     const config = validBanners(site?.banners) ? site.banners : automatic;
     const banners = {
+      style: config.style,
       seconds: config.seconds,
       slides: config.slides
         .filter((s) => offers.some((h) => h.id === s.id))
