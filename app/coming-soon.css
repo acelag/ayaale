@@ -6,7 +6,7 @@
   /* Leaves room for the footer's one line. */
   min-height: calc(100svh - 58px);
   overflow: hidden;
-  background: linear-gradient(#fafaf7 45%, #fdeccb);
+  background: linear-gradient(#a8d4ea, #d3e9ee 34%, #fdeed9 58%, #ffe0b3 76%);
 }
 /* Snow falls behind the words, never over them. */
 .soon .snowfall {
@@ -42,8 +42,10 @@
   align-items: center;
   min-height: 44px;
   padding: 0 18px;
-  border: 1px solid #14624f55;
+  border: 1px solid #ffffffc0;
   border-radius: 99px;
+  background: #ffffff80;
+  backdrop-filter: blur(14px);
   color: var(--green);
   font-size: 14px;
   font-weight: 600;
@@ -55,7 +57,7 @@
 }
 .soon-pin summary:hover,
 .soon-pin[open] summary {
-  background: #e7f3ec;
+  background: white;
 }
 .soon-pin summary:focus-visible {
   outline: 2px solid var(--green);
@@ -79,8 +81,7 @@
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   align-items: center;
   gap: 32px 56px;
-  /* On very wide screens the scene rises above its box, so the words make room for it. */
-  padding-block: 36px max(28px, 29.5vw - 460px);
+  padding-block: 36px 28px;
 }
 .soon-body .eyebrow {
   margin: 0;
@@ -94,18 +95,35 @@
 .soon-body > div > p {
   max-width: 520px;
   margin-top: 20px;
+  color: #2c4245;
   font-size: 18px;
   line-height: 1.6;
 }
 .soon .mailJoin {
   display: block;
   padding: 28px;
-  border: 0;
-  border-radius: 24px;
-  background: #0c4037;
+  border: 1px solid #ffffffc0;
+  border-radius: 28px;
+  background: #ffffff80;
+  backdrop-filter: blur(18px) saturate(1.3);
+  box-shadow: 0 18px 50px #1b4a5526;
 }
 .soon .mailJoin h2 {
+  color: #12302c;
   font-size: 28px;
+}
+.soon .mailJoin :is(p, [role="status"]:not(:empty)) {
+  color: #2c4245;
+}
+.soon .mailJoin button {
+  background: #0c4037;
+  color: white;
+}
+.soon .mailJoin button:hover {
+  background: #14624f;
+}
+.soon .mailJoin form > div:has(input:focus-visible) {
+  box-shadow: 0 0 0 3px #14624f;
 }
 .soon .mailJoin form {
   width: 100%;
@@ -116,10 +134,11 @@
 }
 .soon-card {
   padding: 28px;
-  border: 1px solid var(--line);
-  border-radius: 24px;
-  background: white;
-  box-shadow: 0 14px 36px #10292114;
+  border: 1px solid #ffffffc0;
+  border-radius: 28px;
+  background: #ffffff80;
+  backdrop-filter: blur(18px) saturate(1.3);
+  box-shadow: 0 18px 50px #1b4a5526;
 }
 .soon-card .entry {
   width: 100%;
@@ -129,7 +148,7 @@
 }
 .soon-body .soon-card > p {
   margin-top: 16px;
-  color: var(--muted);
+  color: #2c4245;
   font-size: 14px;
 }
 .soon-card a {
