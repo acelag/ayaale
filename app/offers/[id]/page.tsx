@@ -12,10 +12,10 @@ import { pageMeta } from "../../seo";
 import { GoogleAnalytics } from "../../google";
 import { cache } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { allowed, session, settings } from "../../gate";
 import Login from "../../login";
+import LockedPage from "../../locked-page";
 import { publicOffers } from "../../api/offers/store";
 import { money, price, unit, offerPath } from "../../card";
 import { AboutPriceLink } from "../../about-price";
@@ -26,7 +26,7 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ error?: 
 const lookup = cache(async (id: string) => {
   if (!/^[a-zA-Z0-9_-]{1,80}$/.test(id)) return null;
   const s = await settings();
-  if (!(await allowed(s))) return { locked: true as const, offline: !s };
+  if (!(await allowed(s))) return { locked: true as const, offline: !s, snowfall: s?.snowfall };
   const h = (await publicOffers()).find((row) => row.id === id);
   if (!h) return null;
   return { locked: false as const, h, site: s, privateView: !s || s.locked, now: Date.now() };
@@ -47,15 +47,13 @@ export default async function Offer({ params, searchParams }: Props) {
   if (!data) notFound();
   if (data.locked)
     return (
-      <main className="launch">
-        <Link className="wordmark" href="/">
-          ayaale.
-        </Link>
-        <div className="eyebrow">Private preview</div>
-        <h1>View this offer</h1>
-        <p>Enter your preview PIN to continue.</p>
+      <LockedPage
+        title="View this offer"
+        text="Enter your preview PIN to continue."
+        snowfall={data.snowfall}
+      >
         <Login offerId={id} error={data.offline ? "offline" : (await searchParams).error} />
-      </main>
+      </LockedPage>
     );
   const { h, now } = data;
   const plan = stayPlan(h);

@@ -3,9 +3,9 @@ import SiteFooter from "../site-footer";
 import { cache } from "react";
 import { pageMeta } from "../seo";
 import { GoogleAnalytics } from "../google";
-import Link from "next/link";
 import { allowed, settings, session } from "../gate";
 import Login from "../login";
+import LockedPage from "../locked-page";
 import Calendar from "./calendar";
 export const dynamic = "force-dynamic";
 const getSite = cache(settings);
@@ -20,15 +20,13 @@ export default async function CalendarPage({
   const s = await getSite();
   if (!(await allowed(s)))
     return (
-      <main className="launch">
-        <Link className="wordmark" href="/">
-          ayaale.
-        </Link>
-        <div className="eyebrow">Private preview</div>
-        <h1>Sri Lanka holiday calendar</h1>
-        <p>Enter your preview PIN to open the holiday calendar.</p>
+      <LockedPage
+        title="Sri Lanka holiday calendar"
+        text="Enter your preview PIN to open the holiday calendar."
+        snowfall={s?.snowfall}
+      >
         <Login calendar error={s ? (await searchParams).error : "offline"} />
-      </main>
+      </LockedPage>
     );
   const owner = (await session("hotel")) || (await session("super"));
   return (

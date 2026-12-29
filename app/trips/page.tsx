@@ -7,9 +7,9 @@ import SiteFooter from "../site-footer";
 import { cache } from "react";
 import { pageMeta } from "../seo";
 import { GoogleAnalytics } from "../google";
-import Link from "next/link";
 import { allowed, settings, session } from "../gate";
 import Login from "../login";
+import LockedPage from "../locked-page";
 import { member } from "../account/session";
 import Planner from "./planner";
 export const dynamic = "force-dynamic";
@@ -27,16 +27,14 @@ export default async function Trips({
   const s = await getSite();
   if (!(await allowed(s)))
     return (
-      <main className="launch">
+      <LockedPage
+        title="Plan your next trip."
+        text="Enter your preview PIN to open the trip planner."
+        snowfall={s?.snowfall}
+      >
         <KeepInvitation />
-        <Link className="wordmark" href="/">
-          ayaale.
-        </Link>
-        <div className="eyebrow">Private preview</div>
-        <h1>Plan your next trip.</h1>
-        <p>Enter your preview PIN to open the trip planner.</p>
         <Login trips error={s ? (await searchParams).error : "offline"} />
-      </main>
+      </LockedPage>
     );
   const catalogue = await places()
     .then(buildCatalogue)

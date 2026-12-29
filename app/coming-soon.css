@@ -25,6 +25,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  /* The same height with or without the PIN button. */
+  min-height: 64px;
   padding-top: 20px;
 }
 .soon .wordmark {
@@ -111,6 +113,30 @@
 }
 .soon .mailAbout {
   display: inline;
+}
+.soon-card {
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: white;
+  box-shadow: 0 14px 36px #10292114;
+}
+.soon-card .entry {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.soon-body .soon-card > p {
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.soon-card a {
+  color: var(--green);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .train-scene {
   position: relative;
@@ -349,6 +375,7 @@
     margin-top: 14px;
     font-size: 16px;
   }
+  .soon-card,
   .soon .mailJoin {
     padding: 22px 20px;
   }
