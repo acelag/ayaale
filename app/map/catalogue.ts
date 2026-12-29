@@ -18,8 +18,8 @@ export function buildCatalogue(rows: Place[]): Catalogue {
       title: p.name,
       pin: [p.lat, p.lng],
       tags: original?.tags ?? p.category,
-      fee: v?.local ?? (v ? 0 : (original?.fee ?? 0)),
-      unknownFee: v?.local === undefined && (!!v || !original),
+      fee: v?.entryNotApplicable ? 0 : (v?.local ?? (v ? 0 : (original?.fee ?? 0))),
+      unknownFee: !v?.entryNotApplicable && v?.local === undefined && (!!v || !original),
       visit: v,
     });
   }

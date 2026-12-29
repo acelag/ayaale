@@ -1,0 +1,911 @@
+[
+  {
+    "name": "Alawala Devin Penne Ela",
+    "town": "Alawala",
+    "district": "Gampaha",
+    "category": "Nature",
+    "lat": "7.122783",
+    "lng": "80.195525",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=1&outFields=*&f=pjson"
+  },
+  {
+    "name": "Okanda Devalaya",
+    "town": "Okanda",
+    "district": "Ampara",
+    "category": "Temples",
+    "lat": "6.651726",
+    "lng": "81.772769",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=2&outFields=*&f=pjson"
+  },
+  {
+    "name": "Alankuda Beach",
+    "town": "Alankuda",
+    "district": "Puttalam",
+    "category": "Beaches",
+    "lat": "8.05",
+    "lng": "79.716667",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=3&outFields=*&f=pjson"
+  },
+  {
+    "name": "Deegavapi Stupa",
+    "town": "Deegavapi",
+    "district": "Ampara",
+    "category": "Temples",
+    "lat": "7.285287",
+    "lng": "81.797839",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=5&outFields=*&f=pjson"
+  },
+  {
+    "name": "Angurukaramulla Temple",
+    "town": "Negombo",
+    "district": "Gampaha",
+    "category": "Temples",
+    "lat": "7.209498",
+    "lng": "79.854007",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=7&outFields=*&f=pjson"
+  },
+  {
+    "name": "Arcade Independence Square",
+    "town": "Colombo",
+    "district": "Colombo",
+    "category": "Heritage",
+    "lat": "6.902506",
+    "lng": "79.868916",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=9&outFields=*&f=pjson"
+  },
+  {
+    "name": "Pottuvil Point",
+    "town": "Pottuvil",
+    "district": "Ampara",
+    "category": "Beaches",
+    "lat": "6.840408",
+    "lng": "81.836848",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=11&outFields=*&f=pjson"
+  },
+  {
+    "name": "Asupini Ella",
+    "town": "Aranayaka",
+    "district": "Kegalle",
+    "category": "Waterfalls",
+    "lat": "7.117772",
+    "lng": "80.485695",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=12&outFields=*&f=pjson"
+  },
+  {
+    "name": "Attanagalla Raja Maha Viharaya",
+    "town": "Attanagalla",
+    "district": "Gampaha",
+    "category": "Temples",
+    "lat": "7.113775",
+    "lng": "80.135479",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=13&outFields=*&f=pjson"
+  },
+  {
+    "name": "Aukana Buddha Statue",
+    "town": "Aukana",
+    "district": "Anuradhapura",
+    "category": "Heritage",
+    "lat": "8.010786",
+    "lng": "80.51282",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=14&outFields=*&f=pjson"
+  },
+  {
+    "name": "Bambarakanda Falls",
+    "town": "Kalupahana",
+    "district": "Badulla",
+    "category": "Waterfalls",
+    "lat": "6.773143",
+    "lng": "80.826333",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=17&outFields=*&f=pjson"
+  },
+  {
+    "name": "Thoppigala",
+    "town": "Thoppigala",
+    "district": "Batticaloa",
+    "category": "Nature",
+    "lat": "7.831752",
+    "lng": "81.444225",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=19&outFields=*&f=pjson"
+  },
+  {
+    "name": "Beira Lake",
+    "town": "Colombo",
+    "district": "Colombo",
+    "category": "Nature",
+    "lat": "6.929491",
+    "lng": "79.854159",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=20&outFields=*&f=pjson"
+  },
+  {
+    "name": "Bellanwila Raja Maha Viharaya",
+    "town": "Bellanwila",
+    "district": "Colombo",
+    "category": "Temples",
+    "lat": "6.845649",
+    "lng": "79.890041",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=21&outFields=*&f=pjson"
+  },
+  {
+    "name": "Beruwala Lighthouse",
+    "town": "Beruwala",
+    "district": "Kalutara",
+    "category": "Heritage",
+    "lat": "6.463329",
+    "lng": "79.96912",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=23&outFields=*&f=pjson"
+  },
+  {
+    "name": "Buddhangala Monastery",
+    "town": "Ampara",
+    "district": "Ampara",
+    "category": "Temples",
+    "lat": "7.331838",
+    "lng": "81.703643",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=26&outFields=*&f=pjson"
+  },
+  {
+    "name": "Budugala",
+    "town": "Budugala",
+    "district": "Ratnapura",
+    "category": "Heritage",
+    "lat": "6.632592",
+    "lng": "80.87541",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=27&outFields=*&f=pjson"
+  },
+  {
+    "name": "Bundala National Park",
+    "town": "Bundala",
+    "district": "Hambantota",
+    "category": "Wildlife",
+    "lat": "6.175162",
+    "lng": "81.196843",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=28&outFields=*&f=pjson"
+  },
+  {
+    "name": "Colombo Gold Center",
+    "town": "Colombo",
+    "district": "Colombo",
+    "category": "Other",
+    "lat": "6.940034",
+    "lng": "79.85312",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=30&outFields=*&f=pjson"
+  },
+  {
+    "name": "Colombo Racecourse",
+    "town": "Colombo",
+    "district": "Colombo",
+    "category": "Heritage",
+    "lat": "6.905514",
+    "lng": "79.863423",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=31&outFields=*&f=pjson"
+  },
+  {
+    "name": "Dambakolapatuna Viharaya",
+    "town": "Dambakolapatuna",
+    "district": "Jaffna",
+    "category": "Temples",
+    "lat": "9.786543",
+    "lng": "79.947681",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=33&outFields=*&f=pjson"
+  },
+  {
+    "name": "Dehiwala Zoo",
+    "town": "Dehiwala",
+    "district": "Colombo",
+    "category": "Wildlife",
+    "lat": "6.856507",
+    "lng": "79.873314",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=35&outFields=*&f=pjson"
+  },
+  {
+    "name": "Delft Baobab Tree",
+    "town": "Delft",
+    "district": "Jaffna",
+    "category": "Nature",
+    "lat": "9.481403",
+    "lng": "79.717569",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=36&outFields=*&f=pjson"
+  },
+  {
+    "name": "Delft Dutch Fort",
+    "town": "Delft",
+    "district": "Jaffna",
+    "category": "Heritage",
+    "lat": "9.48462",
+    "lng": "79.698515",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=37&outFields=*&f=pjson"
+  },
+  {
+    "name": "Delft Growing Stone",
+    "town": "Delft",
+    "district": "Jaffna",
+    "category": "Nature",
+    "lat": "9.502059",
+    "lng": "79.704008",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=38&outFields=*&f=pjson"
+  },
+  {
+    "name": "Delft Temple",
+    "town": "Delft",
+    "district": "Jaffna",
+    "category": "Temples",
+    "lat": "9.503582",
+    "lng": "79.693022",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=40&outFields=*&f=pjson"
+  },
+  {
+    "name": "Devon Falls",
+    "town": "Talawakelle",
+    "district": "Nuwara Eliya",
+    "category": "Waterfalls",
+    "lat": "6.951354",
+    "lng": "80.630017",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=42&outFields=*&f=pjson"
+  },
+  {
+    "name": "Batatota Cave Temple",
+    "town": "Kuruwita",
+    "district": "Ratnapura",
+    "category": "Temples",
+    "lat": "6.749169",
+    "lng": "80.393143",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=43&outFields=*&f=pjson"
+  },
+  {
+    "name": "Diyaluma Falls",
+    "town": "Koslanda",
+    "district": "Badulla",
+    "category": "Waterfalls",
+    "lat": "6.733187",
+    "lng": "81.031331",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=44&outFields=*&f=pjson"
+  },
+  {
+    "name": "Diyatha Uyana",
+    "town": "Battaramulla",
+    "district": "Colombo",
+    "category": "Nature",
+    "lat": "6.904511",
+    "lng": "79.909807",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=45&outFields=*&f=pjson"
+  },
+  {
+    "name": "Dowa Rock Temple",
+    "town": "Dowa",
+    "district": "Badulla",
+    "category": "Temples",
+    "lat": "6.856366",
+    "lng": "81.022152",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=48&outFields=*&f=pjson"
+  },
+  {
+    "name": "Dunhinda Falls",
+    "town": "Badulla",
+    "district": "Badulla",
+    "category": "Waterfalls",
+    "lat": "7.017293",
+    "lng": "81.063305",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=49&outFields=*&f=pjson"
+  },
+  {
+    "name": "Old Colombo Dutch Hospital",
+    "town": "Colombo",
+    "district": "Colombo",
+    "category": "Heritage",
+    "lat": "6.933675",
+    "lng": "79.843503",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=50&outFields=*&f=pjson"
+  },
+  {
+    "name": "Galle Fort",
+    "town": "Galle",
+    "district": "Galle",
+    "category": "Heritage",
+    "lat": "6.025003",
+    "lng": "80.218058",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=54&outFields=*&f=pjson"
+  },
+  {
+    "name": "Gonagolla Monastery",
+    "town": "Gonagolla",
+    "district": "Ampara",
+    "category": "Temples",
+    "lat": "7.435069",
+    "lng": "81.628511",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=57&outFields=*&f=pjson"
+  },
+  {
+    "name": "Green Path",
+    "town": "Colombo",
+    "district": "Colombo",
+    "category": "Other",
+    "lat": "6.911612",
+    "lng": "79.860577",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=59&outFields=*&f=pjson"
+  },
+  {
+    "name": "Hamilton Canal",
+    "town": "Wattala",
+    "district": "Gampaha",
+    "category": "Heritage",
+    "lat": "7.001533",
+    "lng": "79.871197",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=62&outFields=*&f=pjson"
+  },
+  {
+    "name": "Henarathgoda Botanical Garden",
+    "town": "Gampaha",
+    "district": "Gampaha",
+    "category": "Nature",
+    "lat": "7.099303",
+    "lng": "79.985708",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=65&outFields=*&f=pjson"
+  },
+  {
+    "name": "Hikkaduwa Beach",
+    "town": "Hikkaduwa",
+    "district": "Galle",
+    "category": "Beaches",
+    "lat": "6.13954",
+    "lng": "80.104979",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=66&outFields=*&f=pjson"
+  },
+  {
+    "name": "Horton Plains National Park",
+    "town": "Ohiya",
+    "district": "Nuwara Eliya",
+    "category": "Nature",
+    "lat": "6.802193",
+    "lng": "80.807244",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=67&outFields=*&f=pjson"
+  },
+  {
+    "name": "Wahawa Hot Springs",
+    "town": "Wahawa",
+    "district": "Ampara",
+    "category": "Nature",
+    "lat": "7.531116",
+    "lng": "81.345442",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=68&outFields=*&f=pjson"
+  },
+  {
+    "name": "Huluganga Falls",
+    "town": "Huluganga",
+    "district": "Kandy",
+    "category": "Waterfalls",
+    "lat": "7.401217",
+    "lng": "80.7421",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=69&outFields=*&f=pjson"
+  },
+  {
+    "name": "Jathika Namal Uyana",
+    "town": "Galkiriyagama",
+    "district": "Anuradhapura",
+    "category": "Nature",
+    "lat": "7.906912",
+    "lng": "80.581284",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=71&outFields=*&f=pjson"
+  },
+  {
+    "name": "Jungle Beach",
+    "town": "Unawatuna",
+    "district": "Galle",
+    "category": "Beaches",
+    "lat": "6.018866",
+    "lng": "80.239664",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=73&outFields=*&f=pjson"
+  },
+  {
+    "name": "Kadurugoda Temple",
+    "town": "Chunnakam",
+    "district": "Jaffna",
+    "category": "Temples",
+    "lat": "9.740189",
+    "lng": "79.997807",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=74&outFields=*&f=pjson"
+  },
+  {
+    "name": "Kalpitiya Beach",
+    "town": "Kalpitiya",
+    "district": "Puttalam",
+    "category": "Beaches",
+    "lat": "8.228395",
+    "lng": "79.731079",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=75&outFields=*&f=pjson"
+  },
+  {
+    "name": "Kalutara Bodhiya",
+    "town": "Kalutara",
+    "district": "Kalutara",
+    "category": "Temples",
+    "lat": "6.586866",
+    "lng": "79.960188",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=76&outFields=*&f=pjson"
+  },
+  {
+    "name": "Kataragama Temple",
+    "town": "Kataragama",
+    "district": "Monaragala",
+    "category": "Temples",
+    "lat": "6.425921",
+    "lng": "81.324421",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=77&outFields=*&f=pjson"
+  },
+  {
+    "name": "Kelaniya Raja Maha Viharaya",
+    "town": "Kelaniya",
+    "district": "Gampaha",
+    "category": "Temples",
+    "lat": "6.952082",
+    "lng": "79.918528",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=79&outFields=*&f=pjson"
+  },
+  {
+    "name": "Kirinda Temple",
+    "town": "Kirinda",
+    "district": "Hambantota",
+    "category": "Temples",
+    "lat": "6.21333",
+    "lng": "81.335336",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=80&outFields=*&f=pjson"
+  },
+  {
+    "name": "Koggala Beach",
+    "town": "Koggala",
+    "district": "Galle",
+    "category": "Beaches",
+    "lat": "5.992334",
+    "lng": "80.310563",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=81&outFields=*&f=pjson"
+  },
+  {
+    "name": "Koneswaram Kovil",
+    "town": "Trincomalee",
+    "district": "Trincomalee",
+    "category": "Temples",
+    "lat": "8.582766",
+    "lng": "81.245473",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=82&outFields=*&f=pjson"
+  },
+  {
+    "name": "Kosgoda Beach",
+    "town": "Kosgoda",
+    "district": "Galle",
+    "category": "Beaches",
+    "lat": "6.335442",
+    "lng": "80.033931",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=83&outFields=*&f=pjson"
+  },
+  {
+    "name": "Kudumbigala Monastery",
+    "town": "Panama",
+    "district": "Ampara",
+    "category": "Temples",
+    "lat": "6.67211",
+    "lng": "81.744354",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=86&outFields=*&f=pjson"
+  },
+  {
+    "name": "Lahugala Kitulana National Park",
+    "town": "Lahugala",
+    "district": "Ampara",
+    "category": "Wildlife",
+    "lat": "6.91388",
+    "lng": "81.756825",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=88&outFields=*&f=pjson"
+  },
+  {
+    "name": "Laxapana Falls",
+    "town": "Norton Bridge",
+    "district": "Nuwara Eliya",
+    "category": "Waterfalls",
+    "lat": "6.899422",
+    "lng": "80.500741",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=89&outFields=*&f=pjson"
+  },
+  {
+    "name": "Lionel Wendt Art Centre",
+    "town": "Colombo",
+    "district": "Colombo",
+    "category": "Other",
+    "lat": "6.906705",
+    "lng": "79.860545",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=90&outFields=*&f=pjson"
+  },
+  {
+    "name": "Maduwanwela Walawwa",
+    "town": "Maduwanwela",
+    "district": "Ratnapura",
+    "category": "Heritage",
+    "lat": "6.376718",
+    "lng": "80.709",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=94&outFields=*&f=pjson"
+  },
+  {
+    "name": "Magul Maha Viharaya",
+    "town": "Lahugala",
+    "district": "Ampara",
+    "category": "Temples",
+    "lat": "6.867347",
+    "lng": "81.736652",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=95&outFields=*&f=pjson"
+  },
+  {
+    "name": "Maligathenna Raja Maha Viharaya",
+    "town": "Maligathenna",
+    "district": "Gampaha",
+    "category": "Temples",
+    "lat": "7.174495",
+    "lng": "80.060652",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=97&outFields=*&f=pjson"
+  },
+  {
+    "name": "Meemure",
+    "town": "Meemure",
+    "district": "Kandy",
+    "category": "Nature",
+    "lat": "7.432876",
+    "lng": "80.844912",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=98&outFields=*&f=pjson"
+  },
+  {
+    "name": "Minneriya National Park",
+    "town": "Minneriya",
+    "district": "Polonnaruwa",
+    "category": "Wildlife",
+    "lat": "8.030731",
+    "lng": "80.827295",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=99&outFields=*&f=pjson"
+  },
+  {
+    "name": "Mirissa Beach",
+    "town": "Mirissa",
+    "district": "Matara",
+    "category": "Beaches",
+    "lat": "5.944783",
+    "lng": "80.458777",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=100&outFields=*&f=pjson"
+  },
+  {
+    "name": "Muhudu Maha Viharaya",
+    "town": "Pottuvil",
+    "district": "Ampara",
+    "category": "Temples",
+    "lat": "6.868471",
+    "lng": "81.840506",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=101&outFields=*&f=pjson"
+  },
+  {
+    "name": "Nagadeepa Purana Viharaya",
+    "town": "Nainativu",
+    "district": "Jaffna",
+    "category": "Temples",
+    "lat": "9.609551",
+    "lng": "79.770699",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=103&outFields=*&f=pjson"
+  },
+  {
+    "name": "Neelagiri Stupa",
+    "town": "Lahugala",
+    "district": "Ampara",
+    "category": "Heritage",
+    "lat": "6.899501",
+    "lng": "81.793728",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=106&outFields=*&f=pjson"
+  },
+  {
+    "name": "Negombo Beach",
+    "town": "Negombo",
+    "district": "Gampaha",
+    "category": "Beaches",
+    "lat": "7.237816",
+    "lng": "79.841018",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=107&outFields=*&f=pjson"
+  },
+  {
+    "name": "Nilavarai Well",
+    "town": "Nilavarai",
+    "district": "Jaffna",
+    "category": "Nature",
+    "lat": "9.752709",
+    "lng": "80.09119",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=111&outFields=*&f=pjson"
+  },
+  {
+    "name": "Nilaveli Beach",
+    "town": "Nilaveli",
+    "district": "Trincomalee",
+    "category": "Beaches",
+    "lat": "8.692733",
+    "lng": "81.188529",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=112&outFields=*&f=pjson"
+  },
+  {
+    "name": "Okanda Beach",
+    "town": "Okanda",
+    "district": "Ampara",
+    "category": "Beaches",
+    "lat": "6.649918",
+    "lng": "81.772777",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=114&outFields=*&f=pjson"
+  },
+  {
+    "name": "Panavitiya Ambalama",
+    "town": "Dambadeniya",
+    "district": "Kurunegala",
+    "category": "Heritage",
+    "lat": "7.406601",
+    "lng": "80.171624",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=118&outFields=*&f=pjson"
+  },
+  {
+    "name": "Pettah Floating Market",
+    "town": "Colombo",
+    "district": "Colombo",
+    "category": "Other",
+    "lat": "6.932938",
+    "lng": "79.855409",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=121&outFields=*&f=pjson"
+  },
+  {
+    "name": "Pigeon Island National Park",
+    "town": "Nilaveli",
+    "district": "Trincomalee",
+    "category": "Wildlife",
+    "lat": "8.722112",
+    "lng": "81.204543",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=123&outFields=*&f=pjson"
+  },
+  {
+    "name": "Pinnawala Elephant Orphanage",
+    "town": "Pinnawala",
+    "district": "Kegalle",
+    "category": "Wildlife",
+    "lat": "7.300896",
+    "lng": "80.387585",
+    "source": "https://nationalzoo.gov.lk/pinnawala-elephant-orphanage/",
+    "description": "Watch the elephants at Pinnawala and see the herd walk to the Ma Oya river for bathing.",
+    "opens": "08:30",
+    "closes": "18:00",
+    "tips": "The ticket counter closes at 17:00. The main herd normally heads to the river at 10:00 and 14:00. Ask the ticket office about SAARC and combined zoo tickets.",
+    "local": "295",
+    "child": "118",
+    "foreign": "17.70",
+    "foreignChild": "8.85",
+    "foreignCurrency": "USD"
+  },
+  {
+    "name": "Piyangala Forest Hermitage",
+    "town": "Piyangala",
+    "district": "Ampara",
+    "category": "Temples",
+    "lat": "7.495774",
+    "lng": "81.631593",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=126&outFields=*&f=pjson"
+  },
+  {
+    "name": "Point Pedro",
+    "town": "Point Pedro",
+    "district": "Jaffna",
+    "category": "Nature",
+    "lat": "9.794155",
+    "lng": "80.220752",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=127&outFields=*&f=pjson"
+  },
+  {
+    "name": "Rajagala Archaeological Reserve",
+    "town": "Rajagala",
+    "district": "Ampara",
+    "category": "Heritage",
+    "lat": "7.490807",
+    "lng": "81.617208",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=128&outFields=*&f=pjson"
+  },
+  {
+    "name": "Rambakan Oya Reservoir",
+    "town": "Maha Oya",
+    "district": "Ampara",
+    "category": "Nature",
+    "lat": "7.49841",
+    "lng": "81.378043",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=129&outFields=*&f=pjson"
+  },
+  {
+    "name": "Rambodagalla Buddha Statue",
+    "town": "Rambodagalla",
+    "district": "Kurunegala",
+    "category": "Temples",
+    "lat": "7.515635",
+    "lng": "80.504184",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=130&outFields=*&f=pjson"
+  },
+  {
+    "name": "Ravana Falls",
+    "town": "Ella",
+    "district": "Badulla",
+    "category": "Waterfalls",
+    "lat": "6.840527",
+    "lng": "81.054634",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=132&outFields=*&f=pjson"
+  },
+  {
+    "name": "Richmond Castle",
+    "town": "Kalutara",
+    "district": "Kalutara",
+    "category": "Heritage",
+    "lat": "6.601561",
+    "lng": "79.975275",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=133&outFields=*&f=pjson"
+  },
+  {
+    "name": "Ridi Viharaya",
+    "town": "Ridigama",
+    "district": "Kurunegala",
+    "category": "Temples",
+    "lat": "7.537339",
+    "lng": "80.491977",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=134&outFields=*&f=pjson"
+  },
+  {
+    "name": "Sangamankanda Point",
+    "town": "Sangamankanda",
+    "district": "Ampara",
+    "category": "Nature",
+    "lat": "7.025935",
+    "lng": "81.878309",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=136&outFields=*&f=pjson"
+  },
+  {
+    "name": "Seema Malakaya",
+    "town": "Colombo",
+    "district": "Colombo",
+    "category": "Temples",
+    "lat": "6.916832",
+    "lng": "79.854593",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=137&outFields=*&f=pjson"
+  },
+  {
+    "name": "Senanayake Samudraya",
+    "town": "Inginiyagala",
+    "district": "Ampara",
+    "category": "Nature",
+    "lat": "7.22788",
+    "lng": "81.535408",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=138&outFields=*&f=pjson"
+  },
+  {
+    "name": "Sinharaja Forest Reserve",
+    "town": "Kalawana",
+    "district": "Ratnapura",
+    "category": "Nature",
+    "lat": "6.389637",
+    "lng": "80.501088",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=141&outFields=*&f=pjson"
+  },
+  {
+    "name": "St. Clair’s Falls",
+    "town": "Talawakelle",
+    "district": "Nuwara Eliya",
+    "category": "Waterfalls",
+    "lat": "6.951754",
+    "lng": "80.648158",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=145&outFields=*&f=pjson"
+  },
+  {
+    "name": "Nagapooshani Amman Kovil",
+    "town": "Nainativu",
+    "district": "Jaffna",
+    "category": "Temples",
+    "lat": "9.612936",
+    "lng": "79.769669",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=148&outFields=*&f=pjson"
+  },
+  {
+    "name": "Maha Oya Hot Springs",
+    "town": "Maha Oya",
+    "district": "Ampara",
+    "category": "Nature",
+    "lat": "7.431286",
+    "lng": "81.33296",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=149&outFields=*&f=pjson"
+  },
+  {
+    "name": "National Basilica of Our Lady of Lanka",
+    "town": "Ragama",
+    "district": "Gampaha",
+    "category": "Heritage",
+    "lat": "7.036762",
+    "lng": "79.931512",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=150&outFields=*&f=pjson"
+  },
+  {
+    "name": "Ape Gama",
+    "town": "Battaramulla",
+    "district": "Colombo",
+    "category": "Heritage",
+    "lat": "6.891276",
+    "lng": "79.922249",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=152&outFields=*&f=pjson"
+  },
+  {
+    "name": "Udawalawe National Park",
+    "town": "Udawalawe",
+    "district": "Ratnapura",
+    "category": "Wildlife",
+    "lat": "6.472865",
+    "lng": "81.063191",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=153&outFields=*&f=pjson"
+  },
+  {
+    "name": "Victoria Park",
+    "town": "Nuwara Eliya",
+    "district": "Nuwara Eliya",
+    "category": "Nature",
+    "lat": "6.970547",
+    "lng": "80.768247",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=157&outFields=*&f=pjson"
+  },
+  {
+    "name": "Viharamahadevi Park",
+    "town": "Colombo",
+    "district": "Colombo",
+    "category": "Nature",
+    "lat": "6.913476",
+    "lng": "79.861837",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=158&outFields=*&f=pjson"
+  },
+  {
+    "name": "Warana Raja Maha Viharaya",
+    "town": "Warana",
+    "district": "Gampaha",
+    "category": "Temples",
+    "lat": "7.102883",
+    "lng": "80.074795",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=160&outFields=*&f=pjson"
+  },
+  {
+    "name": "Wasgamuwa National Park",
+    "town": "Wasgamuwa",
+    "district": "Matale",
+    "category": "Wildlife",
+    "lat": "7.753114",
+    "lng": "80.92043",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=161&outFields=*&f=pjson"
+  },
+  {
+    "name": "Wilpattu National Park",
+    "town": "Wilpattu",
+    "district": "Anuradhapura",
+    "category": "Wildlife",
+    "lat": "8.456457",
+    "lng": "80.047982",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=165&outFields=*&f=pjson"
+  },
+  {
+    "name": "Wolvendaal Church",
+    "town": "Colombo",
+    "district": "Colombo",
+    "category": "Heritage",
+    "lat": "6.9421",
+    "lng": "79.859",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=166&outFields=*&f=pjson"
+  },
+  {
+    "name": "Yala National Park",
+    "town": "Palatupana",
+    "district": "Hambantota",
+    "category": "Wildlife",
+    "lat": "6.279281",
+    "lng": "81.401821",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=167&outFields=*&f=pjson"
+  },
+  {
+    "name": "Yapahuwa Rock Fortress",
+    "town": "Yapahuwa",
+    "district": "Kurunegala",
+    "category": "Heritage",
+    "lat": "7.816953",
+    "lng": "80.317363",
+    "source": "https://gisapps.nsdi.gov.lk/server/rest/services/SLNSDI/Economy/MapServer/8/query?objectIds=168&outFields=*&f=pjson"
+  }
+]

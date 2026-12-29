@@ -311,11 +311,13 @@ export function generateDay(
         " min travel from " +
         (result.length ? "previous attraction" : startingPin ? "hotel" : "city centre") +
         " · travel included" +
-        (s.unknownFee
-          ? " · entry fee unknown"
-          : s.visit?.local !== undefined
-            ? " · local adult rate"
-            : " · estimated allowance"),
+        (s.visit?.entryNotApplicable
+          ? " · entry fee not applicable"
+          : s.unknownFee
+            ? " · entry fee unknown"
+            : s.visit?.local !== undefined
+              ? " · local adult rate"
+              : " · estimated allowance"),
     });
     last = s.pin;
     lastEnd = m + duration;

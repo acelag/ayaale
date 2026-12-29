@@ -1,7 +1,10 @@
 "use client";
+import FetchPlace from "./fetch-place";
+import { Coverage, PlaceImport } from "./place-tools";
+import { todayInSriLanka, reviewState, matchesStatus, districtWarning } from "../map/place-review";
+import { isMapSource } from "../map/visit";
 import VisitorFields from "./visitor-fields";
-import { placeNames } from "../map/place";
-import { plain } from "../plain";
+import { filterPlaces } from "../map/place-filter";
 import Explore from "../map/explore";
 import dynamic from "next/dynamic";
 import { useEffect, useState, useCallback, useMemo } from "react";
@@ -15,21 +18,26 @@ export default function Places() {
     [notice, tell] = useState(""),
     [busy, saving] = useState(false);
   const [query, search] = useState(""),
-    [status, filter] = useState("");
-  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Colombo" });
-  const state = (p: Place) =>
-    !p.published
-      ? "Draft"
-      : p.visit?.review && p.visit.review <= today
-        ? "Review due"
-        : !p.visit?.entrance
-          ? "Check entrance"
-          : "Published";
-  const visible = items?.filter(
-    (p) =>
-      (!status || state(p) === status) &&
-      plain([...placeNames(p), p.town, p.district].join(" ")).includes(plain(query)),
+    [status, filter] = useState(""),
+    [district, setDistrict] = useState(""),
+    [town, setTown] = useState(""),
+    [category, setCategory] = useState("");
+  const [nearby, setNearby] = useState("");
+  const today = todayInSriLanka();
+  function select(d: string, status: string) {
+    search("");
+    filter(status);
+    setDistrict(d);
+    setTown("");
+    setCategory("");
+  }
+  const towns = [
+    ...new Set(items?.filter((p) => !district || p.district === district).map((p) => p.town)),
+  ].sort();
+  const visible = filterPlaces(items ?? [], { q: query, district, town, category }).filter((p) =>
+    matchesStatus(p, status, today),
   );
+  const filtered = query || district || town || category || status;
   useEffect(() => {
     const c = new AbortController();
     fetch("/api/places?manage=1", { signal: c.signal, cache: "no-store" })
@@ -43,6 +51,7 @@ export default function Places() {
     return () => c.abort();
   }, []);
   function open(p: Partial<Place>) {
+    setNearby("");
     edit(p);
     tell("");
     window.scrollTo(0, 0);
@@ -54,6 +63,7 @@ export default function Places() {
       const r = await fetch("/api/places", { method: "POST", body: new FormData(form) });
       const value = await r.json();
       if (!r.ok) {
+        setNearby(value.canConfirm ? value.duplicate : "");
         tell(value.error);
         return;
       }
@@ -78,6 +88,15 @@ export default function Places() {
         >
           <fieldset disabled={busy}>
             <h2>{draft.id ? "Edit place" : "Add a place"}</h2>
+            {districtWarning(draft) && <p className="district-warning">{districtWarning(draft)}</p>}
+            {draft.visit?.source && /^https?:\/\//i.test(draft.visit.source) && (
+              <a href={draft.visit.source} target="_blank" rel="noreferrer">
+                {isMapSource(draft.visit.source)
+                  ? "View map data (JSON)"
+                  : "View visitor information"}{" "}
+                ↗
+              </a>
+            )}
             <input type="hidden" name="id" value={draft.id ?? ""} />
             <input type="hidden" name="revision" value={draft.revision ?? ""} />
             <div className="place-fields">
@@ -108,6 +127,7 @@ export default function Places() {
                 <input required maxLength={80} name="town" defaultValue={draft.town} />
               </label>
             </div>
+            <FetchPlace />
             <label>
               Visitor guide
               <textarea
@@ -134,13 +154,17 @@ export default function Places() {
               <input type="checkbox" name="published" defaultChecked={draft.published} />
               Publish on the map and in the trip planner
             </label>
-            {!draft.published && (
-              <p>
-                To publish, add a visitor guide, verify the entrance and record a source, last check
-                and next review date.
-              </p>
-            )}
+            <p>
+              To publish, add a visitor guide, verify the entrance and record a source, last check
+              and next review date.
+            </p>
             <p role="alert">{notice}</p>
+            {nearby && (
+              <label className="place-check">
+                <input type="checkbox" name="distinct" value={nearby} />I checked the nearby pin and
+                this is a different place.
+              </label>
+            )}
             <div className="place-actions">
               <button className="place-save">{busy ? "Saving…" : "Save place"}</button>
               <button
@@ -168,11 +192,24 @@ export default function Places() {
           <p role="status">{notice}</p>
           {items && (
             <>
-              <p>Choose a pin to edit a place. Only super admins can see drafts.</p>
-              <Explore items={items} onEdit={open} />
-              <h2>
-                Places ({visible?.length} of {items.length})
-              </h2>
+              <Coverage items={items} today={today} select={select} />
+              <PlaceImport
+                added={(rows) => {
+                  set((old) => [...rows, ...(old ?? [])]);
+                  select("", "Draft");
+                  tell("");
+                }}
+              />
+              <div className="place-actions">
+                <h2 aria-live="polite">
+                  Places ({visible.length} of {items.length})
+                </h2>
+                {filtered && (
+                  <button type="button" onClick={() => select("", "")}>
+                    Clear filters
+                  </button>
+                )}
+              </div>
               <div className="place-fields">
                 <label>
                   Find a place
@@ -187,15 +224,65 @@ export default function Places() {
                   Status
                   <select value={status} onChange={(e) => filter(e.target.value)}>
                     <option value="">All statuses</option>
-                    {["Published", "Check entrance", "Draft", "Review due"].map((s) => (
+                    {[
+                      "Published",
+                      "Draft",
+                      "Verified",
+                      "Ready to publish",
+                      "Check district",
+                      "Check entrance",
+                      "Incomplete",
+                      "Review due",
+                    ].map((s) => (
                       <option key={s}>{s}</option>
                     ))}
                   </select>
                 </label>
+                <label>
+                  District
+                  <select
+                    value={district}
+                    onChange={(e) => {
+                      setDistrict(e.target.value);
+                      setTown("");
+                    }}
+                  >
+                    <option value="">All districts</option>
+                    {districts.map((d) => (
+                      <option key={d}>{d}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Town
+                  <select value={town} onChange={(e) => setTown(e.target.value)}>
+                    <option value="">All towns</option>
+                    {towns.map((t) => (
+                      <option key={t}>{t}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Category
+                  <select value={category} onChange={(e) => setCategory(e.target.value)}>
+                    <option value="">All categories</option>
+                    {categories.map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </select>
+                </label>
               </div>
+              {visible.length ? (
+                <>
+                  <p>Choose a pin to edit a place. Only super admins can see drafts.</p>
+                  <Explore items={visible} onEdit={open} />
+                </>
+              ) : (
+                <p role="status">No places match these filters.</p>
+              )}
             </>
           )}
-          {visible?.map((p) => (
+          {visible.map((p) => (
             <button key={p.id} className="place-item" onClick={() => open(p)}>
               <span>
                 {p.name}
@@ -203,7 +290,11 @@ export default function Places() {
                   {p.town} · {p.district} District
                 </small>
               </span>
-              <small>{state(p)}</small>Edit
+              <small>
+                {p.published ? "Published" : "Draft"} · {reviewState(p, today)}
+                {p.visit?.review ? " · Review " + p.visit.review : ""}
+              </small>
+              Edit
             </button>
           ))}
         </>

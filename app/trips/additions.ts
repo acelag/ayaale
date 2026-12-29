@@ -87,9 +87,12 @@ export function buildItem(
       area: place.area ?? spot?.area ?? dayCity(trip, day),
       closes: place.visit?.closes,
       spot: place.id,
-      cost: (place.visit?.local ?? (place.visit ? 0 : (spot?.fee ?? 0))) * trip.people,
-      notes:
-        place.visit?.local !== undefined
+      cost: place.visit?.entryNotApplicable
+        ? 0
+        : (place.visit?.local ?? (place.visit ? 0 : (spot?.fee ?? 0))) * trip.people,
+      notes: place.visit?.entryNotApplicable
+        ? "Added from the Ayaale map. Entry fee not applicable."
+        : place.visit?.local !== undefined
           ? "Added from the Ayaale map. Based on the local adult rate."
           : "Added from the Ayaale map. Check opening times and entry fees.",
     };

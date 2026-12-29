@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { cities } from "../trips/sri-lanka";
 import { days, feeLabels } from "../map/visit";
 import type { Place } from "../map/place";
 export default function VisitorFields({ place }: { place: Partial<Place> }) {
   const v = place.visit ?? {};
+  const [noEntry, setNoEntry] = useState(!!v.entryNotApplicable);
   return (
     <>
       <h3>Names and trip planning</h3>
@@ -88,27 +90,71 @@ export default function VisitorFields({ place }: { place: Partial<Place> }) {
           </label>
         ))}
       </div>
-      <h3>Fees in LKR</h3>
-      <p>Enter 0 for free admission. A blank fee stays unknown.</p>
-      <div className="place-fields">
-        {Object.entries(feeLabels).map(([key, label]) => (
-          <label key={key}>
-            {label}
-            <input
-              type="number"
-              min={0}
-              max={100000000}
-              step="0.01"
-              name={key}
-              placeholder="Unknown"
-              defaultValue={v[key as keyof typeof feeLabels]}
-            />
-          </label>
-        ))}
+      <h3>Entry and parking fees</h3>
+      <label className="place-check">
+        <input
+          type="checkbox"
+          name="entryNotApplicable"
+          checked={noEntry}
+          onChange={(e) => setNoEntry(e.target.checked)}
+        />
+        Entry fee not applicable
+      </label>
+      {noEntry && <p>Saving removes ticket prices. Parking is separate.</p>}
+      <div hidden={noEntry}>
+        <label>
+          Foreign ticket currency
+          <select
+            disabled={noEntry}
+            name="foreignCurrency"
+            defaultValue={v.foreignCurrency ?? "LKR"}
+          >
+            <option value="LKR">LKR · Sri Lankan rupees</option>
+            <option value="USD">USD · US dollars</option>
+          </select>
+        </label>
+        <p>
+          Local tickets and parking use LKR. Enter 0 for free admission. A blank fee stays unknown.
+        </p>
+        <div className="place-fields">
+          {Object.entries(feeLabels)
+            .filter(([key]) => key !== "parkingFee")
+            .map(([key, label]) => (
+              <label key={key}>
+                {label}
+                <input
+                  type="number"
+                  min={0}
+                  max={100000000}
+                  step="0.01"
+                  disabled={noEntry}
+                  name={key}
+                  placeholder="Unknown"
+                  defaultValue={v[key as keyof typeof feeLabels]}
+                />
+              </label>
+            ))}
+        </div>
       </div>
+      <label>
+        Parking (LKR)
+        <input
+          type="number"
+          name="parkingFee"
+          min={0}
+          max={100000000}
+          step="0.01"
+          placeholder="Unknown"
+          defaultValue={v.parkingFee}
+        />
+      </label>
+      <label>
+        Visitor contact number
+        <input name="phone" type="tel" maxLength={30} defaultValue={v.phone} />
+      </label>
       <h3>Verification</h3>
       <label>
-        Source URL
+        Visitor information URL
         <input
           type="url"
           name="source"

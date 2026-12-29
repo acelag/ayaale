@@ -94,7 +94,7 @@ type Row = { id: string; payload: Place; cover?: string | null };
 function read(): Row[] {
   return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : [];
 }
-async function db(query: string, body?: Row): Promise<Row[]> {
+async function db(query: string, body?: Row | Row[]): Promise<Row[]> {
   const key = process.env.SUPABASE_SECRET_KEY!;
   const r = await fetch(process.env.NEXT_PUBLIC_SUPABASE_URL + "/rest/v1/ayaale_places?" + query, {
     method: body ? "POST" : "GET",
@@ -102,7 +102,7 @@ async function db(query: string, body?: Row): Promise<Row[]> {
       apikey: key,
       ...(key.startsWith("eyJ") ? { Authorization: "Bearer " + key } : {}),
       "Content-Type": "application/json",
-      Prefer: "resolution=merge-duplicates,return=minimal",
+      Prefer: Array.isArray(body) ? "return=minimal" : "resolution=merge-duplicates,return=minimal",
     },
     body: body ? JSON.stringify(body) : undefined,
     cache: "no-store",
@@ -135,5 +135,19 @@ export async function savePlace(payload: Place, cover?: string) {
   const rows = read().filter((r) => r.id !== id);
   mkdirSync(".stayday", { recursive: true });
   writeFileSync(file + ".tmp", JSON.stringify([...rows, row]));
+  renameSync(file + ".tmp", file);
+}
+
+// Insert the whole batch together. Never overwrite an existing edit or photo.
+export async function insertDrafts(drafts: Place[]) {
+  const additions = drafts.map((payload) => ({ id: payload.id, payload, cover: null }));
+  if (!local) {
+    await db("", additions);
+    return;
+  }
+  const rows = read();
+  if (additions.some((a) => rows.some((r) => r.id === a.id))) throw Error("Duplicate import");
+  mkdirSync(".stayday", { recursive: true });
+  writeFileSync(file + ".tmp", JSON.stringify([...rows, ...additions]));
   renameSync(file + ".tmp", file);
 }

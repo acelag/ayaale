@@ -165,11 +165,13 @@ export function DayReview({
                     fromPin: s.pin,
                     spot: s.id,
                     cost: s.fee * trip.people,
-                    notes: s.unknownFee
-                      ? "Entry fee unknown. Confirm before visiting."
-                      : s.visit?.local !== undefined
-                        ? "Based on the local adult rate."
-                        : "",
+                    notes: s.visit?.entryNotApplicable
+                      ? "Entry fee not applicable."
+                      : s.unknownFee
+                        ? "Entry fee unknown. Confirm before visiting."
+                        : s.visit?.local !== undefined
+                          ? "Based on the local adult rate."
+                          : "",
                     booked: false,
                     to: "",
                   });
@@ -178,7 +180,11 @@ export function DayReview({
                 {s.title} ＋
                 <small>
                   {s.distance.toFixed(1)} km ·{" "}
-                  {s.unknownFee ? "Entry unknown" : amount(s.fee) + " est."}
+                  {s.visit?.entryNotApplicable
+                    ? "Entry fee not applicable"
+                    : s.unknownFee
+                      ? "Entry unknown"
+                      : amount(s.fee) + " est."}
                 </small>
               </button>
             ))}

@@ -1,0 +1,114 @@
+.places-admin .place-actions {
+  flex-wrap: wrap;
+}
+.place-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr));
+  gap: 10px;
+}
+.places-admin .place-counts button {
+  text-align: left;
+  display: grid;
+  gap: 4px;
+  background: #eff8f4;
+  color: #135744;
+  border: 1px solid #cfe4da;
+  padding: 15px;
+  border-radius: 14px;
+}
+.places-admin .place-counts button:hover {
+  background: #ddf2e8;
+}
+.place-counts strong {
+  font-size: 26px;
+  line-height: 1.2;
+}
+.place-tool {
+  margin: 12px 0;
+  border: 1px solid #d5e5df;
+  border-radius: 14px;
+  padding: 14px 16px;
+  min-width: 0;
+}
+.place-tool summary {
+  cursor: pointer;
+  color: #104e40;
+  font-weight: 700;
+}
+.place-tool input {
+  max-width: 100%;
+}
+.place-scroll {
+  margin: 12px 0;
+  max-height: 340px;
+  overflow: auto;
+}
+.place-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.place-scroll :is(th, td) {
+  text-align: left;
+  padding: 10px;
+  border-bottom: 1px solid #d5e5df;
+  overflow-wrap: anywhere;
+  min-width: 92px;
+}
+.place-scroll th {
+  position: sticky;
+  top: 0;
+  background: #eff8f4;
+  color: #124c40;
+}
+.places-admin .place-scroll button,
+.places-admin .place-tool a {
+  color: #0d6550;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 4px 0;
+}
+.places-admin .district-warning {
+  padding: 14px;
+  background: #fff5df;
+  border-radius: 12px;
+  color: #754209;
+}
+.places-admin .lookup {
+  margin: 18px 0;
+  background: #f6fbf9;
+}
+.places-admin .lookup p {
+  font-size: 14px;
+  margin: 8px 0;
+}
+.places-admin .lookup-row {
+  display: grid;
+  grid-template-columns: 20px 1fr 1fr;
+  gap: 12px;
+  align-items: center;
+  overflow-wrap: anywhere;
+  border-top: 1px solid #d5e5df;
+  padding: 12px 0;
+  cursor: pointer;
+  font-weight: 400;
+}
+.places-admin .lookup-row small {
+  display: block;
+  color: #506960;
+  font-weight: 400;
+}
+.places-admin .lookup-row input {
+  width: 18px;
+  height: 18px;
+  accent-color: #13614e;
+}
+@media (max-width: 600px) {
+  .places-admin .lookup-row {
+    grid-template-columns: 20px 1fr;
+  }
+  .lookup-row span:last-child {
+    grid-column: 2;
+  }
+}
