@@ -1,0 +1,288 @@
+.soon {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  /* Leaves room for the footer's one line. */
+  min-height: calc(100svh - 58px);
+  overflow: hidden;
+  background: linear-gradient(#fafaf7 45%, #fdeccb);
+}
+/* Snow falls behind the words, never over them. */
+.soon .snowfall {
+  position: absolute;
+  z-index: 0;
+}
+.soon-top,
+.soon-body {
+  position: relative;
+  z-index: 1;
+  width: min(1180px, 92%);
+  margin-inline: auto;
+}
+.soon-top {
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 20px;
+}
+.soon .wordmark {
+  font-size: 30px;
+  font-weight: 750;
+  letter-spacing: -0.055em;
+}
+.soon .wordmark span {
+  color: #edaa42;
+}
+.soon-pin summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid #14624f55;
+  border-radius: 99px;
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.soon-pin summary::-webkit-details-marker {
+  display: none;
+}
+.soon-pin summary:hover,
+.soon-pin[open] summary {
+  background: #e7f3ec;
+}
+.soon-pin summary:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+.soon-pin .entry {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(340px, 100%);
+  margin: 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: white;
+  box-shadow: 0 14px 36px #10292122;
+}
+.soon-body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 32px 56px;
+  padding-block: 36px 28px;
+}
+.soon-body .eyebrow {
+  margin: 0;
+}
+.soon h1 {
+  margin: 12px 0 0;
+  font-size: clamp(38px, 5.2vw, 64px);
+  line-height: 1.06;
+  text-wrap: balance;
+}
+.soon-body > div > p {
+  max-width: 520px;
+  margin-top: 20px;
+  font-size: 18px;
+  line-height: 1.6;
+}
+.soon .mailJoin {
+  display: block;
+  padding: 28px;
+  border: 0;
+  border-radius: 24px;
+  background: #0c4037;
+}
+.soon .mailJoin h2 {
+  font-size: 28px;
+}
+.soon .mailJoin form {
+  width: 100%;
+  margin-top: 20px;
+}
+.soon .mailAbout {
+  display: inline;
+}
+.train-scene {
+  position: relative;
+  flex: none;
+  display: block;
+  width: 100%;
+  height: clamp(240px, 30vw, 460px);
+  /* Keeps the sun whole where very wide screens crop the picture. */
+  overflow: visible;
+  /* Covers the hairline some screens show above the footer. */
+  margin-bottom: -1px;
+}
+.train-scene :is(.tea, .birds, .stripe, .vents, .coupling, .deck, .wheels, .trunk) {
+  fill: none;
+  stroke-linecap: round;
+}
+.train-scene .sun-glow {
+  fill: #f8cf7a;
+  opacity: 0.35;
+  transform-origin: 860px 128px;
+  animation: soon-glow 7s ease-in-out infinite alternate;
+}
+.train-scene .sun {
+  fill: #f3b951;
+}
+.train-scene .cloud {
+  fill: white;
+  opacity: 0.85;
+  animation: soon-cloud 38s ease-in-out infinite alternate;
+}
+.train-scene .cloud.slow {
+  animation-duration: 54s;
+  animation-direction: alternate-reverse;
+}
+.train-scene .birds {
+  stroke: #3f6b60;
+  stroke-width: 2;
+  animation: soon-birds 26s ease-in-out infinite alternate;
+}
+.train-scene .far {
+  fill: #b9d9cb;
+}
+.train-scene .mid {
+  fill: #83b89f;
+}
+.train-scene .tea {
+  stroke: #6ba68b;
+  stroke-width: 3;
+}
+.train-scene .tea.light {
+  stroke: #3f8c70;
+}
+.train-scene .near {
+  fill: #2b765d;
+}
+.train-scene .ground {
+  fill: #0c4037;
+}
+.train-scene .bridge {
+  fill: #d9b98c;
+}
+.train-scene .deck {
+  stroke: #a98455;
+  stroke-width: 4;
+}
+.train-scene .blue {
+  fill: #1f62a8;
+}
+.train-scene .roof {
+  fill: #174a80;
+}
+.train-scene .window {
+  fill: #fff1c9;
+}
+.train-scene .stripe {
+  stroke: #f7f3e6;
+  stroke-width: 3;
+  stroke-linecap: butt;
+}
+.train-scene .vents {
+  stroke: #174a80;
+  stroke-width: 2;
+}
+.train-scene .coupling {
+  stroke: #24333a;
+  stroke-width: 3;
+}
+.train-scene .wheels {
+  stroke: #24333a;
+  stroke-width: 9;
+}
+.train-scene .lamp {
+  fill: #ffda94;
+}
+/* Starts on the bridge, so there is something to see straight away. */
+.train-scene .train {
+  animation: soon-train 26s linear -9s infinite;
+}
+.train-scene .trunk {
+  stroke: #0c4037;
+  stroke-width: 8;
+}
+.train-scene .fronds {
+  fill: #115443;
+}
+.train-scene .palm {
+  animation: soon-sway 6s ease-in-out infinite alternate;
+}
+.train-scene .palm.late {
+  animation-duration: 7.5s;
+  animation-delay: -3s;
+}
+@keyframes soon-train {
+  from {
+    transform: translateX(10px);
+  }
+  85%,
+  to {
+    transform: translateX(1100px);
+  }
+}
+@keyframes soon-sway {
+  from {
+    transform: rotate(-1.4deg);
+  }
+  to {
+    transform: rotate(1.8deg);
+  }
+}
+@keyframes soon-cloud {
+  from {
+    transform: translateX(-40px);
+  }
+  to {
+    transform: translateX(90px);
+  }
+}
+@keyframes soon-birds {
+  from {
+    transform: translate(-60px, 12px);
+  }
+  to {
+    transform: translate(120px, -14px);
+  }
+}
+@keyframes soon-glow {
+  to {
+    transform: scale(1.14);
+  }
+}
+@media (max-width: 800px) {
+  .soon-body {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 26px;
+    padding-block: 28px 20px;
+  }
+  .soon-body > div > p {
+    margin-top: 14px;
+    font-size: 16px;
+  }
+  .soon .mailJoin {
+    padding: 22px 20px;
+  }
+  .soon .mailJoin h2 {
+    font-size: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .train-scene * {
+    animation: none !important;
+  }
+  .train-scene .train {
+    transform: translateX(550px);
+  }
+}
