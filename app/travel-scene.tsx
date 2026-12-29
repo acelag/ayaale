@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { painter, rolling } from "./painter";
 import TrainScene from "./train-scene";
 import {
   boatBox,
@@ -25,49 +26,8 @@ import {
   towerBox,
   trainBox,
 } from "./travel-props";
-import { farLand, nearLand, sceneHeight, sceneWidth, sea, sky, vertex } from "./travel-shaders";
+import { farLand, nearLand, sceneHeight, sceneWidth, sea, sky } from "./travel-shaders";
 import "./travel-scene.css";
-
-function painter(canvas: HTMLCanvasElement, fragment: string) {
-  const gl = canvas.getContext("webgl", {
-    alpha: true,
-    antialias: false,
-    powerPreference: "low-power",
-  });
-  if (!gl) return null;
-  const program = gl.createProgram();
-  for (const [type, source] of [
-    [gl.VERTEX_SHADER, vertex],
-    [gl.FRAGMENT_SHADER, fragment],
-  ] as const) {
-    const shader = gl.createShader(type);
-    if (!shader) return null;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-  gl.useProgram(program);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const corner = gl.getAttribLocation(program, "corner");
-  gl.enableVertexAttribArray(corner);
-  gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
-  const size = gl.getUniformLocation(program, "size");
-  const time = gl.getUniformLocation(program, "time");
-  const below = gl.getUniformLocation(program, "under");
-  return {
-    draw(seconds: number, under = 0) {
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.uniform2f(size, canvas.width, canvas.height);
-      gl.uniform1f(time, seconds);
-      gl.uniform1f(below, under);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-    },
-    close: () => gl.getExtension("WEBGL_lose_context")?.loseContext(),
-  };
-}
 
 /** Land never moves, so it is drawn once and copied to an ordinary canvas. */
 function paintLand(target: HTMLCanvasElement, fragment: string, width: number, height: number) {
@@ -200,39 +160,11 @@ export default function TravelScene() {
       [far.current, farLand],
       [near.current, nearLand],
     ] as const;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)");
     let brush: ReturnType<typeof painter> = null;
-    let frame = 0;
     let resize = 0;
-    let last = 0;
-    let seconds = 20;
-    let seen = true;
     let painted = "";
     let under = 0;
-    let before = 0;
-    let slow = 0;
-    const tick = (now: number) => {
-      frame = 0;
-      // Devices that keep falling behind get a still picture.
-      slow = Math.max(0, slow + (now - before > 60 ? 1 : -1));
-      before = now;
-      if (slow > 40) {
-        box.dataset.still = "";
-        return;
-      }
-      const gap = now - last;
-      // Thirty pictures a second is smooth enough for water and easy on batteries.
-      if (gap > 30) {
-        seconds += Math.min(gap, 100) / 1000;
-        last = now;
-        brush?.draw(seconds, under);
-      }
-      play();
-    };
-    const play = () => {
-      if (!frame && slow <= 40 && seen && !document.hidden && !still.matches)
-        frame = requestAnimationFrame(tick);
-    };
+    const waves = rolling(box, (seconds) => brush?.draw(seconds, under));
     const paint = () => {
       const { width, height } = box.getBoundingClientRect();
       const sharp = Math.min(window.devicePixelRatio || 1, 2, 2600 / width);
@@ -281,9 +213,8 @@ export default function TravelScene() {
         const below = paper(mirror.current, boatBox, unit);
         if (below) paintReflection(below, boat.current, unit);
       }
-      brush.draw(seconds, under);
+      waves.start();
       box.dataset.ready = "";
-      play();
     };
     const start = requestAnimationFrame(paint);
     const sizes = new ResizeObserver(() => {
@@ -291,24 +222,14 @@ export default function TravelScene() {
       resize = window.setTimeout(paint, 150);
     });
     sizes.observe(box);
-    const view = new IntersectionObserver(([entry]) => {
-      seen = entry.isIntersecting;
-      play();
-    });
-    view.observe(box);
     const lost = () => setPlain(true);
     bay.addEventListener("webglcontextlost", lost);
-    document.addEventListener("visibilitychange", play);
-    still.addEventListener("change", play);
     return () => {
       cancelAnimationFrame(start);
-      cancelAnimationFrame(frame);
+      waves.stop();
       clearTimeout(resize);
       sizes.disconnect();
-      view.disconnect();
       bay.removeEventListener("webglcontextlost", lost);
-      document.removeEventListener("visibilitychange", play);
-      still.removeEventListener("change", play);
     };
   }, [plain]);
   if (plain) return <TrainScene />;
