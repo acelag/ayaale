@@ -155,6 +155,9 @@ export default function Planner({
   const [access, setAccess] = useState<Access[]>([]);
   const [invite, setInvite] = useState("");
   const [linkedDates, setLinkedDates] = useState<StartDates>();
+  // Counts links with dates, so each one starts a new form and closing it keeps the form.
+  const [links, countLinks] = useState(0);
+  const [deleted, setDeleted] = useState<{ trip: Trip; index: number }>();
   const versions = useRef(new Map<string, string>());
   const generation = useRef(0);
   const saveFailed = useRef(false);
@@ -297,6 +300,7 @@ export default function Planner({
       const linked = startDates(window.location.hash);
       if (linked) {
         setLinkedDates(linked);
+        countLinks((n) => n + 1);
         // Use the link once, so a refresh does not open the form again.
         window.history.replaceState(null, "", window.location.pathname + window.location.search);
       }
@@ -339,6 +343,7 @@ export default function Planner({
     setPanel("Itinerary");
     setMapOpen(undefined);
     groupBy("All");
+    setDeleted(undefined);
     select(id);
     setSelectedDay(-1);
     window.scrollTo(0, 0);
@@ -466,6 +471,13 @@ export default function Planner({
     remember(history.slice(0, -1));
     if (selectedDay >= last.before.days) setSelectedDay(-1);
   }
+  function restore() {
+    if (!deleted) return;
+    const { trip, index } = deleted;
+    if (!trips.some((t) => t.id === trip.id))
+      save([...trips.slice(0, index), trip, ...trips.slice(index)]);
+    setDeleted(undefined);
+  }
   function update(t: Trip) {
     if (viewer && current?.id === t.id && current.bags === t.bags && current.notes === t.notes)
       return;
@@ -544,8 +556,10 @@ export default function Planner({
       !confirm(
         mode === "trip"
           ? team?.members?.length
-            ? "Delete this shared trip for everyone, including personal packing lists and notes?"
-            : "Delete this trip and all its plans?"
+            ? "Delete this shared trip for everyone, including personal packing lists and notes? This cannot be undone."
+            : team
+              ? "Delete this trip, its plans, invitations and group details? This cannot be undone."
+              : "Delete this trip and all its plans?"
           : item.booked || item.locked
             ? "Remove this protected plan?"
             : "Remove this item?",
@@ -556,6 +570,9 @@ export default function Planner({
       if (shared) return;
       save(trips.filter((x) => x.id !== draft.id));
       openTrip("", true);
+      // The server also drops a trip's members and votes, so a group trip can't be put back whole.
+      const index = trips.findIndex((x) => x.id === draft.id);
+      if (!team && index >= 0) setDeleted({ trip: trips[index], index });
     } else if (current)
       update({ ...current, items: current.items.filter((x) => x.id !== item.id) });
     modal.current?.close();
@@ -570,6 +587,7 @@ export default function Planner({
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Colombo" });
   const total = current?.items.reduce((n, i) => n + i.cost, 0) ?? 0;
   const flights =
     current?.items
@@ -677,7 +695,7 @@ export default function Planner({
             <div className="trip-tools">
               <h1 className="trip-list-heading">My trips ({trips.length})</h1>
               <NewTrip
-                key={linkedDates ? linkedDates.start + linkedDates.days : "new"}
+                key={links}
                 dates={linkedDates}
                 closed={() => setLinkedDates(undefined)}
                 ready={ready}
@@ -689,6 +707,11 @@ export default function Planner({
                 }}
               />
             </div>
+            {deleted && !blocked && (
+              <p className="trip-deleted" role="status">
+                “{deleted.trip.name}” deleted. <button onClick={restore}>Undo</button>
+              </p>
+            )}
             {trips.length > 0 && (
               <div className="lk-filter" role="group" aria-label="Trip status">
                 {[
@@ -1457,6 +1480,12 @@ export default function Planner({
                 <input
                   type="date"
                   required
+                  // A trip that has already started keeps its date.
+                  min={
+                    draft.id && draft.id === current?.id && current.start < today
+                      ? current.start
+                      : today
+                  }
                   value={draft.start}
                   onChange={(e) => setDraft({ ...draft, start: e.target.value })}
                 />

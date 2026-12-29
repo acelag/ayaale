@@ -23,6 +23,20 @@
 .trip-tools {
   margin: 24px 0;
 }
+.trips .trip-deleted {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 4px;
+  margin: 0 0 16px;
+}
+.trips .trip-deleted button {
+  min-height: 32px;
+  padding: 4px 8px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .trip-tools select {
   max-width: 60%;
   font-size: 16px;

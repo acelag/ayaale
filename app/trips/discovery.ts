@@ -105,7 +105,8 @@ export function foundation(
           c.name +
           " centre",
         time: time(Math.max(840, arrival + 15)),
-        end: until === days - 1 ? "10:00" : "06:30",
+        // Leaving for the next town starts at 07:00, on the last day too.
+        end: dayCity(t, until) === area ? "10:00" : "06:30",
         until,
         cost:
           (until - day) *

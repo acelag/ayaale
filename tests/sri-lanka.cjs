@@ -37,6 +37,20 @@ for (const s of samples) {
     s.name,
   );
 }
+// Suggested hotels are left before the 07:00 journey to the next town, on the last day too.
+for (const [stops, days, ends] of [
+  [["kandy", "ella"], 3, ["06:30"]],
+  [["kandy", "ella"], 4, ["06:30", "10:00"]],
+  [["galle"], 2, ["10:00"]],
+]) {
+  const g = { origin: "colombo", stops, party: "Solo", mode: "Car", pace: 2, request: "" };
+  const plan = foundation(g, "2027-01-10", days, 1, 0, []);
+  const stays = plan.items.filter((i) => i.type === "Stay");
+  assert.deepEqual(
+    stays.map((i) => i.end),
+    ends,
+  );
+}
 const guide = {
   origin: "colombo",
   stops: ["kandy", "ella", "galle"],
