@@ -62,6 +62,53 @@ assert.equal(shortName("Vesak Full Moon Poya"), "Vesak Poya");
 assert.equal(shortName("Eid al-Fitr (Ramazan)"), "Eid al-Fitr");
 assert.equal(shortName("May Day"), "May Day");
 
+// Breaks that need one day of leave
+const leave = w.upcoming(w.leaveBreaks(), "2027-01-01");
+assert.deepEqual(
+  leave.map((x) => [x.leave, x.start, x.end, x.days]),
+  [
+    ["2027-02-05", "2027-02-04", "2027-02-07", 4],
+    ["2027-04-12", "2027-04-10", "2027-04-14", 5],
+    ["2027-04-19", "2027-04-17", "2027-04-20", 4],
+    ["2027-05-18", "2027-05-15", "2027-05-20", 6],
+    ["2027-05-21", "2027-05-19", "2027-05-23", 5],
+    ["2027-10-29", "2027-10-28", "2027-10-31", 4],
+  ],
+);
+assert.deepEqual(
+  w.upcoming(w.leaveBreaks(true), "2027-01-01").map((x) => x.leave),
+  ["2027-02-05", "2027-04-12", "2027-05-21"],
+);
+assert.deepEqual([leave[0].mercantile, leave[3].mercantile], ["all", "some"]);
+assert.equal(w.leaveLabel("2027-02-05"), "Fri 5 Feb");
+for (const x of [...w.leaveBreaks(), ...w.leaveBreaks(true)]) {
+  assert(x.days >= 4 && ![0, 6].includes(weekday(x.leave)), x.start);
+  assert.equal(shift(x.start, x.days - 1), x.end);
+}
+assert.notEqual(w.breakKey(leave[3]), w.breakKey(at("2027-05-15")), "same start, other break");
+
+// The calendar's address
+const { calendarAddress, readCalendar } = require("../app/calendar/address.ts");
+const today = "2026-12-29";
+const open = (search) => readCalendar(new URLSearchParams(search), today);
+const plain = { period: 11, annual: false, mercantileOnly: false, dates: "" };
+assert.deepEqual(open(""), plain);
+assert.equal(calendarAddress(plain, today), "/calendar");
+for (const state of [
+  { ...plain, period: 15 },
+  { ...plain, period: 12, annual: true },
+  { ...plain, annual: true, mercantileOnly: true },
+  { ...plain, period: 13, chosen: leave[0] },
+]) {
+  const { chosen, ...rest } = state;
+  const search = calendarAddress(state, today).split("?")[1];
+  assert.deepEqual(open(search), { ...rest, dates: chosen ? w.breakKey(chosen) : "" }, search);
+}
+assert.equal(calendarAddress({ ...plain, period: 15 }, today), "/calendar?month=2027-04");
+for (const bad of ["month=2027-13", "month=2031-01", "month=soon", "year=1999", "mercantile=yes"])
+  assert.deepEqual(open(bad), plain, bad);
+assert.equal(readCalendar(new URLSearchParams(), "2028-02-01").period, 23, "after the last year");
+
 // Labels and countdown
 assert.equal(w.rangeLabel(next), "Fri 15 – Sun 17 January 2027");
 assert.equal(w.rangeLabel(next, true), "15 – 17 Jan 2027");

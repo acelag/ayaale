@@ -1,9 +1,14 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { calendarAddress, lastPeriod, periodOf, readCalendar } from "./address";
 import { holidays, shortName, sources, type Year } from "./holidays";
 import {
+  breakKey,
   countdown,
+  leaveBreaks,
+  leaveLabel,
   longWeekends,
   planLink,
   rangeLabel,
@@ -64,12 +69,14 @@ function MiniMonth({
 export default function Calendar({ today }: { today: string }) {
   const [yy, mm, dd] = today.split("-").map(Number);
   const supported = yy === 2026 || yy === 2027;
-  const [period, setPeriod] = useState(supported ? (yy - 2026) * 12 + mm - 1 : yy < 2026 ? 0 : 23);
-  const [annual, setAnnual] = useState(false);
+  const params = useSearchParams();
+  const [opening] = useState(() => readCalendar(params, today));
+  const [period, setPeriod] = useState(opening.period);
+  const [annual, setAnnual] = useState(opening.annual);
   const [selected, select] = useState(0);
   const year: Year = period < 12 ? 2026 : 2027;
   const m = period % 12;
-  const [mercantileOnly, setMercantileOnly] = useState(false);
+  const [mercantileOnly, setMercantileOnly] = useState(opening.mercantileOnly);
   const events = holidays(year).filter((e) => !mercantileOnly || e.mercantile);
   const list = events.filter((e) => annual || e.month === m + 1);
   const offset = (new Date(year, m, 1).getDay() + 6) % 7;
@@ -79,12 +86,28 @@ export default function Calendar({ today }: { today: string }) {
   const breaks = useMemo(() => longWeekends(mercantileOnly), [mercantileOnly]);
   const [next, ...others] = upcoming(breaks, today);
   const later = others.slice(0, 4);
-  const [picked, pick] = useState("");
-  const chosen = later.find((w) => w.start === picked) ?? next;
-  function show({ start }: LongWeekend) {
-    pick(start);
-    const [y, month] = start.split("-").map(Number);
-    go((y - 2026) * 12 + month - 1);
+  const leave = useMemo(
+    () => upcoming(leaveBreaks(mercantileOnly), today).filter((w) => w.leave! >= today),
+    [mercantileOnly, today],
+  );
+  const [allLeave, setAllLeave] = useState(false);
+  const [picked, pick] = useState(opening.dates);
+  const found = [...later, ...leave].find((w) => breakKey(w) === picked);
+  const chosen = found ?? next;
+  const address = calendarAddress({ period, annual, mercantileOnly, chosen: found }, today);
+  useEffect(() => {
+    if (location.pathname !== "/calendar" || location.pathname + location.search === address)
+      return;
+    try {
+      window.history.replaceState(null, "", address);
+    } catch {
+      // Browsers limit how often the address can change. The calendar still works.
+    }
+  }, [address, params]);
+  function show(w: LongWeekend) {
+    pick(breakKey(w));
+    // A break that needs leave opens on the month of the day to take.
+    go(periodOf(w.leave ?? w.start));
     setAnnual(false);
     sheet.current?.scrollIntoView({ block: "nearest" });
   }
@@ -168,7 +191,7 @@ export default function Calendar({ today }: { today: string }) {
             </select>
             <button
               aria-label={annual ? "Next year" : "Next month"}
-              disabled={annual ? year === 2027 : period === 23}
+              disabled={annual ? year === 2027 : period === lastPeriod}
               onClick={() => go(period + (annual ? 12 : 1))}
             >
               ›
@@ -244,14 +267,20 @@ export default function Calendar({ today }: { today: string }) {
                     now = current && day === dd;
                   const weekend = (offset + i) % 7 >= 5;
                   const date = [year, m + 1, day].map((n) => String(n).padStart(2, "0")).join("-");
-                  const long = breaks.some((w) => w.start <= date && date <= w.end);
+                  const toTake = found?.leave === date;
+                  const long =
+                    !toTake &&
+                    [...breaks, ...(found ? [found] : [])].some(
+                      (w) => w.start <= date && date <= w.end,
+                    );
                   return (
                     <button
                       key={day}
                       disabled={!items.length}
                       className={
                         (items.length ? "cal-event" : weekend ? "cal-weekend" : "") +
-                        (long ? " cal-long" : "")
+                        (long ? " cal-long" : "") +
+                        (toTake ? " cal-leave" : "")
                       }
                       aria-current={now ? "date" : undefined}
                       aria-pressed={items.length ? selected === day : undefined}
@@ -262,6 +291,7 @@ export default function Calendar({ today }: { today: string }) {
                         ),
                         weekend ? "Bank holiday" : "",
                         long ? "Long weekend" : "",
+                        toTake ? "Day of leave" : "",
                       ].join(" ")}
                       onClick={() => select(selected === day ? 0 : day)}
                     >
@@ -296,6 +326,12 @@ export default function Calendar({ today }: { today: string }) {
                   <i className="long" />
                   Long weekend
                 </span>
+                {found?.leave && periodOf(found.leave) === period && (
+                  <span>
+                    <i className="leave" />
+                    Day of leave
+                  </span>
+                )}
               </div>
             </>
           )}
@@ -354,8 +390,47 @@ export default function Calendar({ today }: { today: string }) {
           )}
         </div>
       </div>
+      {leave.length > 0 && (
+        <section className="cal-leave-breaks" aria-labelledby="leave-breaks">
+          <h2 id="leave-breaks">Take one day off, get a longer break</h2>
+          <ul>
+            {(allLeave ? leave : leave.slice(0, 3)).map((w) => (
+              <li key={breakKey(w)}>
+                <h3>
+                  Take {leaveLabel(w.leave!)} off<span>{w.days} days</span>
+                </h3>
+                <strong>{rangeLabel(w)}</strong>
+                <p>{w.names.map(shortName).join(", ")}</p>
+                <p>{whoIsOff(w)}</p>
+                <div>
+                  <button
+                    type="button"
+                    aria-label={"Show " + rangeLabel(w) + " on the calendar"}
+                    onClick={() => show(w)}
+                  >
+                    Show on calendar
+                  </button>
+                  <Link href={planLink(w, today)} aria-label={"Plan a trip for " + rangeLabel(w)}>
+                    Plan
+                  </Link>
+                </div>
+              </li>
+            ))}
+          </ul>
+          {leave.length > 3 && !allLeave && (
+            <button type="button" onClick={() => setAllLeave(true)}>
+              Show all {leave.length} breaks
+            </button>
+          )}
+        </section>
+      )}
       {chosen && (
-        <WeekendOffers weekends={[next, ...later]} chosen={chosen} choose={pick} today={today} />
+        <WeekendOffers
+          weekends={found?.leave ? [next, ...later, found] : [next, ...later]}
+          chosen={chosen}
+          choose={pick}
+          today={today}
+        />
       )}
       <p className="cal-note">
         All Saturdays and Sundays are bank holidays. Dates may change. Check the{" "}
