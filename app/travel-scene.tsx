@@ -3,12 +3,25 @@ import { useEffect, useRef, useState } from "react";
 import TrainScene from "./train-scene";
 import {
   boatBox,
+  crabBox,
+  dogBox,
   paintBoat,
+  paintCrab,
+  paintCrabLegs,
+  paintDog,
+  paintLounger,
   paintPalm,
+  paintPlane,
   paintReflection,
+  paintStrand,
+  paintTail,
   paintTower,
   paintTrain,
+  paintUmbrella,
   palmBox,
+  planeBox,
+  restBox,
+  strandBox,
   towerBox,
   trainBox,
 } from "./travel-props";
@@ -43,11 +56,13 @@ function painter(canvas: HTMLCanvasElement, fragment: string) {
   gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
   const size = gl.getUniformLocation(program, "size");
   const time = gl.getUniformLocation(program, "time");
+  const below = gl.getUniformLocation(program, "under");
   return {
-    draw(seconds: number) {
+    draw(seconds: number, under = 0) {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.uniform2f(size, canvas.width, canvas.height);
       gl.uniform1f(time, seconds);
+      gl.uniform1f(below, under);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
     close: () => gl.getExtension("WEBGL_lose_context")?.loseContext(),
@@ -98,6 +113,60 @@ function paper(canvas: HTMLCanvasElement, box: typeof palmBox, unit: number) {
   return pen;
 }
 
+/** Each bird: where it flies in the flock, its size, and how long one wingbeat takes. */
+const flock = [
+  [26, 40, 1, 1.5],
+  [62, 24, 0.86, 1.3],
+  [70, 58, 0.8, 1.7],
+  [104, 36, 0.7, 1.4],
+  [112, 72, 0.62, 1.2],
+];
+
+function Birds() {
+  return (
+    <svg className="tv-birds" viewBox="0 0 140 90">
+      <defs>
+        <linearGradient id="tv-wing" x2="1" y2="0.2">
+          <stop offset="0" stopColor="#fdfaf2" />
+          <stop offset="0.6" stopColor="#c3ccce" />
+          <stop offset="0.8" stopColor="#59666c" />
+          <stop offset="1" stopColor="#2c363b" />
+        </linearGradient>
+        <linearGradient id="tv-breast" x2="0" y2="1">
+          <stop offset="0" stopColor="#fffdf6" />
+          <stop offset="1" stopColor="#93a0a5" />
+        </linearGradient>
+      </defs>
+      {flock.map(([x, y, size, beat]) => {
+        const wing = (
+          <g
+            className="tv-wing"
+            style={{ animationDuration: beat + "s", animationDelay: -x / 40 + "s" }}
+          >
+            <path
+              d="M-1.5-.5C2-4 6-5.6 9.5-5.2 13.5-5 17-2.5 20 1.2 16-.6 13-1.4 10-1.3 6.5-1.2 3.5.6 1 1.8Z"
+              fill="url(#tv-wing)"
+            />
+            <path d="M1 0C4-2.4 7-3.4 10-3.2" stroke="#7f8d92" strokeWidth="0.35" fill="none" />
+          </g>
+        );
+        return (
+          <g key={x} transform={`translate(${x} ${y}) scale(${size})`}>
+            <g transform="translate(.8 -.6) scale(-.86 .92)">{wing}</g>
+            <path
+              d="M-6.5.8C-4-1.4 0-2 3.6-1.5 5-2.6 7-2.2 7.4-.9L9.4-.3 7.3.2C6 1.8 2 2.4-1 1.9L-6.8 2.2Z"
+              fill="url(#tv-breast)"
+            />
+            <path d="M7.3-.9L9.6-.3 7.3.2Z" fill="#e39a3b" />
+            <circle cx="6.2" cy="-1" r="0.35" fill="#1f2629" />
+            <g transform="translate(-.4 0)">{wing}</g>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
 /**
  * A morning bay in Sri Lanka: Sigiriya, the Lotus Tower and the Ella train behind a beach whose
  * waves come and go. Decoration only. Browsers that can't draw it get the flat picture.
@@ -108,8 +177,16 @@ export default function TravelScene() {
   const near = useRef<HTMLCanvasElement>(null);
   const clouds = useRef<HTMLCanvasElement>(null);
   const water = useRef<HTMLCanvasElement>(null);
+  const plane = useRef<HTMLCanvasElement>(null);
   const tower = useRef<HTMLCanvasElement>(null);
   const train = useRef<HTMLCanvasElement>(null);
+  const strand = useRef<HTMLCanvasElement>(null);
+  const legs = useRef<HTMLCanvasElement>(null);
+  const crab = useRef<HTMLCanvasElement>(null);
+  const tail = useRef<HTMLCanvasElement>(null);
+  const dog = useRef<HTMLCanvasElement>(null);
+  const umbrella = useRef<HTMLCanvasElement>(null);
+  const lounger = useRef<HTMLCanvasElement>(null);
   const boat = useRef<HTMLCanvasElement>(null);
   const mirror = useRef<HTMLCanvasElement>(null);
   const trees = useRef<(HTMLCanvasElement | null)[]>([]);
@@ -131,6 +208,7 @@ export default function TravelScene() {
     let seconds = 20;
     let seen = true;
     let painted = "";
+    let under = 0;
     const tick = (now: number) => {
       frame = 0;
       const gap = now - last;
@@ -138,7 +216,7 @@ export default function TravelScene() {
       if (gap > 30) {
         seconds += Math.min(gap, 100) / 1000;
         last = now;
-        brush?.draw(seconds);
+        brush?.draw(seconds, under);
       }
       play();
     };
@@ -154,7 +232,9 @@ export default function TravelScene() {
       painted = w + "x" + h;
       const soft = Math.min(1, 1500 / w);
       bay.width = Math.round(w * soft);
-      bay.height = Math.round(h * soft);
+      // The sand reaches past the scene, under the see-through footer.
+      under = Math.round((bay.offsetHeight - height) * sharp * soft);
+      bay.height = Math.round(h * soft) + under;
       brush ??= painter(bay, sea);
       if (!brush || !lands.every(([canvas, picture]) => paintLand(canvas, picture, w, h))) {
         setPlain(true);
@@ -170,13 +250,20 @@ export default function TravelScene() {
         const pen = paper(canvas, palmBox, unit * palm.scale);
         if (pen) paintPalm(pen, palm.seed);
       });
-      if (tower.current) {
-        const pen = paper(tower.current, towerBox, unit);
-        if (pen) paintTower(pen);
-      }
-      if (train.current) {
-        const pen = paper(train.current, trainBox, unit * 0.8);
-        if (pen) paintTrain(pen);
+      for (const [canvas, frame, scale, draw] of [
+        [plane.current, planeBox, 1.25, paintPlane],
+        [tower.current, towerBox, 1, paintTower],
+        [train.current, trainBox, 0.8, paintTrain],
+        [strand.current, strandBox, 1, paintStrand],
+        [legs.current, crabBox, 1, paintCrabLegs],
+        [crab.current, crabBox, 1, paintCrab],
+        [tail.current, dogBox, 1.1, paintTail],
+        [dog.current, dogBox, 1.1, paintDog],
+        [umbrella.current, restBox, 1.2, paintUmbrella],
+        [lounger.current, restBox, 1.2, paintLounger],
+      ] as const) {
+        const pen = canvas && paper(canvas, frame, unit * scale);
+        if (pen) draw(pen);
       }
       if (boat.current && mirror.current) {
         const pen = paper(boat.current, boatBox, unit);
@@ -184,7 +271,7 @@ export default function TravelScene() {
         const below = paper(mirror.current, boatBox, unit);
         if (below) paintReflection(below, boat.current, unit);
       }
-      brush.draw(seconds);
+      brush.draw(seconds, under);
       box.dataset.ready = "";
       play();
     };
@@ -236,61 +323,39 @@ export default function TravelScene() {
           <circle className="tv-sun" cx="775" cy="112" r="210" fill="url(#tv-sun)" />
         </svg>
         <canvas ref={far} />
-        <div className="tv-tower" style={spot(905, 187, towerBox, 1)}>
+        <div className="tv-prop tv-plane" style={spot(0, 9, planeBox, 1.25)}>
+          <canvas ref={plane} />
+        </div>
+        <div className="tv-prop" style={spot(905, 187, towerBox, 1)}>
           <canvas ref={tower} />
         </div>
-        <div className="tv-train" style={spot(0, 189.3, trainBox, 0.8)}>
+        <div className="tv-prop tv-train" style={spot(0, 189.3, trainBox, 0.8)}>
           <canvas ref={train} />
         </div>
         <canvas ref={near} />
-        <canvas ref={water} />
+        <canvas className="tv-sea" ref={water} />
         <div className="tv-boat">
-          <div className="tv-bob" style={spot(sceneWidth / 2, 0, boatBox, 1)}>
+          <div className="tv-prop tv-bob" style={spot(sceneWidth / 2, 0, boatBox, 1)}>
             <canvas ref={mirror} />
             <canvas ref={boat} />
           </div>
         </div>
-        <svg {...view}>
-          <defs>
-            <linearGradient id="tv-shade" x2="1">
-              <stop offset="0" stopColor="#b8412f" />
-              <stop offset="1" stopColor="#f58a68" />
-            </linearGradient>
-          </defs>
-          <g
-            className="tv-birds"
-            fill="none"
-            stroke="#3b4a4c"
-            strokeWidth="1.600"
-            strokeLinecap="round"
-          >
-            <path d="M660 56q7-7 11 0 5-7 11 0M694 68q5-5 8 0 4-5 8 0M705 44q5-5 8 0 4-5 8 0" />
-          </g>
-          <g transform="translate(872 488)">
-            <ellipse className="cast" cx="-16" cy="1" rx="46" ry="4" />
-            <path
-              d="M-52-3 -20-3 -8-14"
-              stroke="#7a5233"
-              strokeWidth="3"
-              fill="none"
-              strokeLinecap="round"
-            />
-            <path
-              d="M-52-6H-21L-9-17"
-              stroke="#fdf3df"
-              strokeWidth="3.500"
-              fill="none"
-              strokeLinecap="round"
-            />
-            <path d="M-46-3V2M-24-3V2" stroke="#7a5233" strokeWidth="2.500" />
-            <path d="M4 0-2-54" stroke="#d9c4a4" strokeWidth="2.500" />
-            <path
-              d="M-46-40C-38-60-18-68-3-67 14-67 34-58 41-42 28-47 12-49-2-48-18-48-34-46-46-40Z"
-              fill="url(#tv-shade)"
-            />
-            <path d="M-3-67C-12-62-18-55-20-47L15-48C13-56 7-63-3-67Z" fill="#fff1dc" />
-          </g>
-        </svg>
+        <div className="tv-prop" style={spot(290, 466, strandBox, 1)}>
+          <canvas ref={strand} />
+        </div>
+        <div className="tv-prop tv-crab" style={spot(580, 480, crabBox, 1)}>
+          <canvas className="tv-legs" ref={legs} />
+          <canvas ref={crab} />
+        </div>
+        <div className="tv-prop" style={spot(716, 488, dogBox, 1.1)}>
+          <canvas className="tv-tail" ref={tail} />
+          <canvas ref={dog} />
+        </div>
+        <div className="tv-prop tv-rest" style={spot(856, 488, restBox, 1.2)}>
+          <canvas ref={umbrella} />
+          <canvas ref={lounger} />
+        </div>
+        <Birds />
         {palms.map((palm, i) => (
           <div
             key={i}
