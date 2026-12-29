@@ -77,7 +77,8 @@
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   align-items: center;
   gap: 32px 56px;
-  padding-block: 36px 28px;
+  /* On very wide screens the scene rises above its box, so the words make room for it. */
+  padding-block: 36px max(28px, 29.5vw - 460px);
 }
 .soon-body .eyebrow {
   margin: 0;
@@ -116,7 +117,7 @@
   flex: none;
   display: block;
   width: 100%;
-  height: clamp(240px, 30vw, 460px);
+  height: clamp(260px, 31.5vw, 480px);
   /* Keeps the sun whole where very wide screens crop the picture. */
   overflow: visible;
   /* Covers the hairline some screens show above the footer. */
@@ -129,7 +130,7 @@
 .train-scene .sun-glow {
   fill: #f8cf7a;
   opacity: 0.35;
-  transform-origin: 860px 128px;
+  transform-origin: 776px 124px;
   animation: soon-glow 7s ease-in-out infinite alternate;
 }
 .train-scene .sun {
@@ -165,8 +166,77 @@
 .train-scene .near {
   fill: #2b765d;
 }
-.train-scene .ground {
+.train-scene .peaks {
+  fill: #98c5b4;
+}
+.train-scene .rock {
+  fill: #cf8a55;
+}
+.train-scene .rock-shade {
+  fill: #b06d3f;
+}
+.train-scene .rock-lines {
+  fill: none;
+  stroke: #b06d3f;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.train-scene .rock-top {
+  fill: #4d8a5e;
+}
+.train-scene .tower {
+  fill: #5b9a88;
+}
+.train-scene .tower-mast {
+  fill: none;
+  stroke: #5b9a88;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.train-scene .petal {
+  fill: #b6508a;
+}
+.train-scene .petal.back {
+  fill: #8f3a6d;
+}
+.train-scene .petal.front {
+  fill: #dc86b0;
+}
+.train-scene .sand {
+  fill: #f3d9a4;
+}
+.train-scene .foam {
+  fill: #fffaf0;
+}
+.train-scene .sea {
+  fill: #35a39c;
+}
+.train-scene .ripples {
+  fill: none;
+  stroke: #8fd3cb;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.train-scene .deep {
   fill: #0c4037;
+}
+.train-scene .pole {
+  fill: none;
+  stroke: #8a5a35;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.train-scene .shade {
+  fill: #e4694f;
+}
+.train-scene .shade-stripe {
+  fill: #fff6e2;
+}
+.train-scene .towel {
+  fill: #1f62a8;
+}
+.train-scene .wave {
+  animation: soon-wave 7s ease-in-out infinite alternate;
 }
 .train-scene .bridge {
   fill: #d9b98c;
@@ -229,6 +299,14 @@
   85%,
   to {
     transform: translateX(1100px);
+  }
+}
+@keyframes soon-wave {
+  from {
+    transform: translate(-22px, 4px);
+  }
+  to {
+    transform: translate(22px, -5px);
   }
 }
 @keyframes soon-sway {

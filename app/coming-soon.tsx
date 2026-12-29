@@ -24,16 +24,13 @@ export default function ComingSoon({ snowfall, error }: { snowfall?: boolean; er
         <div className="soon-body">
           <div>
             <div className="eyebrow">Coming soon</div>
-            <h1>A little more to look forward to.</h1>
+            <h1>See more of Sri&nbsp;Lanka, for less.</h1>
             <p>
-              From a beach stay in Hikkaduwa to lunch in the hills, discover hotel offers, dining
-              deals and day outs across Sri Lanka with Ayaale.
+              Golden beaches, misty tea hills and ancient cities. Find hotel offers, dining deals
+              and day outs across the island, then plan your whole trip in one place.
             </p>
           </div>
-          <Signup
-            title="Be the first to hear"
-            about="Get Ayaale news and offers for stays, dining and day outs by email."
-          />
+          <Signup title="Be the first to hear" about="Get our news and latest offers by email." />
         </div>
         <TrainScene />
       </main>
