@@ -10,9 +10,11 @@ const common = `
 precision highp float;
 uniform vec2 size;
 uniform float time;
+// Rows of dots below the scene, where the beach runs on under the footer.
+uniform float under;
 vec2 place() {
-  float scale = max(size.x / 1440.0, size.y / 500.0);
-  return vec2((gl_FragCoord.x - size.x * 0.5) / scale + 720.0, 500.0 - gl_FragCoord.y / scale);
+  float scale = max(size.x / 1440.0, (size.y - under) / 500.0);
+  return vec2((gl_FragCoord.x - size.x * 0.5) / scale + 720.0, 500.0 - (gl_FragCoord.y - under) / scale);
 }
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 345.45));
@@ -338,7 +340,7 @@ void main() {
   float grain = noise(v * 2.6) * 0.5 + noise(v * 1.1) * 0.5;
   float dunes = fbm(v * vec2(0.018, 0.07));
   vec3 sand = mix(vec3(0.83, 0.67, 0.45), vec3(0.99, 0.88, 0.69), 0.25 + 0.55 * dunes + 0.2 * grain);
-  sand *= 1.0 - 0.1 * smoothstep(478.0, 500.0, v.y);
+  sand *= 1.0 - 0.07 * smoothstep(490.0, 580.0, v.y);
   float wet = 1.0 - smoothstep(reach - 5.0, reach + 7.0 + 5.0 * dunes, v.y);
   vec3 damp = mix(sand * vec3(0.66, 0.6, 0.56), vec3(0.98, 0.83, 0.66), 0.3 * smoothstep(9.0, 0.0, abs(v.y - edge - 5.0)));
   vec3 color = mix(sand, damp, wet);

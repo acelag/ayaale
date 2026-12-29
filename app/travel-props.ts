@@ -685,3 +685,747 @@ export function paintTrain(c: Paper) {
   c.fillStyle = "#f3e4cd1c";
   c.fillRect(-10, -40, 370, 46);
 }
+
+/** The umbrella and the lounger share a picture size. The umbrella stands at 84, 100. */
+export const restBox = { width: 146, height: 108, x: 84, y: 100 };
+
+export function paintUmbrella(c: Paper) {
+  const random = dice(23);
+  c.translate(restBox.x, restBox.y);
+  const pole = c.createLinearGradient(3, 0, 7, 0);
+  pole.addColorStop(0, "#6d4b2e");
+  pole.addColorStop(0.65, "#d3a874");
+  pole.addColorStop(1, "#8f6841");
+  c.fillStyle = pole;
+  c.fill(new Path2D("M7 1L1.2-88H3.2L9.4 1Z"));
+  // Sand heaped around the foot.
+  c.fillStyle = "#d9b27c";
+  c.beginPath();
+  c.ellipse(8, 1, 7, 2, 0, Math.PI, 0);
+  c.fill();
+
+  c.translate(2, -64);
+  c.rotate(-0.1);
+  // The shaded inside, with its spokes.
+  c.fillStyle = "#7c3a2c";
+  c.beginPath();
+  c.ellipse(0, 1, 46, 5.4, 0, 0, Math.PI * 2);
+  c.fill();
+  c.strokeStyle = "#e2c39a99";
+  c.lineWidth = 0.6;
+  for (const x of [-38, -20, 0, 20, 38]) {
+    c.beginPath();
+    c.moveTo(0, -8);
+    c.lineTo(x, 4.4 - Math.abs(x) * 0.07);
+    c.stroke();
+  }
+  // Panels of cloth sag a little between the ribs.
+  const edges = [-47, -39, -21.5, 0, 21.5, 39, 47];
+  const low = (x: number) => 3.4 * Math.sqrt(Math.max(0, 1 - (x * x) / 2300));
+  const top = -27;
+  for (let i = 0; i < 6; i++) {
+    const [a, b] = [edges[i], edges[i + 1]];
+    const coral = i % 2 === 0;
+    const panel = new Path2D();
+    panel.moveTo(0, top);
+    panel.quadraticCurveTo(a * 0.74, top + 4, a, low(a));
+    panel.quadraticCurveTo((a + b) / 2, low((a + b) / 2) - 2.6, b, low(b));
+    panel.quadraticCurveTo(b * 0.74, top + 4, 0, top);
+    const cloth = c.createLinearGradient(a, 0, b, 0);
+    const tone = (light: number) => (coral ? `hsl(9 68% ${light}%)` : `hsl(38 62% ${light + 32}%)`);
+    const lit = 45 + i * 2.6;
+    cloth.addColorStop(0, tone(lit - 6));
+    cloth.addColorStop(0.55, tone(lit + 6));
+    cloth.addColorStop(1, tone(lit - 2));
+    c.fillStyle = cloth;
+    c.fill(panel);
+    c.save();
+    c.clip(panel);
+    // Light through the cloth near the top, soft folds, and a fine weave.
+    const glow = c.createRadialGradient(12, top + 4, 2, 12, top + 4, 44);
+    glow.addColorStop(0, "#fff3cf70");
+    glow.addColorStop(0.5, "#fff3cf14");
+    glow.addColorStop(1, "#5a201830");
+    c.fillStyle = glow;
+    c.fillRect(-50, -30, 100, 36);
+    for (let k = 0; k < 7; k++) {
+      const x = a + (b - a) * random();
+      c.strokeStyle = random() > 0.5 ? "#ffffff1f" : "#5a20181c";
+      c.lineWidth = 0.6 + random() * 1.6;
+      c.beginPath();
+      c.moveTo(x * 0.25, top + 4);
+      c.quadraticCurveTo(x * 0.8, top + 8, x, 4);
+      c.stroke();
+    }
+    c.restore();
+    c.strokeStyle = "#7a2f2445";
+    c.lineWidth = 0.4;
+    c.stroke(panel);
+    // The hanging edge, cut in waves.
+    const parts = Math.max(1, Math.round((b - a) / 7));
+    for (let k = 0; k < parts; k++) {
+      const x0 = a + ((b - a) * k) / parts;
+      const x1 = a + ((b - a) * (k + 1)) / parts;
+      const y0 = low(x0);
+      const y1 = low(x1);
+      c.fillStyle = coral
+        ? `hsl(9 66% ${lit - 5 + (k % 2) * 3}%)`
+        : `hsl(38 58% ${lit + 24 + (k % 2) * 3}%)`;
+      c.beginPath();
+      c.moveTo(x0, y0 - 0.6);
+      c.lineTo(x0, y0 + 2.4);
+      c.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + 6.4, x1, y1 + 2.4);
+      c.lineTo(x1, y1 - 0.6);
+      c.fill();
+    }
+  }
+  c.fillStyle = "#f3e2c0";
+  c.beginPath();
+  c.arc(0, top - 1.4, 1.7, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = "#c98f58";
+  c.fillRect(-0.6, top - 5.4, 1.2, 3);
+}
+
+/** A rounded, tapering shape along a bend: arms, legs, tails and wooden rails. */
+function taper(c: Paper, points: number[], from: number, to: number, [dark, mid, light]: string[]) {
+  const [ax, ay, bx, by, cx, cy] = points;
+  for (const [color, size, dx, dy] of [
+    [dark, 1, 0, 0],
+    [mid, 0.82, 0.16, -0.2],
+    [light, 0.36, 0.3, -0.42],
+  ] as const) {
+    c.fillStyle = color;
+    for (let i = 0; i <= 60; i++) {
+      const t = i / 60;
+      const u = 1 - t;
+      const r = mix(from, to, t);
+      c.beginPath();
+      c.arc(
+        u * u * ax + 2 * u * t * bx + t * t * cx + dx * r,
+        u * u * ay + 2 * u * t * by + t * t * cy + dy * r,
+        r * size,
+        0,
+        Math.PI * 2,
+      );
+      c.fill();
+    }
+  }
+}
+
+/** Someone with nowhere to be: hat tipped, one knee up, a king coconut in hand. */
+export function paintLounger(c: Paper) {
+  const random = dice(41);
+  c.translate(restBox.x, restBox.y);
+  c.lineCap = "round";
+  c.lineJoin = "round";
+  const limb = (points: number[], from: number, to: number, tones: string[]) =>
+    taper(c, points, from, to, tones);
+  const straight = (x0: number, y0: number, x1: number, y1: number) => [
+    x0,
+    y0,
+    (x0 + x1) / 2,
+    (y0 + y1) / 2,
+    x1,
+    y1,
+  ];
+  const skin = ["#734529", "#9c6341", "#b97d55"];
+  const wood = ["#5f3d22", "#97683f", "#cf9f6a"];
+  const cotton = ["#a9bdb9", "#e6ece4", "#ffffff"];
+  const navy = ["#1b4152", "#275769", "#30657a"];
+
+  // The shade of the umbrella, thrown towards us.
+  const shade = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+  shade.addColorStop(0, "#4a2f1680");
+  shade.addColorStop(0.7, "#4a2f164d");
+  shade.addColorStop(1, "#4a2f1600");
+  c.save();
+  c.translate(-20, 1.5);
+  c.scale(58, 5);
+  c.fillStyle = shade;
+  c.fillRect(-1, -1, 2, 2);
+  c.restore();
+
+  // A woven bag with a towel, and a pair of slippers left in the sand.
+  c.fillStyle = "#b98a4e";
+  c.fill(new Path2D("M20-11H37L39.5 1.5H18Z"));
+  c.save();
+  c.clip(new Path2D("M20-11H37L39.5 1.5H18Z"));
+  for (let y = -11; y < 2; y += 1.5)
+    for (let x = 17; x < 40; x += 1.7) {
+      c.fillStyle = random() > 0.5 ? "#e3bd7f8c" : "#7b542c66";
+      c.fillRect(x + ((y * 2) % 3) * 0.3, y, 1.1, 0.9);
+    }
+  c.restore();
+  c.fillStyle = "#4f9aa0";
+  c.fill(new Path2D("M22-11C22-14.5 26-15.5 29-14 32-15.5 35-14 35.5-11Z"));
+  c.strokeStyle = "#7b542c";
+  c.lineWidth = 0.8;
+  c.stroke(new Path2D("M23.5-10C23.5-19 33.5-19 33.5-10"));
+  for (const x of [-70, -64.5]) {
+    c.fillStyle = "#8a3f2f";
+    c.fill(
+      new Path2D(`M${x} 2.5C${x + 1} 1 ${x + 5} .8 ${x + 7} 2 ${x + 6} 3.4 ${x + 1} 3.6 ${x} 2.5Z`),
+    );
+    c.strokeStyle = "#f2d9b0";
+    c.lineWidth = 0.5;
+    c.stroke(new Path2D(`M${x + 2.4} 2.4Q${x + 4} .2 ${x + 5} 2.2`));
+  }
+
+  // Far arm, folded behind the head.
+  limb([5, -34, 17, -36, 15.5, -45], 1.9, 1.5, skin);
+  limb([15.5, -45, 13, -47, 9, -44], 1.6, 1.3, skin);
+
+  // Teak lounger.
+  for (const [x, y, to] of [
+    [-54, -12, -56],
+    [-20, -12, -18],
+    [4, -14, 8],
+  ])
+    limb(straight(x, y, to, 1), 1.2, 1, wood);
+  limb(straight(-60, -13, 6, -13), 1.5, 1.5, wood);
+  limb(straight(-14, -13, 11, -37), 1.4, 1.3, wood);
+  limb(straight(2, -28, 5, -13), 0.8, 0.8, wood);
+  // Cushion with a stripe, and a towel hanging over the side.
+  const pad = ["#a99a7c", "#efe4c9", "#fffaf0"];
+  limb(straight(-58, -16, -15, -16), 2, 2, pad);
+  limb([-15, -16, -11, -17, 9.5, -38.5], 2, 2, pad);
+  c.strokeStyle = "#4f9aa0b0";
+  c.lineWidth = 0.6;
+  c.stroke(new Path2D("M-58-15.3H-15C-12-15.5-10-17 9.5-37.6"));
+  c.fillStyle = "#d8694f";
+  c.fill(new Path2D("M-54-18H-44L-43.5-7C-46-6-51-6-54.5-7Z"));
+  c.strokeStyle = "#ffe9d2b0";
+  c.lineWidth = 0.7;
+  c.stroke(new Path2D("M-54.3-10H-43.7M-54.2-12H-43.8"));
+
+  // Far leg, stretched out.
+  limb([-14, -20.5, -26, -23, -36, -20], 3.4, 2.3, skin);
+  limb([-36, -20, -45, -19.5, -54, -19.6], 2.2, 1.4, skin);
+  limb([-54, -19.6, -56, -21, -56.4, -24.4], 1.4, 0.9, skin);
+  limb([-13, -21, -20, -23, -27, -22], 4, 3.5, navy);
+  // Loose cotton shirt.
+  c.fillStyle = "#a9bdb9";
+  c.fill(
+    new Path2D("M-16-18C-18-24-12-29-7-33-3-37 1-40 5-39.5 9-39 10-35 7.5-31.5 2-25-5-18.5-10-17Z"),
+  );
+  const shirt = c.createLinearGradient(-12, -32, 2, -19);
+  shirt.addColorStop(0, "#ffffff");
+  shirt.addColorStop(0.5, "#eaf0e8");
+  shirt.addColorStop(1, "#9fb5b2");
+  c.fillStyle = shirt;
+  c.fill(
+    new Path2D(
+      "M-16-18.5C-17.5-24-12-29-7-33-3-37 1-39.7 5-39 8-38.5 9-35 7-32 1.5-25.5-5-19.5-10-17.6Z",
+    ),
+  );
+  c.strokeStyle = "#8ba5a27a";
+  c.lineWidth = 0.6;
+  c.stroke(
+    new Path2D(
+      "M-13-22C-9-22-5-25-2-29M-14-19.5C-9-20-6-22-3-25M-5-32.5C-4-30-5-28-7-26M2-37C3-34 2-32 0-30",
+    ),
+  );
+  // Near leg with the knee up.
+  limb([-14, -20, -23, -28, -30, -34], 3.6, 2.5, skin);
+  limb([-30, -34, -34, -28, -38.5, -20], 2.5, 1.5, skin);
+  limb([-38.5, -19.6, -41, -19, -44.5, -18.8], 1.4, 1, skin);
+  limb([-13, -20.5, -19, -25.5, -25, -30], 4.3, 3.7, navy);
+
+  // Neck and head, resting back.
+  limb(straight(5.5, -38, 7.6, -42), 1.8, 1.7, skin);
+  const face = c.createRadialGradient(6, -47, 0.6, 7.4, -45.4, 4.8);
+  face.addColorStop(0, "#d0956a");
+  face.addColorStop(0.6, "#a56a46");
+  face.addColorStop(1, "#74452b");
+  c.fillStyle = face;
+  c.fill(
+    new Path2D(
+      "M4.2-47.5C5-50.5 11-51 12-47.5 12.8-44 10.5-41 7.6-40.9 5.6-40.8 4-41.6 3.9-43 3.3-43.6 3-44.5 3.4-45 2.9-45.6 3.7-46.6 4.2-47.5Z",
+    ),
+  );
+  c.fillStyle = "#2a1a13";
+  c.fill(
+    new Path2D(
+      "M9-48.5C12-49 13.4-46 12.3-43.3 11.5-42 10.3-42 10-43.3 10.2-45.3 9.4-46.5 9-48.5Z",
+    ),
+  );
+  // Sunglasses and a smile.
+  c.fillStyle = "#15181b";
+  c.fill(new Path2D("M3.7-46.9L7.3-47.3C7.5-45.5 6.5-44.7 5.3-44.8 4.2-44.9 3.7-45.6 3.7-46.9Z"));
+  c.strokeStyle = "#15181b";
+  c.lineWidth = 0.5;
+  c.stroke(new Path2D("M7-47L10.5-46.5"));
+  c.strokeStyle = "#ffffffa6";
+  c.lineWidth = 0.35;
+  c.stroke(new Path2D("M4.5-46.3L5.4-46.5"));
+  c.strokeStyle = "#5c2c1f";
+  c.lineWidth = 0.45;
+  c.stroke(new Path2D("M4.4-42.7Q5.6-42 6.7-42.9"));
+  // Straw hat, tipped forward.
+  c.save();
+  c.translate(7.6, -48.4);
+  c.rotate(0.16);
+  const straw = c.createLinearGradient(-6, -5, 6, 2);
+  straw.addColorStop(0, "#fff0c4");
+  straw.addColorStop(0.5, "#e6c483");
+  straw.addColorStop(1, "#a97d43");
+  c.fillStyle = straw;
+  c.fill(new Path2D("M-4.6 0C-4.8-5-2.6-6.6 .2-6.4 3-6.6 5-5 4.8 0Z"));
+  c.fillStyle = "#2f6f76";
+  c.fill(new Path2D("M-4.7-.2L-4.7-1.9C-2-2.7 2.5-2.7 4.8-1.9V-.2Z"));
+  c.fillStyle = straw;
+  c.beginPath();
+  c.ellipse(0, 0.2, 9, 1.7, 0, 0, Math.PI * 2);
+  c.fill();
+  c.strokeStyle = "#8d653580";
+  c.lineWidth = 0.3;
+  c.stroke();
+  c.restore();
+
+  // Near arm, holding a king coconut with a straw.
+  limb([3, -34.5, -2, -29, -5, -26], 2.5, 2.2, cotton);
+  limb([-4.5, -26, -7, -23.5, -9, -24.5], 1.6, 1.5, skin);
+  limb([-9, -24.5, -12, -27, -14, -31], 1.5, 1.2, skin);
+  const nut = c.createRadialGradient(-15, -35.6, 0.6, -15.6, -33.8, 4.6);
+  nut.addColorStop(0, "#ffd58a");
+  nut.addColorStop(0.45, "#ee9a35");
+  nut.addColorStop(1, "#a4551a");
+  c.fillStyle = nut;
+  c.beginPath();
+  c.ellipse(-15.6, -33.8, 3.7, 4.2, 0.1, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = "#fff6df";
+  c.beginPath();
+  c.ellipse(-15.4, -37.3, 1.9, 0.7, 0.1, 0, Math.PI * 2);
+  c.fill();
+  c.strokeStyle = "#e0564a";
+  c.lineWidth = 0.6;
+  c.stroke(new Path2D("M-15.2-37.3L-12.8-42 -11-42.8"));
+  for (const y of [-34.4, -33.2, -32]) limb(straight(-12.6, y, -15.2, y - 0.1), 0.7, 0.55, skin);
+
+  // The umbrella dims the light on everything but the feet.
+  c.globalCompositeOperation = "source-atop";
+  const dim = c.createLinearGradient(-60, 0, 0, 0);
+  dim.addColorStop(0, "#3a2a3a00");
+  dim.addColorStop(1, "#3a2a3a30");
+  c.fillStyle = dim;
+  c.fillRect(-84, -100, 146, 108);
+}
+
+/** Small things on the sand. The picture covers a long strip of the beach. */
+export const strandBox = { width: 860, height: 30, x: 0, y: 0 };
+
+export function paintStrand(c: Paper) {
+  const random = dice(77);
+  c.lineCap = "round";
+  // Pebbles and broken shell, more of them near the last wave.
+  for (let i = 0; i < 230; i++) {
+    const y = 4 + 24 * random();
+    const r = 0.25 + random() * 0.55;
+    c.fillStyle = ["#fff4dc", "#c9a06c", "#8d6a45", "#e9b89a"][Math.floor(random() * 4)] + "b0";
+    c.beginPath();
+    c.ellipse(random() * 860, y, r * 1.6, r, 0, 0, Math.PI * 2);
+    c.fill();
+  }
+  // Paw prints come up from the water to where the dog sits.
+  for (let i = 0; i < 9; i++) {
+    const x = 332 + i * 8.4;
+    const y = 5 + i * 1.5 + (i % 2) * 2.2;
+    c.fillStyle = "#6d4a2673";
+    c.beginPath();
+    c.ellipse(x, y, 1.5, 0.8, 0, 0, Math.PI * 2);
+    c.fill();
+    for (const toe of [-1, 0, 1]) {
+      c.beginPath();
+      c.ellipse(x + 2 - Math.abs(toe) * 0.5, y + toe * 0.8, 0.5, 0.35, 0, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+  const star = (x: number, y: number, r: number, turn: number) => {
+    c.save();
+    c.translate(x, y);
+    // Lying flat, so it looks squashed from here.
+    c.scale(1, 0.5);
+    for (const [color, size, lift] of [
+      ["#5b3a1c66", 1.08, 1.6],
+      ["#a8452a", 1, 0],
+      ["#e07a48", 0.84, -0.5],
+    ] as const) {
+      c.beginPath();
+      for (let k = 0; k < 10; k++) {
+        const a = turn + (k * Math.PI) / 5;
+        const at = r * size * (k % 2 ? 0.42 : 1);
+        c.lineTo(Math.cos(a) * at, Math.sin(a) * at + lift);
+      }
+      c.closePath();
+      c.lineJoin = "round";
+      c.lineWidth = r * 0.22;
+      c.fillStyle = c.strokeStyle = color;
+      c.fill();
+      c.stroke();
+    }
+    c.fillStyle = "#ffd9ac";
+    for (let k = 0; k < 5; k++)
+      for (let d = 0.2; d < 0.9; d += 0.22) {
+        const a = turn + (k * Math.PI * 2) / 5;
+        c.beginPath();
+        c.arc(Math.cos(a) * r * d, Math.sin(a) * r * d - 0.5, 0.32, 0, Math.PI * 2);
+        c.fill();
+      }
+    c.restore();
+  };
+  star(258, 20, 5, 0.3);
+  star(724, 14, 4.2, 1);
+  const scallop = (x: number, y: number, r: number, turn: number, color: string) => {
+    c.save();
+    c.translate(x, y);
+    c.fillStyle = "#5b3a1c59";
+    c.beginPath();
+    c.ellipse(-0.6, 0.6, r * 1.1, r * 0.4, 0, 0, Math.PI * 2);
+    c.fill();
+    c.rotate(turn);
+    c.beginPath();
+    c.moveTo(0, r * 0.35);
+    for (let k = 0; k <= 8; k++) {
+      const a = Math.PI + (k * Math.PI) / 8;
+      c.quadraticCurveTo(
+        Math.cos(a - 0.2) * r * 1.1,
+        Math.sin(a - 0.2) * r,
+        Math.cos(a) * r,
+        Math.sin(a) * r * 0.9,
+      );
+    }
+    c.closePath();
+    const fill = c.createLinearGradient(-r, -r, r, 0);
+    fill.addColorStop(0, "#fff6ea");
+    fill.addColorStop(1, color);
+    c.fillStyle = fill;
+    c.fill();
+    c.strokeStyle = "#8f563f8c";
+    c.lineWidth = 0.28;
+    for (let k = 1; k < 8; k++) {
+      const a = Math.PI + (k * Math.PI) / 8;
+      c.beginPath();
+      c.moveTo(0, r * 0.3);
+      c.lineTo(Math.cos(a) * r * 0.95, Math.sin(a) * r * 0.85);
+      c.stroke();
+    }
+    c.restore();
+  };
+  scallop(243, 25, 2.8, -0.4, "#e8a48b");
+  scallop(668, 24, 3, 0.5, "#e2b27f");
+  scallop(676, 21, 2, -0.2, "#d99aa0");
+  scallop(120, 22, 2.8, 0.2, "#e8a48b");
+  scallop(804, 23, 2.6, -0.5, "#dfa98c");
+}
+
+/** The beach dog's picture. It sits at 30, 50 and looks to the right. */
+export const dogBox = { width: 62, height: 54, x: 30, y: 50 };
+const coat = ["#80532b", "#b67f48", "#d9a86e"];
+const cream = ["#ad8a61", "#e2c79e", "#f8e8cb"];
+
+/** The tail has its own picture, so that it can wag. */
+export function paintTail(c: Paper) {
+  c.translate(dogBox.x, dogBox.y);
+  taper(c, [-12, -5, -22, -4, -22.5, -13], 2.1, 1.3, coat);
+  taper(c, [-22.5, -13, -22.6, -15.5, -20.8, -17], 1.3, 0.6, cream);
+}
+
+export function paintDog(c: Paper) {
+  const random = dice(59);
+  c.translate(dogBox.x, dogBox.y);
+  c.lineCap = "round";
+  const far = ["#65401f", "#8d6035", "#a87747"];
+  const shade = c.createLinearGradient(-26, 0, 12, 0);
+  shade.addColorStop(0, "#4a2f1600");
+  shade.addColorStop(0.5, "#4a2f1673");
+  shade.addColorStop(1, "#4a2f1640");
+  c.fillStyle = shade;
+  c.beginPath();
+  c.ellipse(-6, 0.6, 20, 2, 0, 0, Math.PI * 2);
+  c.fill();
+
+  // Far legs, body, then the near legs.
+  taper(c, [7, -15, 10.5, -8, 10.5, -1.4], 2.3, 1.5, far);
+  taper(c, [10.5, -1, 11.5, -0.8, 13, -0.8], 1.4, 1.2, cream);
+  taper(c, [-6, -8, -5, -18, 4.5, -21], 8, 6, coat);
+  taper(c, [8, -20, 9.5, -15, 6.5, -10], 3.2, 2.2, cream);
+  taper(c, [-7.5, -7.5, -3, -9.5, 0.5, -5], 7, 3.6, coat);
+  taper(c, [-1, -2, 1, -1.3, 5, -1.1], 1.9, 1.4, coat);
+  taper(c, [4.4, -1.1, 5.4, -1, 6.4, -1], 1.5, 1.3, cream);
+  taper(c, [4.5, -16, 7, -9, 6.4, -2], 2.9, 1.6, coat);
+  taper(c, [6.4, -1.3, 7.6, -1, 9, -1], 1.6, 1.3, cream);
+
+  // Neck, collar and head.
+  taper(c, [4.5, -21, 6, -26, 8.5, -30], 5, 4.2, coat);
+  c.strokeStyle = "#2f7f86";
+  c.lineWidth = 1.6;
+  c.stroke(new Path2D("M2.3-26.5Q7-23.2 11.3-25.5"));
+  c.fillStyle = "#f0c75a";
+  c.beginPath();
+  c.arc(9.3, -23.4, 1, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = "#6d4422";
+  c.fill(new Path2D("M10-36C10.5-40 12.5-41.5 13.5-41 14-39 13.4-36.5 12-34.5Z"));
+  taper(c, [8.4, -32.4, 9.5, -33.2, 11, -32.6], 4.8, 4.2, coat);
+  taper(c, [12, -30.4, 15, -30.2, 18, -30.4], 2.9, 1.9, cream);
+  taper(c, [11.5, -33.4, 14, -32.6, 17.4, -31.7], 2.5, 1.1, coat);
+  // Mouth open, tongue out: it has been running.
+  c.fillStyle = "#5a2a22";
+  c.fill(new Path2D("M12.5-28.6Q16-27.8 18.8-29.2L17.8-27.2Q15-26.3 13-27.3Z"));
+  c.fillStyle = "#e8868a";
+  c.fill(
+    new Path2D("M15-28.2Q17-28 18.2-28.5C18.7-26.5 18.3-24.8 17.2-24.7 16-24.7 15.5-26.5 15-28.2Z"),
+  );
+  c.fillStyle = "#231a17";
+  c.beginPath();
+  c.ellipse(19.4, -31.4, 1.25, 1, 0.2, 0, Math.PI * 2);
+  c.fill();
+  c.beginPath();
+  c.ellipse(12.9, -33.8, 0.85, 0.95, 0, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = "#ffffff";
+  c.beginPath();
+  c.arc(13.2, -34.2, 0.28, 0, Math.PI * 2);
+  c.fill();
+  // Near ear, folded at the tip.
+  c.fillStyle = "#8a5a2f";
+  c.fill(
+    new Path2D("M4.5-35C4-39.5 5.5-42.5 7.5-42.3 9.8-41 10.5-38 9.6-35.2 8-33.6 5.8-33.6 4.5-35Z"),
+  );
+  c.fillStyle = "#6d4422";
+  c.fill(
+    new Path2D(
+      "M5-40.5C5.8-42.7 8.2-42.8 9.4-40.5 9-38.5 7-37.2 5.3-37.8 4.7-38.5 4.7-39.5 5-40.5Z",
+    ),
+  );
+
+  // Short fur, following the body.
+  c.globalCompositeOperation = "source-atop";
+  for (let i = 0; i < 420; i++) {
+    const x = -16 + random() * 28;
+    const y = -40 + random() * 38;
+    c.strokeStyle = random() > 0.5 ? "#ffe2b32e" : "#4f2f152e";
+    c.lineWidth = 0.3;
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(x - 0.7 - random() * 0.6, y + 1.2 + random());
+    c.stroke();
+  }
+}
+
+/** The crab, in two pictures: the legs move under the body. */
+export const crabBox = { width: 38, height: 22, x: 19, y: 18 };
+const shell = ["#97361c", "#dd6a33", "#ffa869"];
+
+export function paintCrabLegs(c: Paper) {
+  c.translate(crabBox.x, crabBox.y);
+  c.fillStyle = "#4a2f1666";
+  c.beginPath();
+  c.ellipse(0, 0.4, 12, 1.5, 0, 0, Math.PI * 2);
+  c.fill();
+  for (const side of [-1, 1])
+    for (const [knee, foot, high] of [
+      [7.5, 8, -7.6],
+      [9.5, 11, -7],
+      [11, 14, -5.6],
+    ]) {
+      taper(
+        c,
+        [side * 4, -4.6, side * knee * 0.8, high - 0.6, side * knee, high],
+        0.95,
+        0.75,
+        shell,
+      );
+      taper(
+        c,
+        [side * knee, high, side * (foot + 0.6), high * 0.5, side * foot, 0.2],
+        0.75,
+        0.3,
+        shell,
+      );
+    }
+}
+
+export function paintCrab(c: Paper) {
+  const random = dice(13);
+  c.translate(crabBox.x, crabBox.y);
+  // Claws held up, one bigger than the other.
+  for (const [side, size] of [
+    [-1, 1],
+    [1, 1.3],
+  ]) {
+    taper(c, [side * 5, -6, side * 9, -7, side * 9.4, -10.4], 1.1, 1.1, shell);
+    c.save();
+    c.translate(side * 9.2, -11.4);
+    c.scale(side * size, size);
+    const claw = c.createLinearGradient(-1, -4, 2, 1.5);
+    claw.addColorStop(0, "#ffd3a4");
+    claw.addColorStop(0.5, "#ea7a3f");
+    claw.addColorStop(1, "#a53d1e");
+    c.fillStyle = claw;
+    c.fill(
+      new Path2D(
+        "M-1.5 1.5C-3-.5-2.6-3.5-.6-5.2-.8-3.6-.2-2.6.4-2.3.8-3.4 1.5-4.2 2.5-4.6 3.2-2.4 2.4.6.8 1.7Z",
+      ),
+    );
+    c.restore();
+  }
+  for (const side of [-1, 1]) {
+    c.strokeStyle = "#b94d26";
+    c.lineWidth = 0.7;
+    c.beginPath();
+    c.moveTo(side * 1.8, -8);
+    c.lineTo(side * 2.3, -11);
+    c.stroke();
+    c.fillStyle = "#1d1614";
+    c.beginPath();
+    c.arc(side * 2.3, -11.3, 0.95, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = "#ffffff";
+    c.beginPath();
+    c.arc(side * 2.3 + 0.3, -11.6, 0.28, 0, Math.PI * 2);
+    c.fill();
+  }
+  const back = c.createRadialGradient(1.6, -8, 0.5, 0, -5.4, 7.6);
+  back.addColorStop(0, "#ffc489");
+  back.addColorStop(0.45, "#ea7438");
+  back.addColorStop(1, "#97361c");
+  c.fillStyle = back;
+  c.fill(new Path2D("M-7-6.5C-5-9.5 5-9.5 7-6.5 7-3.5 4-1.6 0-1.6S-7-3.5-7-6.5Z"));
+  for (let i = 0; i < 16; i++) {
+    c.fillStyle = random() > 0.5 ? "#ffe0b47a" : "#8a2f1866";
+    c.beginPath();
+    c.arc((random() - 0.5) * 9, -7.6 + random() * 3.4, 0.2 + random() * 0.3, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.strokeStyle = "#7c2a16";
+  c.lineWidth = 0.4;
+  c.stroke(new Path2D("M-1.6-3.2Q0-2.4 1.6-3.2"));
+}
+
+/** The plane's picture. It flies to the right, and its middle is at 42, 19. */
+export const planeBox = { width: 84, height: 34, x: 42, y: 19 };
+
+/** An airliner just after take-off, white with red and green sweeping up its tail. */
+export function paintPlane(c: Paper) {
+  c.translate(planeBox.x, planeBox.y);
+  c.rotate(0.02);
+  c.lineCap = "round";
+  const metal = (from: number, to: number) => {
+    const fill = c.createLinearGradient(0, from, 0, to);
+    fill.addColorStop(0, "#f4f4ee");
+    fill.addColorStop(0.5, "#b9c3c8");
+    fill.addColorStop(1, "#77858f");
+    return fill;
+  };
+  const engine = (x: number, y: number, size: number) => {
+    c.save();
+    c.translate(x, y);
+    c.scale(size, size);
+    c.fillStyle = "#8f9ba2";
+    c.fill(new Path2D("M-5.6-.9L-3-1.5V1.3L-5.6.6Z"));
+    const pod = c.createLinearGradient(0, -1.9, 0, 1.9);
+    pod.addColorStop(0, "#ffffff");
+    pod.addColorStop(0.45, "#dfe5e6");
+    pod.addColorStop(1, "#7d8b95");
+    c.fillStyle = pod;
+    c.beginPath();
+    c.roundRect(-3.6, -1.8, 7, 3.6, 1.5);
+    c.fill();
+    c.fillStyle = "#39434a";
+    c.beginPath();
+    c.ellipse(3.2, 0, 0.6, 1.5, 0, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+  };
+
+  // Far wing and far tailplane.
+  c.fillStyle = "#94a2aa";
+  c.fill(new Path2D("M7-2L-2-2L-10.5-7.5H-8.6Z"));
+  c.fill(new Path2D("M-24-1.6L-28-1.6L-32.5-4.2H-31Z"));
+
+  // White tail fin, with a green and a red band that curve up it like feathers.
+  const fin = new Path2D(
+    "M-18.5-2.4C-21-3-22.5-4.6-24-6.8L-28.3-13.4C-28.6-13.9-29-14-29.6-14H-32.4C-33-14-33.1-13.7-33-13.2L-30.8-2Z",
+  );
+  const white = c.createLinearGradient(-33, 0, -20, 0);
+  white.addColorStop(0, "#d3dbde");
+  white.addColorStop(1, "#fdfcf6");
+  c.fillStyle = white;
+  c.fill(fin);
+  c.save();
+  c.clip(fin);
+  const red = c.createLinearGradient(0, -14, 0, -2);
+  red.addColorStop(0, "#c81f33");
+  red.addColorStop(0.6, "#e04a3f");
+  red.addColorStop(1, "#ee8a5c");
+  c.fillStyle = red;
+  c.fill(
+    new Path2D(
+      "M-32.8-14.5H-29.2C-27.8-11.5-29-9.4-27-6.8C-25.6-5-25-3.6-24.9-1.5H-28.2C-28-4.2-30.4-5.8-31-9C-31.3-11.2-32-13-32.8-14.5Z",
+    ),
+  );
+  const green = c.createLinearGradient(0, -11, 0, -2);
+  green.addColorStop(0, "#0d6b4c");
+  green.addColorStop(1, "#2f9a68");
+  c.fillStyle = green;
+  c.fill(
+    new Path2D(
+      "M-27.6-11.6C-27-8.6-24.4-7.6-23.4-5C-22.9-3.8-22.8-2.8-22.8-1.5H-19.6C-20.4-3.4-21.6-4.6-23-6C-24.8-7.8-26.6-9.2-27.6-11.6Z",
+    ),
+  );
+  c.restore();
+
+  // Body.
+  const body = new Path2D(
+    "M-34-1.9C-28-3-23-3.1-18-3.1H22C27-3.1 30.5-2 32.4-.1 33.2.8 32.6 1.6 31 2 28.5 2.7 25 2.9 21 2.9H-12C-20 2.9-27 1-34-.8-34.6-1-34.6-1.7-34-1.9Z",
+  );
+  const skin = c.createLinearGradient(0, -3.1, 0, 2.9);
+  skin.addColorStop(0, "#fffdf4");
+  skin.addColorStop(0.45, "#f3f4f0");
+  skin.addColorStop(0.75, "#bcc8ce");
+  skin.addColorStop(1, "#7f8f9a");
+  c.fillStyle = skin;
+  c.fill(body);
+  c.save();
+  c.clip(body);
+  c.fillStyle = "#33434e";
+  for (let x = -21; x < 21; x += 1.15)
+    if (Math.abs(x + 9) > 0.9 && Math.abs(x - 13) > 0.9) c.fillRect(x, -1.2, 0.55, 0.75);
+  c.strokeStyle = "#8b99a1";
+  c.lineWidth = 0.2;
+  for (const x of [-23.5, -9.6, 12.4, 25.2]) c.strokeRect(x, -1.7, 1.2, 2.6);
+  // The national flag behind the cockpit.
+  for (const [color, x, wide] of [
+    ["#f2b733", 21.9, 2.5],
+    ["#1d6b52", 22.1, 0.4],
+    ["#e07b2c", 22.5, 0.4],
+    ["#8d1f3a", 23, 1.2],
+  ] as const) {
+    c.fillStyle = color;
+    c.fillRect(x, -1.75, wide, x < 22 ? 1.5 : 1.2);
+  }
+  c.fillStyle = "#1f2b33";
+  c.fill(new Path2D("M27.4-1.9L29.8-1.3 30.7-.6 27.7-.7Z"));
+  c.restore();
+
+  // Near tailplane, near wing and the engine.
+  c.fillStyle = metal(-1, 3);
+  c.fill(new Path2D("M-24-.9L-29-.9L-34.5 2.6H-32.6Z"));
+  engine(4.6, 5.2, 1.12);
+  c.fillStyle = metal(0.8, 11);
+  c.fill(new Path2D("M9.5 1.4C5 .8 0 .9-4 1.5L-17.4 10.6-14.7 10.8Z"));
+  c.fillStyle = "#6f7e88";
+  c.fill(new Path2D("M-4 1.5L-6.4 2.5-13.5 8.3-12.6 7.6Z"));
+  c.strokeStyle = "#ffffffb0";
+  c.lineWidth = 0.35;
+  c.stroke(new Path2D("M9 1.5L-14.7 10.7"));
+  c.fillStyle = "#d0273a";
+  c.fill(new Path2D("M-17.4 10.6L-14.7 10.8-18.4 7.6H-19.2Z"));
+
+  c.globalCompositeOperation = "source-atop";
+  c.fillStyle = "#f3e6d324";
+  c.fillRect(-42, -20, 84, 36);
+}

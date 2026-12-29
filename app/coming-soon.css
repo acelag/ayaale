@@ -3,10 +3,30 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  /* Leaves room for the footer's one line. */
-  min-height: calc(100svh - 58px);
+  /* The footer's one line lies over the end of the beach. */
+  --under-footer: 58px;
+  min-height: 100svh;
+  padding-bottom: var(--under-footer);
   overflow: hidden;
   background: linear-gradient(#a8d4ea, #d3e9ee 34%, #fdeed9 58%, #ffe0b3 76%);
+}
+.soon + .site-footer {
+  position: relative;
+  z-index: 1;
+  min-height: 58px;
+  margin-top: -58px;
+  background: none;
+  color: #2b2a1c;
+}
+/* The flat scene has no sand to lie on, so its footer stays green. */
+.soon:has(.train-scene) {
+  min-height: calc(100svh - 58px);
+  padding-bottom: 0;
+}
+.soon:has(.train-scene) + .site-footer {
+  margin-top: 0;
+  background: #0c4037;
+  color: white;
 }
 /* Snow falls behind the words, never over them. */
 .soon .snowfall {
@@ -94,6 +114,7 @@
 }
 .soon-body > div > p {
   max-width: 520px;
+  text-wrap: balance;
   margin-top: 20px;
   color: #2c4245;
   font-size: 18px;

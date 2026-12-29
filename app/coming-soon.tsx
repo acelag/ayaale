@@ -22,13 +22,13 @@ export default function ComingSoon({ snowfall, error }: { snowfall?: boolean; er
     >
       <div>
         <div className="eyebrow">Coming soon</div>
-        <h1>See more of Sri&nbsp;Lanka, for less.</h1>
-        <p>
-          Golden beaches, misty tea hills and ancient cities. Find hotel offers, dining deals and
-          day outs across the island, then plan your whole trip in one place.
-        </p>
+        <h1>Something good is coming to Sri&nbsp;Lanka.</h1>
+        <p>We can’t say much yet, but it will be worth the wait.</p>
       </div>
-      <Signup title="Be the first to hear" about="Get our news and latest offers by email." />
+      <Signup
+        title="Be the first to hear"
+        about="We’ll email you when it’s here, then send our news."
+      />
     </SoonFrame>
   );
 }
