@@ -7,11 +7,14 @@ export const feeLabels = {
 };
 export const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 export type Visit = {
+  entryNotApplicable?: boolean;
+  foreignCurrency?: "LKR" | "USD";
   si?: string;
   ta?: string;
   aliases?: string;
   parking?: string;
   tips?: string;
+  phone?: string;
   best?: string;
   season?: string;
   opens?: string;
@@ -52,6 +55,7 @@ export function readVisit(form: FormData): Visit {
     "aliases",
     "parking",
     "tips",
+    "phone",
     "best",
     "season",
     "source",
@@ -99,11 +103,35 @@ export function readVisit(form: FormData): Visit {
       throw Error("Enter a visit duration between 1 and 1440 minutes.");
     v.duration = duration;
   }
+  const entry = text("entryNotApplicable").toLowerCase();
+  if (["true", "on", "yes", "1"].includes(entry)) v.entryNotApplicable = true;
+  else if (!["", "false", "no", "0"].includes(entry))
+    throw Error("Use yes or no for entryNotApplicable.");
+  const currency = v.entryNotApplicable ? "" : text("foreignCurrency");
+  if (currency && currency !== "LKR" && currency !== "USD")
+    throw Error("Choose LKR or USD for foreign tickets.");
+  if (currency === "USD") v.foreignCurrency = currency;
   for (const k of Object.keys(feeLabels) as (keyof typeof feeLabels)[]) {
     if (!text(k)) continue;
+    if (v.entryNotApplicable && k !== "parkingFee")
+      throw Error("Leave ticket prices blank when entry fees do not apply.");
     const n = Number(text(k));
     if (!Number.isFinite(n) || n < 0 || n > 1e8) throw Error("Check the visitor fees.");
     v[k] = n;
   }
   return v;
 }
+
+export function visitorFee(visit: Visit, key: keyof typeof feeLabels) {
+  if (visit.entryNotApplicable && key !== "parkingFee") return "Not applicable";
+  const amount = visit[key];
+  if (amount === undefined) return "Unknown";
+  if (amount === 0) return "Free";
+  const usd = (key === "foreign" || key === "foreignChild") && visit.foreignCurrency === "USD";
+  return (
+    (usd ? "USD " : "LKR ") +
+    amount.toLocaleString("en-US", { minimumFractionDigits: usd ? 2 : 0, maximumFractionDigits: 2 })
+  );
+}
+
+export const isMapSource = (source: string) => source.startsWith("https://gisapps.nsdi.gov.lk/");

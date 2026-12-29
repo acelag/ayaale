@@ -109,7 +109,11 @@ export default function Explore({
           </p>
         )}
         <PlaceMap
-          fitKey={mode + (mode !== "Places" && hotels ? "-ready" : "")}
+          fitKey={
+            onEdit && mode === "Places"
+              ? items.map((p) => p.id).join(",")
+              : mode + (mode !== "Places" && hotels ? "-ready" : "")
+          }
           items={pins}
           focus={focus}
           start={opening?.view}

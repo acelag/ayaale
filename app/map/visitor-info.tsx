@@ -1,4 +1,4 @@
-import { days, feeLabels, type Visit } from "./visit";
+import { days, feeLabels, visitorFee, isMapSource, type Visit } from "./visit";
 export default function VisitorInfo({ visit: v }: { visit?: Visit }) {
   if (!v) return null;
   const hours = [
@@ -27,22 +27,28 @@ export default function VisitorInfo({ visit: v }: { visit?: Visit }) {
       {v.season && <p>{v.season}</p>}
       {v.best && <p>Best months · {v.best}</p>}
       {v.parking && <p>Parking · {v.parking}</p>}
+      {v.phone && <p>Contact · {v.phone}</p>}
       {v.tips && <p>{v.tips}</p>}
-      <details>
-        <summary>Entry and parking fees</summary>
-        {(Object.keys(feeLabels) as (keyof typeof feeLabels)[]).map((k) => {
-          const n = v[k];
-          return (
+      {v.entryNotApplicable ? (
+        <>
+          <p>
+            <b>Entry fee · Not applicable</b>
+          </p>
+          {v.parkingFee !== undefined && <p>Parking · {visitorFee(v, "parkingFee")}</p>}
+        </>
+      ) : (
+        <details>
+          <summary>Entry and parking fees</summary>
+          {(Object.keys(feeLabels) as (keyof typeof feeLabels)[]).map((k) => (
             <div key={k}>
-              {feeLabels[k]} ·{" "}
-              {n === undefined ? "Unknown" : n === 0 ? "Free" : "LKR " + n.toLocaleString("en-US")}
+              {feeLabels[k]} · {visitorFee(v, k)}
             </div>
-          );
-        })}
-      </details>
+          ))}
+        </details>
+      )}
       {v.source && (
         <a href={v.source} target="_blank" rel="noopener noreferrer">
-          Source ↗
+          {isMapSource(v.source) ? "Map data (JSON)" : "Visitor information"} ↗
         </a>
       )}
       {v.checked && <small> Checked {v.checked}</small>}
