@@ -14,7 +14,7 @@ export function schedule(plans: Item[], mode = "Car", roads?: LegTimes) {
   let routed = 0;
   const driving = mode === "Car" || mode === "Van";
   const stops = plans
-    .filter((i) => i.type !== "Stay" && i.day === i.until && Number.isFinite(minutes(i.time)))
+    .filter((i) => (i.type === "Stay" || i.day === i.until) && Number.isFinite(minutes(i.time)))
     .sort((a, b) => a.time.localeCompare(b.time));
   const warnings: string[] = [];
   const journeys: string[] = [];
@@ -22,7 +22,7 @@ export function schedule(plans: Item[], mode = "Car", roads?: LegTimes) {
   for (const [index, i] of stops.entries()) {
     const prev = stops[index - 1];
     const start = minutes(i.time);
-    const end = minutes(i.end);
+    const end = i.type === "Stay" ? start + 30 : minutes(i.end);
     const parking = i.parking ?? 0;
     let travel = i.travel;
     const a =

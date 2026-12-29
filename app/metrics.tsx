@@ -10,6 +10,9 @@ export type Metric =
   | "WhatsApp"
   | "Save"
   | "Share"
+  | "Trip offer view"
+  | "Trip offer saved"
+  | "Booking marked"
   | "Trip created"
   | "Currency selection";
 export function track(metric: Metric, id = "") {

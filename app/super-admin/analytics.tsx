@@ -186,23 +186,34 @@ function Results({ report }: { report: Report }) {
           </div>
           <h3>Visitor actions</h3>
           <div className="events">
-            {["Call", "WhatsApp", "Save", "Share", "Trip created", "Currency selection"].map(
-              (m, i) => (
-                <span key={m}>
-                  {
-                    [
-                      "Call clicks",
-                      "WhatsApp clicks",
-                      "Saves",
-                      "Share / copy clicks",
-                      "Trips created",
-                      "Currency changes",
-                    ][i]
-                  }{" "}
-                  <b>{count(m)}</b>
-                </span>
-              ),
-            )}
+            {[
+              "Call",
+              "WhatsApp",
+              "Save",
+              "Share",
+              "Trip created",
+              "Currency selection",
+              "Trip offer view",
+              "Trip offer saved",
+              "Booking marked",
+            ].map((m, i) => (
+              <span key={m}>
+                {
+                  [
+                    "Call clicks",
+                    "WhatsApp clicks",
+                    "Saves",
+                    "Share / copy clicks",
+                    "Trips created",
+                    "Currency changes",
+                    "Trip offer previews",
+                    "Offers saved to trips",
+                    "Marked booked by travellers",
+                  ][i]
+                }{" "}
+                <b>{count(m)}</b>
+              </span>
+            ))}
           </div>
         </>
       ) : (

@@ -8,6 +8,7 @@ import { type Contact, normalize } from "./contact";
 export const kinds = ["Stays", "Dining", "Day Outs"] as const;
 export const unit = (h: Hotel) => (!h.kind || h.kind === "Stays" ? "night" : "person");
 export type Hotel = {
+  terms?: import("./offer-terms").Terms;
   sample?: boolean;
   views?: number;
   kind?: (typeof kinds)[number];

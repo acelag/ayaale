@@ -116,3 +116,33 @@
   padding: 14px 18px;
   margin: 18px 0;
 }
+.offer-terms {
+  padding: 14px;
+  border: 1px solid #c8ddd4;
+  border-radius: 14px;
+}
+.offer-terms summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.offer-terms > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 12px;
+}
+.offer-terms fieldset {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.offer-terms fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.offer-terms fieldset input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #14624f;
+}

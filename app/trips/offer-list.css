@@ -84,3 +84,69 @@
     display: none;
   }
 }
+.trips .stay-offers li {
+  padding-top: 12px;
+  border-top: 1px solid #cfe3d8;
+  gap: 10px;
+}
+.trips .stay-offers li > .match-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: min(100%, 230px);
+}
+.trips .match-row > div {
+  min-width: 0;
+}
+.trips .stay-offers li > .match-controls {
+  display: flex;
+  flex: 0 1 auto;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.trips .stay-offers .match-controls .subtle {
+  color: #155844;
+  background: transparent;
+}
+.trips .stay-offers li > .match-preview {
+  flex: 1 0 100%;
+  background: white;
+  border: 1px solid #dbe7df;
+  padding: 14px;
+  gap: 7px;
+  border-radius: 12px;
+}
+.trips .match-preview .contacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.trips .match-preview .contacts > a {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+}
+.trips .match-preview .contacts b {
+  display: block;
+}
+.trips .saved-deal {
+  font-size: 13px;
+  color: #386155;
+  margin-block: 6px;
+}
+.trips .saved-deal a {
+  text-decoration: underline;
+}
+.trips .saved-deal strong,
+.trips .match-preview .over {
+  color: #984014;
+  display: block;
+  font-size: 13px;
+}
+@media (max-width: 700px) {
+  .trips .stay-offers li > .match-controls {
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+  }
+}

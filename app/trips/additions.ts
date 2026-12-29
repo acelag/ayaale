@@ -1,3 +1,4 @@
+import { quote, restriction, service } from "../offer-terms";
 import { visitFits } from "../map/visit";
 import { price, unit, validity, type Hotel } from "../card";
 import type { Place } from "../map/place";
@@ -20,6 +21,7 @@ const minutes = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3));
 const clock = (n: number) =>
   String(Math.floor(n / 60)).padStart(2, "0") + ":" + String(n % 60).padStart(2, "0");
 const length = (a: Addition) =>
+  (a.offer && a.offer.kind !== "Stays" && a.offer.kind ? service(a.offer).duration : undefined) ??
   a.place?.visit?.duration ??
   (a.offer?.kind === "Day Outs" ? 180 : kindOf(a) === "Food" ? 90 : a.place?.visit ? 90 : 120);
 export const fitsDay = (trip: Trip, a: Addition, day: number, time?: string) =>
@@ -94,18 +96,20 @@ export function buildItem(
   }
   const city = offer.city.trim();
   const venue = venuePoint(offer.coordinates);
+  const bill = quote(offer, trip.people, nights);
   const district = offer.district || districtFor(city);
   return {
     ...base,
+    offerId: offer.id,
     title: offer.name.trim(),
     from: venue ? offer.name.trim() + ", " + city : city,
     fromPin: venue ?? townPoints[district + "/" + city],
     area: dayCity(trip, day),
-    cost: Math.round(price(offer) * (stay ? nights : trip.people) * 100) / 100,
+    cost: bill.total,
     notes:
       `Ayaale ${offer.sample ? "sample offer" : "offer"}: ${offer.discount}% off, ` +
-      `LKR ${price(offer).toLocaleString("en-US")} per ${unit(offer)}${stay ? " for 1 room" : ""}. ` +
-      `${validity(offer.expires, 0, offer.kind)}. Not booked. Confirm with the venue.`,
+      `LKR ${price(offer).toLocaleString("en-US")} per ${unit(offer)}${stay ? " × " + bill.rooms + " room(s)" : " × " + trip.people}. ` +
+      `${validity(offer.expires, 0, offer.kind)}. Confirm availability and charges with the venue.`,
   };
 }
 /** Timing problems this item adds to its day. */
@@ -117,7 +121,12 @@ export function clashes(trip: Trip, item: Item) {
 }
 /** The first start time that fits the day, or the usual time when none does. */
 export function suggestTime(trip: Trip, a: Addition, day: number) {
-  const usual = kindOf(a) === "Food" ? "12:30" : "09:00";
+  const usual =
+    a.offer && kindOf(a) !== "Stay"
+      ? clock(service(a.offer).start)
+      : kindOf(a) === "Food"
+        ? "12:30"
+        : "09:00";
   // Meals can be in the evening. Visits should start by 4 pm.
   const latest = kindOf(a) === "Food" ? 1200 : 960;
   const v = a.place?.visit;
@@ -181,5 +190,12 @@ export function outsideOffer(trip: Trip, item: Item, offer?: Hotel) {
     return validity(offer.expires, 0, offer.kind) + ". The price may be different on your dates.";
   if (offer.starts && shift(trip.start, item.day) < colomboDate(offer.starts))
     return "This offer has not started on your dates. The price may be different.";
-  return "";
+  return restriction(
+    offer,
+    trip.people,
+    shift(trip.start, item.day),
+    Math.max(1, item.until - item.day),
+    item.time,
+    item.end,
+  );
 }

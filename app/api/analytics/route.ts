@@ -31,7 +31,16 @@ async function database(path: string, body?: object) {
   return res;
 }
 const pages = ["Home", "Offer", "Trips", "Converter"];
-const offers = ["Call", "WhatsApp", "Save", "Share", "Offer"];
+const offers = [
+  "Trip offer view",
+  "Trip offer saved",
+  "Booking marked",
+  "Call",
+  "WhatsApp",
+  "Save",
+  "Share",
+  "Offer",
+];
 export async function POST(req: Request) {
   const origin = req.headers.get("origin");
   if (

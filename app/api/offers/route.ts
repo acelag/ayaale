@@ -1,3 +1,4 @@
+import { termsError } from "../../offer-terms";
 import { automatic, slideStatus, validBanners } from "../../banners";
 import { venuePoint } from "../../venue-point";
 import { matchesVenue } from "../../hotel-profile";
@@ -253,7 +254,10 @@ export async function POST(req: Request) {
       (coordinates.trim() && !venuePoint(coordinates))
     )
       return fail("Use Sri Lankan venue coordinates in latitude, longitude order.");
+    const error = termsError(body.terms);
+    if (error) return fail(error);
     const row = {
+      terms: body.terms,
       enabled,
       starts,
       sample: rows[index]?.sample,

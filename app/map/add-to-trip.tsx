@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { quote } from "../offer-terms";
 import { track } from "../metrics";
 import {
   fitsDay,
@@ -107,8 +108,12 @@ export default function AddToTrip({
         const target = latest ?? { ...fresh, id: crypto.randomUUID(), name: fresh.name.trim() };
         if (!fitsDay(target, addition, item.day, time))
           throw Error("Check the opening hours for this date.");
-        return addItem(target, buildItem(target, addition, { day: item.day, nights, time }));
+        const next = buildItem(target, addition, { day: item.day, nights, time });
+        const problem = outsideOffer(target, next, addition.offer);
+        if (problem) throw Error(problem);
+        return addItem(target, next);
       });
+      if (addition.offer) track("Trip offer saved", addition.offer.id);
       if (!existing) track("Trip created");
       setAdded({ trip: saved, day: item.day });
     } catch (e) {
@@ -302,7 +307,9 @@ export default function AddToTrip({
               <p>
                 {amount(item.cost)} ·{" "}
                 {stay
-                  ? "1 room for " + count(nights, "night")
+                  ? count(quote(addition.offer!, trip.people, nights).rooms, "room") +
+                    " for " +
+                    count(nights, "night")
                   : (addition.place ? "estimated entry for " : "") +
                     count(trip.people, "traveller")}
               </p>
@@ -322,7 +329,13 @@ export default function AddToTrip({
             <button type="button" disabled={saving} onClick={() => dialog.current?.close()}>
               Cancel
             </button>
-            <button type="submit" className="trip-add-save" disabled={saving || (ready && !item)}>
+            <button
+              type="submit"
+              className="trip-add-save"
+              disabled={
+                saving || (ready && !item) || !!(item && outsideOffer(trip, item, addition.offer))
+              }
+            >
               {saving ? "Adding…" : existing ? "Add to trip" : "Create trip and add"}
             </button>
           </div>
