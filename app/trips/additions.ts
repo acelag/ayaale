@@ -26,7 +26,7 @@ export const fitsDay = (trip: Trip, a: Addition, day: number, time?: string) =>
   visitFits(a.place?.visit, shift(trip.start, day), time ? minutes(time) : undefined, length(a));
 
 /** The planner fills nights with "Hotel near Kandy centre" until a real hotel is chosen. */
-const suggested = (i: Item) =>
+export const suggested = (i: Item) =>
   i.type === "Stay" &&
   !i.booked &&
   !i.confirmed &&

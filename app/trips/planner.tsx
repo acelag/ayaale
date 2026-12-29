@@ -125,6 +125,9 @@ function TripSummary({ trip }: { trip: Trip }) {
 }
 
 import { useCatalogue } from "./catalogue-context";
+import type { Hotel } from "../card";
+import OfferList from "./offer-list";
+import { chooseOffer, openStays, type OpenStay } from "./stay-offers";
 export default function Planner({
   account,
   isTraveller = false,
@@ -588,6 +591,41 @@ export default function Planner({
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Colombo" });
+  const open = current && !viewer ? openStays(current, today) : [];
+  const needsHotel = open.length > 0;
+  const [offers, setOffers] = useState<Hotel[]>();
+  useEffect(() => {
+    if (!needsHotel) return;
+    const c = new AbortController();
+    // Offers are an extra here, so the trip simply goes without them if they can't load.
+    fetch("/api/offers", { cache: "no-store", signal: c.signal })
+      .then((r) => (r.ok ? r.json() : undefined))
+      .then((list) => Array.isArray(list) && !c.signal.aborted && setOffers(list))
+      .catch(() => {});
+    return () => c.abort();
+  }, [needsHotel, selected]);
+  function offerList(stay: OpenStay | undefined, explain = false) {
+    if (!stay || !offers || !current) return null;
+    return (
+      <OfferList
+        key={stay.item?.id ?? "night-" + stay.day}
+        trip={current}
+        stay={stay}
+        offers={offers}
+        explain={explain}
+        choose={(offer) => {
+          const { trip, item } = chooseOffer(current, stay, offer);
+          update(trip);
+          // The button that was pressed is gone, so move on to the hotel it added.
+          requestAnimationFrame(() =>
+            [...document.querySelectorAll<HTMLElement>(`[data-stay="${item.id}"]`)]
+              .find((e) => e.offsetParent)
+              ?.focus(),
+          );
+        }}
+      />
+    );
+  }
   const total = current?.items.reduce((n, i) => n + i.cost, 0) ?? 0;
   const flights =
     current?.items
@@ -1119,7 +1157,12 @@ export default function Planner({
                           {viewer ? (
                             <strong>{i.title}</strong>
                           ) : (
-                            <button onClick={() => itemForm(i)}>{i.title}</button>
+                            <button
+                              data-stay={i.type === "Stay" ? i.id : undefined}
+                              onClick={() => itemForm(i)}
+                            >
+                              {i.title}
+                            </button>
                           )}
                           {i.type === "Flight" ? (
                             <FlightTimes item={i} start={current.start} />
@@ -1150,6 +1193,7 @@ export default function Planner({
                               edit={itemForm}
                             />
                           )}
+                          {offerList(open.find((s) => s.item?.id === i.id))}
                         </div>
                         <div className="plan-cost">
                           {amount(i.cost)}
@@ -1159,6 +1203,7 @@ export default function Planner({
                         </div>
                       </div>
                     ))}
+                    {offerList(open.find((s) => !s.item && s.day === day))}
                   </section>
                 );
               })}
@@ -1230,11 +1275,18 @@ export default function Planner({
                     {viewer ? (
                       <strong>{i.title}</strong>
                     ) : (
-                      <button onClick={() => itemForm(i)}>{i.title}</button>
+                      <button data-stay={i.id} onClick={() => itemForm(i)}>
+                        {i.title}
+                      </button>
                     )}
                     <HotelTimes item={i} start={current.start} />
+                    {offerList(
+                      open.find((s) => s.item?.id === i.id),
+                      true,
+                    )}
                   </div>
                 ))}
+                {open.filter((s) => !s.item).map((s) => offerList(s, true))}
                 <small>Times are local to each hotel.</small>
               </section>
               <section data-active={panel === "Notes"}>
