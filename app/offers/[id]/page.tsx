@@ -15,8 +15,7 @@ import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { allowed, session, settings } from "../../gate";
-import Login from "../../login";
-import LockedPage from "../../locked-page";
+import ComingSoon from "../../coming-soon";
 import { publicOffers } from "../../api/offers/store";
 import { money, price, unit, offerPath } from "../../card";
 import { AboutPriceLink } from "../../about-price";
@@ -48,13 +47,11 @@ export default async function Offer({ params, searchParams }: Props) {
   if (!data) notFound();
   if (data.locked)
     return (
-      <LockedPage
-        title="View this offer"
-        text="Enter your preview PIN to continue."
+      <ComingSoon
+        destination={`offers/${id}`}
         snowfall={data.snowfall}
-      >
-        <Login offerId={id} error={data.offline ? "offline" : (await searchParams).error} />
-      </LockedPage>
+        error={data.offline ? "offline" : (await searchParams).error}
+      />
     );
   const { h, now } = data;
   const plan = stayPlan(h);

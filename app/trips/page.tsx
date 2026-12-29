@@ -8,8 +8,7 @@ import { cache } from "react";
 import { pageMeta } from "../seo";
 import { GoogleAnalytics } from "../google";
 import { allowed, settings, session } from "../gate";
-import Login from "../login";
-import LockedPage from "../locked-page";
+import ComingSoon from "../coming-soon";
 import { member } from "../account/session";
 import Planner from "./planner";
 export const dynamic = "force-dynamic";
@@ -27,14 +26,14 @@ export default async function Trips({
   const s = await getSite();
   if (!(await allowed(s)))
     return (
-      <LockedPage
-        title="Plan your next trip."
-        text="Enter your preview PIN to open the trip planner."
-        snowfall={s?.snowfall}
-      >
+      <>
         <KeepInvitation />
-        <Login trips error={s ? (await searchParams).error : "offline"} />
-      </LockedPage>
+        <ComingSoon
+          destination="trips"
+          snowfall={s?.snowfall}
+          error={s ? (await searchParams).error : "offline"}
+        />
+      </>
     );
   const catalogue = await places()
     .then(buildCatalogue)
