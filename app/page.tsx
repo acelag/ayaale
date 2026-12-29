@@ -7,7 +7,7 @@ import { GoogleAnalytics } from "./google";
 import Snowfall from "./snowfall";
 import Grid from "./grid";
 import { allowed, settings, session } from "./gate";
-import Login from "./login";
+import ComingSoon from "./coming-soon";
 export const dynamic = "force-dynamic";
 const siteSettings = cache(settings);
 const url = "https://ayaale.com/";
@@ -52,26 +52,7 @@ export default async function Home({
   return (
     <>
       <SiteIdentity />
-      <main className="launch">
-        {s?.snowfall && <Snowfall />}
-        <div className="wordmark">ayaale.</div>
-        <div className="eyebrow">Something good is on its way</div>
-        <h1>
-          A little more to
-          <br />
-          look forward to.
-        </h1>
-        <p>
-          From a beach stay in Hikkaduwa to lunch in the hills, discover hotel offers, dining deals
-          and day outs across Sri Lanka with Ayaale.
-        </p>
-        <strong>Coming soon</strong>
-        <small>Stays · Dining · Day Outs</small>
-        <div data-nosnippet="">
-          <Login error={s ? (await searchParams).error : "offline"} />
-        </div>
-      </main>
-      <SiteFooter compact />
+      <ComingSoon snowfall={s?.snowfall} error={s ? (await searchParams).error : "offline"} />
     </>
   );
 }

@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
+import AboutPrice from "../about-price";
 import { useState } from "react";
 import { money, offerPath, price, unit, validity, type Hotel } from "../card";
 import { useOffers } from "../use-offers";
-import { rangeLabel, type LongWeekend } from "./long-weekends";
-import { shortList, weekendOffers } from "./weekend-offers";
+import { breakKey, rangeLabel, type LongWeekend } from "./long-weekends";
+import { currentOffers, shortList, weekendOffers } from "./weekend-offers";
 
 function Offer({ h, now }: { h: Hotel; now: number }) {
   return (
@@ -22,6 +23,7 @@ function Offer({ h, now }: { h: Hotel; now: number }) {
           <strong>{h.name}</strong>
           <span>
             <b>LKR {money(price(h))}</b> / {unit(h)} · {h.discount}% off
+            <AboutPrice lkr={price(h)} />
           </span>
           <small>{validity(h.expires, now, h.kind)}</small>
         </span>
@@ -37,7 +39,7 @@ export default function WeekendOffers({
 }: {
   weekends: LongWeekend[];
   chosen: LongWeekend;
-  choose: (start: string) => void;
+  choose: (key: string) => void;
   today: string;
 }) {
   const { hotels, now, error } = useOffers();
@@ -45,22 +47,27 @@ export default function WeekendOffers({
   const [expanded, expand] = useState("");
   const live = hotels?.filter((h) => h.expires > now);
   const found = live && weekendOffers(live, chosen, today);
-  const shown = expanded === chosen.start ? found : found && shortList(found);
+  const key = breakKey(chosen);
+  const shown = expanded === key ? found : found && shortList(found);
+  const current = live && !found?.length ? currentOffers(live, now).slice(0, 3) : [];
   return (
     <section className="cal-offers" aria-labelledby="weekend-offers">
       <h2 id="weekend-offers">Stays and day outs for {rangeLabel(chosen)}</h2>
       <div className="cal-chips" role="group" aria-label="Choose a long weekend">
-        {weekends.map((w) => (
-          <button
-            type="button"
-            key={w.start}
-            aria-pressed={w === chosen}
-            onClick={() => choose(w.start)}
-          >
-            {rangeLabel(w, true).slice(0, -5)}
-            {live && <span>{weekendOffers(live, w, today).length}</span>}
-          </button>
-        ))}
+        {weekends.map((w) => {
+          const count = live ? weekendOffers(live, w, today).length : 0;
+          return (
+            <button
+              type="button"
+              key={breakKey(w)}
+              aria-pressed={w === chosen}
+              onClick={() => choose(breakKey(w))}
+            >
+              {rangeLabel(w, true).slice(0, -5)}
+              {count > 0 && <span>{count}</span>}
+            </button>
+          );
+        })}
       </div>
       <div aria-live="polite">
         {error && !hotels ? (
@@ -72,8 +79,11 @@ export default function WeekendOffers({
             <p>
               <strong>No offers for these dates yet.</strong>
             </p>
-            <p>No current stay or day out covers this long weekend. New offers will appear here.</p>
-            <Link href="/#offers">See current offers</Link>
+            <p>
+              {current.length
+                ? "These offers are on now, but don’t cover the dates you chose. New ones will appear here."
+                : "New offers will appear here."}
+            </p>
           </div>
         ) : (
           <p>
@@ -82,6 +92,18 @@ export default function WeekendOffers({
           </p>
         )}
       </div>
+      {current.length > 0 && (
+        <>
+          <ul className="cal-offer-list">
+            {current.map((h) => (
+              <Offer key={h.id} h={h} now={now} />
+            ))}
+          </ul>
+          <Link className="cal-offers-all" href="/#offers">
+            See all current offers
+          </Link>
+        </>
+      )}
       {!!shown?.length && (
         <ul className="cal-offer-list">
           {shown.map((h) => (
@@ -90,7 +112,7 @@ export default function WeekendOffers({
         </ul>
       )}
       {!!found && !!shown && found.length > shown.length && (
-        <button type="button" onClick={() => expand(chosen.start)}>
+        <button type="button" onClick={() => expand(key)}>
           Show all {found.length} offers
         </button>
       )}

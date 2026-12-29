@@ -1,5 +1,6 @@
 import type { Hotel } from "../card";
 import { districts } from "../offer-locations";
+import { closest, searchOffers } from "../offer-search";
 import { plain } from "../plain";
 import type { offerPins } from "./offer-pins";
 import { placeNames, type Place } from "./place";
@@ -60,6 +61,22 @@ function venues(pins: ReturnType<typeof offerPins>): Result[] {
     }));
   });
 }
+/** The query with each unknown word replaced by the names it sounds like. */
+function respell(query: string, names: string[]) {
+  const words = new Set(names.flatMap((name) => name.split(" ")));
+  const starts = (word: string) => names.some((name) => (" " + name).includes(" " + word));
+  // Names typed as one word, such as "nuwaraelya".
+  for (const name of names) if (name.includes(" ")) words.add(name.replaceAll(" ", ""));
+  return query
+    .split(" ")
+    .map((word) => (starts(word) ? [word] : closest(word, words).slice(0, 3)))
+    .reduce<string[]>(
+      (lines, options) =>
+        lines.flatMap((line) => options.map((word) => (line + " " + word).trim())),
+      [""],
+    )
+    .filter((line) => line && line !== query);
+}
 const order = ["District", "Town", "Place", "Venue"];
 export function searchMap(
   text: string,
@@ -80,10 +97,33 @@ export function searchMap(
     zoom: 14,
     pin: p.id,
   }));
-  return [...areas, ...towns, ...spots, ...venues(pins)]
+  const all = [...areas, ...towns, ...spots, ...venues(pins)];
+  const rankFor = (result: Result, text: string) =>
+    Math.min(...(names.get(result.id) ?? [result.name]).map((n) => score(n, text) ?? Infinity));
+  // Only fix the spelling when no name has a word that starts this way.
+  const known = all.some((result) => rankFor(result, query) < 3);
+  const guesses = known
+    ? []
+    : respell(query, all.flatMap((result) => names.get(result.id) ?? [result.name]).map(plain));
+  // Other words, such as "dining" or "breakfast", find the venues with offers like that.
+  const offers = searchOffers(
+    text,
+    pins.flatMap((pin) => pin.deals),
+  );
+  const offering = new Set(
+    pins.flatMap((pin) =>
+      pin.deals
+        .filter((h) => offers?.has(h.id))
+        .map((h) => "venue:" + pin.id + ":" + h.name.trim()),
+    ),
+  );
+  return all
     .flatMap((result) => {
       const rank = Math.min(
-        ...(names.get(result.id) ?? [result.name]).map((n) => score(n, query) ?? Infinity),
+        rankFor(result, query),
+        // A corrected name comes before a match in the middle of a word.
+        ...guesses.map((guess) => 2 + (rankFor(result, guess) + 1) / 10),
+        offering.has(result.id) ? 4 : Infinity,
       );
       return !Number.isFinite(rank) ? [] : [{ result, rank }];
     })

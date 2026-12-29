@@ -13,17 +13,21 @@ async function submit(data: object) {
     return { ok: false, message: "Request unconfirmed. Check your connection." };
   }
 }
-export function Signup() {
+export function Signup({
+  title = "Get offers in your inbox",
+  about = "Subscribe to Ayaale promotions for stays, dining and day outs across Sri Lanka.",
+}: {
+  title?: string;
+  about?: string;
+}) {
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   return (
     <section className="mailJoin" aria-label="Email newsletter">
       <div>
-        <h2>Get offers in your inbox</h2>
+        <h2>{title}</h2>
         <p>
-          <span className="mailAbout">
-            Subscribe to Ayaale promotions for stays, dining and day outs across Sri Lanka.{" "}
-          </span>
+          <span className="mailAbout">{about} </span>
           Unsubscribe anytime.
         </p>
       </div>

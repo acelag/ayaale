@@ -1,3 +1,4 @@
+import AboutPrice from "./about-price";
 import CallLink from "./call-link";
 import { openedFromList } from "./last-list";
 import MealBadge, { mealType, stayPlan } from "./meal-badge";
@@ -151,6 +152,7 @@ export function Card({
             <span>LKR</span> {money(price(h))}
           </strong>{" "}
           / {unit(h)}
+          {details && <AboutPrice lkr={price(h)} />}
         </div>
         <div className="comparison">
           <del>LKR {money(h.rate)}</del>

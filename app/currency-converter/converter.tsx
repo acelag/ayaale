@@ -1,36 +1,48 @@
 "use client";
 import { PageView, track } from "../metrics";
 
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { loadRates, savedRates, showOffersIn, useMyCurrency } from "../my-currency";
+import { converterAddress, largest, readConverter } from "./address";
 import {
   arrange,
   clean,
   defaults,
   format,
   group,
+  guideAmounts,
   home,
   nameOf,
   quickAmounts,
   replace,
   typed,
 } from "./currencies";
+import { about, type Feed } from "./rates";
 import Picker from "./picker";
 import "./currency.css";
 
 const key = "ayaale.currency.v1";
-type Feed = { rates: Record<string, number>; time_last_update_unix: number };
-function valid(data: Feed) {
-  return (
-    data?.rates?.USD === 1 &&
-    Number.isFinite(data.time_last_update_unix) &&
-    data.rates[home] > 0 &&
-    Object.entries(data.rates).every(
-      ([c, v]) => /^[A-Z]{3}$/.test(c) && Number.isFinite(v) && v > 0,
-    )
-  );
+const amountKey = key + ".amount";
+const usual = (source: string) => (source === home ? "10000" : "100");
+/** The last amount typed, if it was in the same currency. */
+function lastAmount(source: string) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(amountKey) || "null");
+    if (saved?.source === source) return readConverter(new URLSearchParams(saved)).amount;
+  } catch {}
+  return "";
 }
+const rateDate = (feed: Feed) =>
+  new Date(feed.time_last_update_unix * 1000).toLocaleDateString("en-GB", {
+    dateStyle: "long",
+    timeZone: "UTC",
+  });
 export default function Converter() {
-  const [amount, setAmount] = useState("10000");
+  const params = useSearchParams();
+  const [opening] = useState(() => readConverter(params));
+  const [amount, setAmount] = useState(opening.amount || usual(opening.pair?.[0] ?? home));
+  // An address can name others, but servers and browsers may know them by different names.
   const [codes, setCodes] = useState(defaults);
   const [feed, setFeed] = useState<Feed>();
   const [busy, setBusy] = useState(true);
@@ -41,53 +53,74 @@ export default function Converter() {
   const [picking, setPicking] = useState<"mine" | "add">();
   const [source, target, ...others] = codes;
   const mine = source === home ? target : source;
+  // Set once the saved currencies and amount are in place.
+  const [ready, setReady] = useState(false);
+  const shownIn = useMyCurrency().code;
   useEffect(() => {
-    const controller = new AbortController();
+    let active = true;
+    function open(saved?: string[]) {
+      let next = saved ?? defaults;
+      if (opening.pair) next = [...opening.pair, ...next.filter((c) => !opening.pair!.includes(c))];
+      // A price linked from an offer is in rupees.
+      else if (opening.amount && next[0] !== home) next = [home, next[0], ...next.slice(2)];
+      setCodes(next);
+      setAmount(opening.amount || lastAmount(next[0]) || usual(next[0]));
+      setReady(true);
+    }
     async function load() {
       if (!retry) {
+        let list: string[] | undefined;
         try {
           const saved = JSON.parse(localStorage.getItem(key) || "null");
           if (
             Array.isArray(saved) &&
             saved.length >= 2 &&
             saved.every((c) => typeof c === "string" && /^[A-Z]{3}$/.test(c))
-          ) {
-            const next = arrange(saved);
-            setCodes(next);
-            if (next[0] !== home) setAmount("100");
-          }
+          )
+            list = arrange(saved);
         } catch {}
+        open(list);
       }
-      let cached: Feed | undefined;
-      try {
-        const data = JSON.parse(localStorage.getItem(key + ".rates") || "null");
-        if (valid(data)) {
-          cached = data;
-          setFeed(data);
-        }
-      } catch {}
-      try {
-        if (!retry && cached && Date.now() - cached.time_last_update_unix * 1000 < 86400000) return;
-        const response = await fetch("https://open.er-api.com/v6/latest/USD", {
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]),
-        });
-        const data: Feed = await response.json();
-        if (!response.ok || !valid(data)) throw Error();
+      const show = (data: Feed) => {
         setFeed(data);
-        try {
-          localStorage.setItem(key + ".rates", JSON.stringify(data));
-        } catch {}
+        // An address or an old list can name a currency that has no rate.
+        setCodes((codes) => {
+          const known = codes.filter((c) => data.rates[c]);
+          return known.length === codes.length ? codes : arrange(known);
+        });
+      };
+      const cached = savedRates();
+      if (cached) show(cached);
+      try {
+        const data = await loadRates(!!retry);
+        if (active) show(data);
       } catch {
-        if (!controller.signal.aborted) setFailed(true);
+        if (active) setFailed(true);
       } finally {
-        if (!controller.signal.aborted) setBusy(false);
+        if (active) setBusy(false);
       }
     }
     queueMicrotask(() => {
-      if (!controller.signal.aborted) void load();
+      if (active) void load();
     });
-    return () => controller.abort();
-  }, [retry]);
+    return () => {
+      active = false;
+    };
+  }, [retry, opening]);
+  const address = converterAddress(amount, source, target);
+  useEffect(() => {
+    if (!ready) return;
+    // Typing changes the amount quickly, and browsers limit how often the address can change.
+    const timer = setTimeout(() => {
+      try {
+        if (amount) localStorage.setItem(amountKey, JSON.stringify({ amount, source }));
+        const { pathname, search } = window.location;
+        if (pathname === "/currency-converter" && pathname + search !== address)
+          window.history.replaceState(null, "", address);
+      } catch {}
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [ready, address, amount, source, params]);
   function choose(next: string[]) {
     track("Currency selection");
     setCodes(next);
@@ -97,7 +130,7 @@ export default function Converter() {
   }
   const available = Object.keys(feed?.rates ?? {});
   const number = Number(amount);
-  const usable = /\d/.test(amount) && number <= 1e15;
+  const usable = /\d/.test(amount) && number <= largest;
   const convert = (code: string) =>
     feed && usable && feed.rates[code] && feed.rates[source]
       ? (number * feed.rates[code]) / feed.rates[source]
@@ -129,12 +162,14 @@ export default function Converter() {
   function change(code: string) {
     setBefore(undefined);
     choose(replace(codes, code));
+    showOffersIn(code);
   }
   function start(code: string) {
     const value = convert(code);
     if (value !== undefined) setAmount(typed(value));
     setBefore(undefined);
     choose(arrange([code, ...replace(codes, code)]));
+    if (shownIn) showOffersIn(code);
   }
   const currency = (code: string) =>
     code === home ? (
@@ -215,8 +250,34 @@ export default function Converter() {
               1 {mine} = {mineRate.toLocaleString("en-US", { maximumSignificantDigits: 6 })} {home}
             </p>
           )}
+          <label className="fx-offers">
+            <input
+              type="checkbox"
+              checked={shownIn === mine}
+              onChange={(e) => showOffersIn(e.target.checked ? mine : "")}
+            />
+            Show offer prices in {mine} too
+          </label>
         </section>
-        {number > 1e15 && <p role="alert">That amount is too large. Try a smaller one.</p>}
+        {number > largest && <p role="alert">That amount is too large. Try a smaller one.</p>}
+        {!!mineRate && (
+          <section className="fx-guide" aria-labelledby="price-guide">
+            <h2 id="price-guide">Quick price guide</h2>
+            <p>
+              What rupee prices come to in {mine}, rounded. Rates from {rateDate(feed)}.
+            </p>
+            <dl>
+              {guideAmounts.map((n) => (
+                <div key={n}>
+                  <dt>
+                    {home} {n.toLocaleString("en-US")}
+                  </dt>
+                  <dd>{about(n / mineRate, mine)}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
         <div className="fx-toolbar">
           <h2>Other currencies</h2>
           <button
@@ -275,15 +336,7 @@ export default function Converter() {
                   ? "Could not update. Showing the last saved rates."
                   : "Could not load rates. Check your connection and try again."
                 : null}
-            {feed && (
-              <p>
-                Rates from{" "}
-                {new Date(feed.time_last_update_unix * 1000).toLocaleDateString("en-GB", {
-                  dateStyle: "long",
-                  timeZone: "UTC",
-                })}
-              </p>
-            )}
+            {feed && <p>Rates from {rateDate(feed)}</p>}
           </div>
           <button
             disabled={busy}

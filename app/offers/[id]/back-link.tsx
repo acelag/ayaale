@@ -23,7 +23,7 @@ export default function BackLink({ id }: { id: string }) {
         router.back();
       }}
     >
-      {address ? "← Back to offers" : "← All offers"}
+      {address.startsWith("/map") ? "← Back to map" : address ? "← Back to offers" : "← All offers"}
     </Link>
   );
 }

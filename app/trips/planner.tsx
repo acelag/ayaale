@@ -59,6 +59,13 @@ const airports = [
   "Singapore (SIN)",
   "Dubai (DXB)",
 ];
+/** On phones a trip that is under way opens on today. Otherwise every day shows. */
+function openingDay(trip: Trip) {
+  if (!window.matchMedia("(max-width: 900px)").matches) return -1;
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Colombo" });
+  const day = distance(trip.start, today);
+  return day >= 0 && day < trip.days ? day : -1;
+}
 function TripSummary({ trip }: { trip: Trip }) {
   const plans = [...trip.items].sort((a, b) => a.day - b.day || a.time.localeCompare(b.time));
   const stays = plans.filter((i) => i.type === "Stay");
@@ -125,6 +132,9 @@ function TripSummary({ trip }: { trip: Trip }) {
 }
 
 import { useCatalogue } from "./catalogue-context";
+import type { Hotel } from "../card";
+import OfferList from "./offer-list";
+import { chooseOffer, openStays, type OpenStay } from "./stay-offers";
 export default function Planner({
   account,
   isTraveller = false,
@@ -155,6 +165,9 @@ export default function Planner({
   const [access, setAccess] = useState<Access[]>([]);
   const [invite, setInvite] = useState("");
   const [linkedDates, setLinkedDates] = useState<StartDates>();
+  // Counts links with dates, so each one starts a new form and closing it keeps the form.
+  const [links, countLinks] = useState(0);
+  const [deleted, setDeleted] = useState<{ trip: Trip; index: number }>();
   const versions = useRef(new Map<string, string>());
   const generation = useRef(0);
   const saveFailed = useRef(false);
@@ -288,22 +301,36 @@ export default function Planner({
 
   const roads = useRoadTimes();
   const [checkingRoads, setCheckingRoads] = useState(false);
-  const [selectedDay, setSelectedDay] = useState(-1);
+  // Undefined until a day is picked, so an open trip starts on its opening day.
+  const [pickedDay, setSelectedDay] = useState<number>();
+  const dayRow = useRef<HTMLDivElement>(null);
   const groupConfirmed = (id: string) => !!team?.board?.decisions?.some((d) => d.activity === id);
   const current = selected ? trips.find((t) => t.id === selected) : undefined;
+  const selectedDay = pickedDay ?? (current ? openingDay(current) : -1);
+  useEffect(() => {
+    const row = dayRow.current;
+    const day = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!row || !day) return;
+    const { left, right } = day.getBoundingClientRect();
+    const box = row.getBoundingClientRect();
+    // Later days start out of sight on phones.
+    if (left < box.left || right > box.right)
+      row.scrollLeft += left - box.left - (box.width - (right - left)) / 2;
+  }, [current?.id, selectedDay]);
   useEffect(() => {
     function syncTrip() {
       setInvite(captureInvite());
       const linked = startDates(window.location.hash);
       if (linked) {
         setLinkedDates(linked);
+        countLinks((n) => n + 1);
         // Use the link once, so a refresh does not open the form again.
         window.history.replaceState(null, "", window.location.pathname + window.location.search);
       }
       setPanel("Itinerary");
       setMapOpen(undefined);
       select(new URLSearchParams(window.location.hash.slice(1)).get("trip") ?? "");
-      setSelectedDay(-1);
+      setSelectedDay(undefined);
       if (modal.current?.open) modal.current.close();
     }
     // Site links to this page don't reload it, so close the open trip and show the list.
@@ -313,7 +340,7 @@ export default function Planner({
       setPanel("Itinerary");
       setMapOpen(undefined);
       select("");
-      setSelectedDay(-1);
+      setSelectedDay(undefined);
     }
     const frame = requestAnimationFrame(syncTrip);
     window.addEventListener("click", showList);
@@ -339,8 +366,9 @@ export default function Planner({
     setPanel("Itinerary");
     setMapOpen(undefined);
     groupBy("All");
+    setDeleted(undefined);
     select(id);
-    setSelectedDay(-1);
+    setSelectedDay(undefined);
     window.scrollTo(0, 0);
   }
   useEffect(() => {
@@ -466,6 +494,13 @@ export default function Planner({
     remember(history.slice(0, -1));
     if (selectedDay >= last.before.days) setSelectedDay(-1);
   }
+  function restore() {
+    if (!deleted) return;
+    const { trip, index } = deleted;
+    if (!trips.some((t) => t.id === trip.id))
+      save([...trips.slice(0, index), trip, ...trips.slice(index)]);
+    setDeleted(undefined);
+  }
   function update(t: Trip) {
     if (viewer && current?.id === t.id && current.bags === t.bags && current.notes === t.notes)
       return;
@@ -544,8 +579,10 @@ export default function Planner({
       !confirm(
         mode === "trip"
           ? team?.members?.length
-            ? "Delete this shared trip for everyone, including personal packing lists and notes?"
-            : "Delete this trip and all its plans?"
+            ? "Delete this shared trip for everyone, including personal packing lists and notes? This cannot be undone."
+            : team
+              ? "Delete this trip, its plans, invitations and group details? This cannot be undone."
+              : "Delete this trip and all its plans?"
           : item.booked || item.locked
             ? "Remove this protected plan?"
             : "Remove this item?",
@@ -556,6 +593,9 @@ export default function Planner({
       if (shared) return;
       save(trips.filter((x) => x.id !== draft.id));
       openTrip("", true);
+      // The server also drops a trip's members and votes, so a group trip can't be put back whole.
+      const index = trips.findIndex((x) => x.id === draft.id);
+      if (!team && index >= 0) setDeleted({ trip: trips[index], index });
     } else if (current)
       update({ ...current, items: current.items.filter((x) => x.id !== item.id) });
     modal.current?.close();
@@ -569,6 +609,42 @@ export default function Planner({
     a.download = "ayaale-trips.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Colombo" });
+  const open = current && !viewer ? openStays(current, today) : [];
+  const needsHotel = open.length > 0;
+  const [offers, setOffers] = useState<Hotel[]>();
+  useEffect(() => {
+    if (!needsHotel) return;
+    const c = new AbortController();
+    // Offers are an extra here, so the trip simply goes without them if they can't load.
+    fetch("/api/offers", { cache: "no-store", signal: c.signal })
+      .then((r) => (r.ok ? r.json() : undefined))
+      .then((list) => Array.isArray(list) && !c.signal.aborted && setOffers(list))
+      .catch(() => {});
+    return () => c.abort();
+  }, [needsHotel, selected]);
+  function offerList(stay: OpenStay | undefined, explain = false) {
+    if (!stay || !offers || !current) return null;
+    return (
+      <OfferList
+        key={stay.item?.id ?? "night-" + stay.day}
+        trip={current}
+        stay={stay}
+        offers={offers}
+        explain={explain}
+        choose={(offer) => {
+          const { trip, item } = chooseOffer(current, stay, offer);
+          update(trip);
+          // The button that was pressed is gone, so move on to the hotel it added.
+          requestAnimationFrame(() =>
+            [...document.querySelectorAll<HTMLElement>(`[data-stay="${item.id}"]`)]
+              .find((e) => e.offsetParent)
+              ?.focus(),
+          );
+        }}
+      />
+    );
   }
   const total = current?.items.reduce((n, i) => n + i.cost, 0) ?? 0;
   const flights =
@@ -677,7 +753,7 @@ export default function Planner({
             <div className="trip-tools">
               <h1 className="trip-list-heading">My trips ({trips.length})</h1>
               <NewTrip
-                key={linkedDates ? linkedDates.start + linkedDates.days : "new"}
+                key={links}
                 dates={linkedDates}
                 closed={() => setLinkedDates(undefined)}
                 ready={ready}
@@ -689,6 +765,11 @@ export default function Planner({
                 }}
               />
             </div>
+            {deleted && !blocked && (
+              <p className="trip-deleted" role="status">
+                “{deleted.trip.name}” deleted. <button onClick={restore}>Undo</button>
+              </p>
+            )}
             {trips.length > 0 && (
               <div className="lk-filter" role="group" aria-label="Trip status">
                 {[
@@ -826,7 +907,10 @@ export default function Planner({
                   save={update}
                   viewMap={() => {
                     setMapOpen(true);
-                    document.getElementById("trip-route")?.scrollIntoView({ block: "start" });
+                    // Waits for the map to open, so there is room to scroll to it.
+                    requestAnimationFrame(() =>
+                      document.getElementById("trip-route")?.scrollIntoView({ block: "start" }),
+                    );
                   }}
                   edit={viewer ? undefined : () => tripForm(current)}
                   duplicate={() =>
@@ -903,27 +987,6 @@ export default function Planner({
                 busy={saving || blocked}
               />
             </section>
-            <div className="route-slot" id="trip-route">
-              <RouteMap
-                key={current.id + ":" + (panel === "Itinerary" ? selectedDay : -1)}
-                readOnly={viewer}
-                initialDay={panel === "Itinerary" ? selectedDay : -1}
-                open={mapOpen}
-                onToggle={setMapOpen}
-                trip={current}
-                onHomePin={(pin) => {
-                  if (current.home) update({ ...current, home: { ...current.home, pin } });
-                }}
-                onPin={(id, field, point) =>
-                  update({
-                    ...current,
-                    items: current.items.map((i) =>
-                      i.id === id ? { ...i, [field === "from" ? "fromPin" : "toPin"]: point } : i,
-                    ),
-                  })
-                }
-              />
-            </div>
             <section className="itinerary" data-active={panel === "Itinerary"}>
               <div className="section-top">
                 <h2>Itinerary</h2>
@@ -940,7 +1003,12 @@ export default function Planner({
                   ＋ Add plan
                 </button>
               </div>
-              <div className="trip-actions types" role="group" aria-label="Itinerary days">
+              <div
+                className="trip-actions types"
+                role="group"
+                aria-label="Itinerary days"
+                ref={dayRow}
+              >
                 <button aria-pressed={selectedDay === -1} onClick={() => setSelectedDay(-1)}>
                   All days
                 </button>
@@ -1096,7 +1164,12 @@ export default function Planner({
                           {viewer ? (
                             <strong>{i.title}</strong>
                           ) : (
-                            <button onClick={() => itemForm(i)}>{i.title}</button>
+                            <button
+                              data-stay={i.type === "Stay" ? i.id : undefined}
+                              onClick={() => itemForm(i)}
+                            >
+                              {i.title}
+                            </button>
                           )}
                           {i.type === "Flight" ? (
                             <FlightTimes item={i} start={current.start} />
@@ -1127,6 +1200,7 @@ export default function Planner({
                               edit={itemForm}
                             />
                           )}
+                          {offerList(open.find((s) => s.item?.id === i.id))}
                         </div>
                         <div className="plan-cost">
                           {amount(i.cost)}
@@ -1136,6 +1210,7 @@ export default function Planner({
                         </div>
                       </div>
                     ))}
+                    {offerList(open.find((s) => !s.item && s.day === day))}
                   </section>
                 );
               })}
@@ -1207,11 +1282,18 @@ export default function Planner({
                     {viewer ? (
                       <strong>{i.title}</strong>
                     ) : (
-                      <button onClick={() => itemForm(i)}>{i.title}</button>
+                      <button data-stay={i.id} onClick={() => itemForm(i)}>
+                        {i.title}
+                      </button>
                     )}
                     <HotelTimes item={i} start={current.start} />
+                    {offerList(
+                      open.find((s) => s.item?.id === i.id),
+                      true,
+                    )}
                   </div>
                 ))}
+                {open.filter((s) => !s.item).map((s) => offerList(s, true))}
                 <small>Times are local to each hotel.</small>
               </section>
               <section data-active={panel === "Notes"}>
@@ -1250,6 +1332,28 @@ export default function Planner({
                 )}
               </section>
             </div>
+            {/* Beside the itinerary on wide screens, and below it on phones. */}
+            <div className="route-slot" id="trip-route">
+              <RouteMap
+                key={current.id + ":" + (panel === "Itinerary" ? selectedDay : -1)}
+                readOnly={viewer}
+                initialDay={panel === "Itinerary" ? selectedDay : -1}
+                open={mapOpen}
+                onToggle={setMapOpen}
+                trip={current}
+                onHomePin={(pin) => {
+                  if (current.home) update({ ...current, home: { ...current.home, pin } });
+                }}
+                onPin={(id, field, point) =>
+                  update({
+                    ...current,
+                    items: current.items.map((i) =>
+                      i.id === id ? { ...i, [field === "from" ? "fromPin" : "toPin"]: point } : i,
+                    ),
+                  })
+                }
+              />
+            </div>
           </div>
         )}
         {(!selected || (current && blocked)) && (
@@ -1281,7 +1385,7 @@ export default function Planner({
                   if (!Array.isArray(incoming) || !incoming.length || !incoming.every(valid))
                     throw Error();
                   save([...incoming.map((t) => ({ ...t, id: crypto.randomUUID() })), ...trips]);
-                  setSelectedDay(-1);
+                  setSelectedDay(undefined);
                 } catch {
                   alert("Choose a valid Ayaale trips backup.");
                 }
@@ -1457,6 +1561,12 @@ export default function Planner({
                 <input
                   type="date"
                   required
+                  // A trip that has already started keeps its date.
+                  min={
+                    draft.id && draft.id === current?.id && current.start < today
+                      ? current.start
+                      : today
+                  }
                   value={draft.start}
                   onChange={(e) => setDraft({ ...draft, start: e.target.value })}
                 />

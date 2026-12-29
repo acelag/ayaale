@@ -7,6 +7,7 @@ require.extensions[".ts"] = require.extensions[".tsx"] = (m, f) =>
     ts.transpile(fs.readFileSync(f, "utf8"), {
       module: ts.ModuleKind.CommonJS,
       target: ts.ScriptTarget.ES2022,
+      jsx: ts.JsxEmit.ReactJSX,
     }),
     f,
   );

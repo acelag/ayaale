@@ -481,6 +481,15 @@
     inset 0 0 0 2.5px #62ab94,
     inset 0 0 0 4.5px #106451;
 }
+.cal-grid .cal-leave {
+  outline: 2px dashed #b0702a;
+  outline-offset: -2px;
+}
+.cal-key i.leave {
+  border-radius: 3px;
+  background: transparent;
+  outline: 1.5px dashed #b0702a;
+}
 .cal-key i.long {
   border: 2px solid #62ab94;
   border-radius: 3px;
@@ -552,11 +561,10 @@
   margin-top: 0;
   color: inherit;
 }
-.cal-offers-none a {
+.cal-offers-all {
   display: inline-flex;
   align-items: center;
   min-height: 42px;
-  margin-top: 14px;
   padding: 0 16px;
   border-radius: 12px;
   background: #e5f4ed;
@@ -705,4 +713,76 @@
     height: 16px;
     font-size: 10px;
   }
+}
+.cal-leave-breaks {
+  margin-top: 32px;
+}
+.cal-leave-breaks h2 {
+  margin: 0 0 14px;
+  font-size: clamp(20px, 2vw, 26px);
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+}
+.cal-leave-breaks ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 14px;
+}
+.cal-leave-breaks li {
+  display: flex;
+  flex-direction: column;
+  padding: 18px 20px;
+  border: 1px solid #dce6df;
+  border-radius: 18px;
+  background: white;
+}
+.cal-leave-breaks h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.cal-leave-breaks h3 span {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 14px;
+  background: #fff0d8;
+  color: #7a4310;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.cal-leave-breaks strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+.holiday-page .cal-leave-breaks p {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+.cal-leave-breaks li > div {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 14px;
+}
+.holiday-page .cal-leave-breaks li button,
+.cal-leave-breaks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.cal-leave-breaks a {
+  background: #e5f4ed;
+  color: #106451;
+}
+.cal-leave-breaks > button {
+  margin-top: 14px;
 }
