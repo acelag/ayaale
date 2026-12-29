@@ -8,6 +8,9 @@ const events: Partial<Record<Metric, string>> = {
   WhatsApp: "whatsapp_click",
   Save: "save_offer",
   Share: "share_click",
+  "Trip offer view": "trip_offer_view",
+  "Trip offer saved": "trip_offer_saved",
+  "Booking marked": "trip_booking_marked",
   "Trip created": "create_trip",
   "Currency selection": "change_currency",
 };

@@ -207,6 +207,7 @@ export function generateDay(
     adding ||
     i.day !== day ||
     i.type !== "Activity" ||
+    !!i.offerId ||
     protectedItem(i) ||
     keep.includes(i.id) ||
     (/afternoon/i.test(request) && i.time < "12:00");

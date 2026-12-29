@@ -1,3 +1,4 @@
+import { weekdayNames } from "../../offer-terms";
 import LocationMap from "../../map/location-map";
 import { hotelProfile } from "../../api/hotel-profile/store";
 import { matchesVenue } from "../../hotel-profile";
@@ -115,6 +116,28 @@ export default async function Offer({ params, searchParams }: Props) {
             <div className="text-[#14624f]">
               Save LKR {money(Math.round((h.rate - price(h)) * 100) / 100)} per {unit(h)}
             </div>
+            {h.terms && (
+              <section className="mt-5">
+                <h2 className="text-base">Offer conditions</h2>
+                {h.terms.opens && (
+                  <p>
+                    Service {h.terms.opens}–{h.terms.closes} · Sri Lanka time
+                  </p>
+                )}
+                {h.terms.duration && <p>{h.terms.duration} minutes</p>}
+                {h.terms.min && <p>Minimum guests · {h.terms.min}</p>}
+                {h.terms.max && <p>Maximum guests · {h.terms.max}</p>}
+                {h.terms.capacity && <p>Guests per room · {h.terms.capacity}</p>}
+                {h.terms.extra !== undefined && (
+                  <p>Extra per booking · LKR {money(h.terms.extra)}</p>
+                )}
+                {!!h.terms.weekdays?.length && (
+                  <p>Excludes {h.terms.weekdays.map((d) => weekdayNames[d]).join(", ")}</p>
+                )}
+                {h.terms.excluded && <p>Excluded dates · {h.terms.excluded}</p>}
+                {h.terms.conditions && <p>{h.terms.conditions}</p>}
+              </section>
+            )}
             {!!profile?.facilities.length && (
               <section className="mt-5">
                 <h2 className="text-base">Hotel facilities</h2>
@@ -128,6 +151,11 @@ export default async function Offer({ params, searchParams }: Props) {
             <Actions
               h={{
                 id: h.id,
+                terms: h.terms,
+                starts: h.starts,
+                coordinates: h.coordinates,
+                district: h.district,
+                sample: h.sample,
                 name: h.name,
                 city: h.city,
                 kind: h.kind,

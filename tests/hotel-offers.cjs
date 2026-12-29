@@ -128,6 +128,19 @@ async function test() {
   account = h.accountId;
   await req(offers.POST, "POST", toggle(true));
   assert.equal((await list()).length, 1);
+  const terms = {
+    min: 2,
+    max: 8,
+    capacity: 3,
+    excluded: "2031-01-12",
+    weekdays: [2],
+    extra: 800,
+    conditions: "Reserve in advance",
+  };
+  await req(offers.POST, "POST", { ...h, terms: { min: 8, max: 2 } }, 400);
+  await req(offers.POST, "POST", { ...h, terms: { excluded: "2031-02-30" } }, 400);
+  await req(offers.POST, "POST", { ...h, terms });
+  assert.deepEqual((await list())[0].terms, terms);
   await req(offers.POST, "POST", { ...h, starts: h.expires }, 400);
   await req(offers.POST, "POST", { ...h, starts: now + 300000 });
   assert.equal((await list()).length, 0);

@@ -2,6 +2,7 @@ import { guideOK, type Guide, isCity } from "./sri-lanka";
 import { validPoint, type Point } from "./route-points";
 export const categories = ["Flight", "Stay", "Activity", "Transport", "Food", "Other"] as const;
 export type Item = {
+  offerId?: string;
   id: string;
   type: (typeof categories)[number];
   title: string;
@@ -39,6 +40,7 @@ export type Bag = {
   contents: { name: string; packed: boolean }[];
 };
 export type Trip = {
+  dismissedOffers?: string[];
   guide?: Guide;
   draft?: boolean;
   revisions?: { at: string; items: Item[]; budget: number }[];
@@ -99,6 +101,9 @@ export function valid(t: Trip): boolean {
   const positive = (v: number) => Number.isInteger(v) && v > 0;
   return (
     t &&
+    (t.dismissedOffers === undefined ||
+      (Array.isArray(t.dismissedOffers) &&
+        t.dismissedOffers.every((v) => typeof v === "string" && v.length <= 100))) &&
     (t.guide === undefined || guideOK(t.guide, t.days)) &&
     (t.draft === undefined || typeof t.draft === "boolean") &&
     (t.revisions === undefined ||
@@ -146,6 +151,8 @@ export function valid(t: Trip): boolean {
     t.items.every(
       (i) =>
         i &&
+        (i.offerId === undefined ||
+          (typeof i.offerId === "string" && /^[- \w]{1,64}$/.test(i.offerId))) &&
         [i.title, i.from, i.to, i.id, i.time, i.end, i.notes].every(str) &&
         (i.phone === undefined || (str(i.phone) && i.phone.length <= 40)) &&
         (i.address === undefined || (str(i.address) && i.address.length <= 240)) &&

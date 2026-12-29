@@ -1,4 +1,5 @@
 "use client";
+import OfferTerms from "./offer-terms";
 import { stayPlan, stayPlans } from "../meal-badge";
 import LocationPicker from "../map/location-picker";
 import ProfilePanel from "./profile";
@@ -201,6 +202,7 @@ export default function Editor({
                   onChange={(e) =>
                     update({
                       kind: e.target.value as Hotel["kind"],
+                      terms: undefined,
                       room: "",
                       meal: e.target.value === "Stays" ? "Breakfast included" : "",
                     })
@@ -435,6 +437,11 @@ export default function Editor({
                   </label>
                 )}
               </div>
+              <OfferTerms
+                value={draft.terms}
+                stay={unit(draft) === "night"}
+                change={(terms) => update({ terms })}
+              />
               <label className="wide">
                 Offer starts (Sri Lanka time, optional)
                 <input
