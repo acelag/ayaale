@@ -1,10 +1,13 @@
 "use client";
 import VisitorInfo from "./visitor-info";
 import dynamic from "next/dynamic";
-import { useMemo, useRef, useState, type Ref } from "react";
+import { useEffect, useMemo, useRef, useState, type Ref } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { openedFromList, rememberList } from "../last-list";
+import { mapAddress, mapModes, readMap, type MapMode, type View } from "./address";
 import { useOffers } from "../use-offers";
-import { kinds, price, unit, money, validity, offerPath, type Hotel } from "../card";
+import { price, unit, money, validity, offerPath, type Hotel } from "../card";
 import { offerPins } from "./offer-pins";
 import { distanceLabel, nearbyKm, nearbyOffers, type Nearby } from "./nearby";
 import type { Place } from "./place";
@@ -27,10 +30,23 @@ export default function Explore({
   onEdit?: (place: Place) => void;
 }) {
   const Wrapper = onEdit ? "section" : "main";
-  const [active, choose] = useState("");
-  const [mode, setMode] = useState<"Offers" | "Places" | (typeof kinds)[number]>(
-    onEdit ? "Places" : "Offers",
-  );
+  const params = useSearchParams();
+  const [opening] = useState(() => (onEdit ? undefined : readMap(params)));
+  const [active, choose] = useState(opening?.pin ?? "");
+  const [mode, setMode] = useState<MapMode>(opening?.mode ?? "Places");
+  // Unset until the visitor moves the map, so the usual view still suits any screen.
+  const [view, setView] = useState<View | undefined>(opening?.view);
+  const isPublic = !onEdit;
+  useEffect(() => {
+    if (!isPublic || window.location.pathname !== "/map") return;
+    const address = mapAddress(mode, active, view);
+    if (address === window.location.pathname + window.location.search) return;
+    try {
+      window.history.replaceState(null, "", address);
+    } catch {
+      // Some browsers limit how often this can change. The next move catches up.
+    }
+  }, [isPublic, mode, active, view]);
   const [focus, setFocus] = useState<Result>();
   const [adding, add] = useState<Addition>();
   const { hotels, now, error } = useOffers();
@@ -71,7 +87,7 @@ export default function Explore({
         }}
       >
         <div className="map-modes" role="group" aria-label="Show on map">
-          {(["Offers", ...kinds, "Places"] as const).map((m) => (
+          {mapModes.map((m) => (
             <button
               type="button"
               key={m}
@@ -95,6 +111,8 @@ export default function Explore({
           fitKey={mode + (mode !== "Places" && hotels ? "-ready" : "")}
           items={pins}
           focus={focus}
+          start={opening?.view}
+          moved={setView}
           active={active}
           choose={choose}
         >
@@ -102,6 +120,7 @@ export default function Explore({
             <aside
               className="place-detail location-card offer-detail"
               key={group.id}
+              tabIndex={-1}
               aria-label={group.name}
             >
               <div className="location-heading">
@@ -126,6 +145,7 @@ export default function Explore({
             <aside
               className="place-detail location-card"
               key={selected.id}
+              tabIndex={-1}
               aria-label={selected.name}
             >
               <div className="location-heading">
@@ -226,7 +246,15 @@ function Deal({
 }) {
   return (
     <>
-      <Link href={offerPath(h)} prefetch={false}>
+      <Link
+        href={offerPath(h)}
+        prefetch={false}
+        onNavigate={() => {
+          if (!add) return;
+          rememberList(window.location.pathname + window.location.search);
+          openedFromList(h.id);
+        }}
+      >
         <span
           className="deal-thumb"
           style={{ backgroundImage: "url(" + JSON.stringify(h.image) + ")" }}

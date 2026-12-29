@@ -89,7 +89,7 @@ export function distance(a: string, b: string) {
 }
 
 /** The closest names to a misspelt word. Empty when nothing is close enough. */
-function closest(word: string, names: Set<string>) {
+export function closest(word: string, names: Set<string>) {
   if (word.length < 4) return [];
   const heard = sound(word);
   const limit = heard.length < 8 ? 1 : 2;

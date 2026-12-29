@@ -438,6 +438,7 @@
   justify-content: center;
   text-align: center;
 }
+.place-detail:focus,
 .nearby-offers:focus {
   outline: none;
 }

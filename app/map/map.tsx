@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import L from "leaflet";
+import type { View } from "./address";
 import { inBounds, type Place } from "./place";
 type Pin = Pick<Place, "name" | "id" | "lat" | "lng"> &
   Partial<Pick<Place, "photo" | "revision">> & { label?: string; deals?: unknown[] };
@@ -29,9 +30,15 @@ export default function PlaceMap({
   drop,
   fitKey,
   focus,
+  start,
+  moved,
   children,
 }: {
-  focus?: { lat: number; lng: number; zoom: number };
+  focus?: View;
+  /** Where the map opens. Leave out to show every pin. */
+  start?: View;
+  /** Told where the map is once the visitor moves it, or nothing when it shows every pin. */
+  moved?: (view?: View) => void;
   fitKey?: string;
   children?: React.ReactNode;
   items: Pin[];
@@ -42,17 +49,26 @@ export default function PlaceMap({
   const [content] = useState(() => document.createElement("div"));
   const overview = useRef<string | undefined>(undefined);
   const focused = useRef<typeof focus>(undefined);
+  const [opening] = useState(start);
+  // Set while the map moves by itself, such as to fit a new window size.
+  const automatic = useRef(false);
+  // Set once the map is on a chosen view, which loading offers must not change.
+  const held = useRef(false);
+  const byKey = useRef(false);
+  const lastPin = useRef<string | undefined>(undefined);
+  const inCard = useRef<HTMLElement | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const editing = Boolean(drop);
   const [offline, setOffline] = useState(false);
   useEffect(() => {
     const m = L.map(box.current!, { scrollWheelZoom: !editing, minZoom: 6, maxZoom: 18 }).setView(
-      [7.75, 80.7],
-      7,
+      opening ? [opening.lat, opening.lng] : [7.75, 80.7],
+      opening?.zoom ?? 7,
     );
     map.current = m;
     overview.current = undefined;
+    held.current = !!opening;
     // A rebuilt map has to move to the search result again.
     focused.current = undefined;
     if (!editing)
@@ -71,17 +87,34 @@ export default function PlaceMap({
         if (!loaded) setOffline(true);
       })
       .addTo(m);
-    const observer = new ResizeObserver(() => m.invalidateSize());
+    const observer = new ResizeObserver(() => {
+      automatic.current = true;
+      m.invalidateSize();
+      automatic.current = false;
+    });
     observer.observe(box.current!);
     return () => {
       observer.disconnect();
-      m.remove();
       map.current = null;
+      m.remove();
     };
-  }, [editing]);
+  }, [editing, opening]);
+  useEffect(() => {
+    const m = map.current!;
+    function report() {
+      if (automatic.current) return;
+      const { lat, lng } = m.getCenter();
+      moved?.({ lat, lng, zoom: m.getZoom() });
+    }
+    m.on("moveend", report);
+    return () => {
+      m.off("moveend", report);
+    };
+  }, [moved, editing]);
   useEffect(() => {
     if (!focus || focused.current === focus) return;
     focused.current = focus;
+    held.current = true;
     // Stay on the search result instead of fitting every pin again.
     overview.current = fitKey;
     map.current!.setView([focus.lat, focus.lng], focus.zoom, { animate: false });
@@ -90,9 +123,34 @@ export default function PlaceMap({
     const m = map.current!;
     const layer = L.layerGroup().addTo(m);
     const picked = items.find((p) => p.id === active);
+    const drawn = new Map<Element, string[]>();
+    /** Notes what has keyboard focus, as redrawing replaces the pins and reopens the card. */
+    function keepFocus() {
+      const { activeElement } = document;
+      inCard.current = content.contains(activeElement) ? (activeElement as HTMLElement) : null;
+      const pins = document.activeElement && drawn.get(document.activeElement);
+      if (pins) lastPin.current = pins[0];
+    }
+    function openGroup(members: Pin[]) {
+      const bounds = L.latLngBounds(members.map((p) => [p.lat, p.lng] as L.LatLngTuple));
+      // Room for the buttons above, and for each price, which hangs below its point.
+      const narrow = m.getSize().x < 700;
+      const topLeft = L.point(narrow ? 44 : 64, narrow ? 130 : 76);
+      const bottomRight = L.point(narrow ? 44 : 64, 76);
+      const fits = m.getBoundsZoom(bounds, false, topLeft.add(bottomRight));
+      const zoom = Math.min(18, Math.max(m.getZoom() + 1, Math.min(fits, 15)));
+      const shift = bottomRight.subtract(topLeft).divideBy(2);
+      const middle = m
+        .project(bounds.getSouthWest(), zoom)
+        .add(m.project(bounds.getNorthEast(), zoom))
+        .divideBy(2);
+      m.setView(m.unproject(middle.add(shift), zoom), zoom);
+    }
     function draw() {
+      keepFocus();
       layer.clearLayers();
-      const groups: { p: Pin; size: number; count: number; point: L.Point }[] = [];
+      drawn.clear();
+      const groups: { p: Pin; members: Pin[]; count: number; point: L.Point }[] = [];
       items.forEach((p) => {
         const count = p.deals?.length ?? 1;
         const point = m.latLngToLayerPoint([p.lat, p.lng]);
@@ -104,11 +162,12 @@ export default function PlaceMap({
             Math.abs(g.point.y - point.y) < (p.label ? 58 : 46),
         );
         if (near && m.getZoom() < 18 && near.p !== picked && p !== picked) {
-          near.size++;
+          near.members.push(p);
           near.count += count;
-        } else groups.push({ p, size: 1, count, point });
+        } else groups.push({ p, members: [p], count, point });
       });
-      groups.forEach(({ p, size, count }) => {
+      groups.forEach(({ p, members, count }) => {
+        const size = members.length;
         const title =
           size > 1
             ? (p.label ? count + " offers from " + p.label : count + " places") + " · Zoom in"
@@ -126,7 +185,12 @@ export default function PlaceMap({
             iconAnchor: editing ? [16, 40] : p.label ? [50, 0] : [18, 38],
           }),
         }).addTo(layer);
-        marker.getElement()?.setAttribute("aria-label", title);
+        const element = marker.getElement()!;
+        element.setAttribute("aria-label", title);
+        drawn.set(
+          element,
+          members.map((pin) => pin.id),
+        );
         const label = document.createElement("span");
         label.textContent = title;
         if (p !== picked)
@@ -134,15 +198,35 @@ export default function PlaceMap({
             direction: "top",
             offset: [0, p.label ? 0 : editing ? -40 : -38],
           });
-        if (size > 1)
-          marker.on("click", () => m.setView([p.lat, p.lng], Math.min(18, m.getZoom() + 2)));
-        else if (choose) marker.on("click", () => choose(p.id));
+        const open = size > 1 ? () => openGroup(members) : choose && (() => choose(p.id));
+        if (!open) return;
+        marker.on("click", open);
+        // The map library makes pins focusable, but leaves the keys to us.
+        marker.on("keydown", ({ originalEvent: e }: L.LeafletKeyboardEvent) => {
+          if ((e.key !== "Enter" && e.key !== " ") || e.repeat) return;
+          e.preventDefault();
+          byKey.current = size === 1;
+          open();
+        });
       });
+      if (lastPin.current === undefined || document.activeElement !== document.body) return;
+      for (const [element, pins] of drawn)
+        if (pins.includes(lastPin.current)) (element as HTMLElement).focus({ preventScroll: true });
+      // While a card is open, closing it still has to lead back to its pin.
+      if (!picked) lastPin.current = undefined;
     }
     // Offers that finish loading after a search must not move the map away.
-    if (focused.current && overview.current + "-ready" === fitKey) overview.current = fitKey;
-    if (overview.current !== fitKey && items.length && !drop && !picked) {
+    if (held.current && (overview.current === undefined || overview.current + "-ready" === fitKey))
       overview.current = fitKey;
+    if (
+      overview.current !== fitKey &&
+      items.length &&
+      !drop &&
+      (!picked || overview.current === undefined)
+    ) {
+      overview.current = fitKey;
+      held.current = false;
+      automatic.current = true;
       m.fitBounds(
         fitKey?.startsWith("Offers")
           ? [
@@ -152,10 +236,15 @@ export default function PlaceMap({
           : items.map((p) => [p.lat, p.lng] as L.LatLngTuple),
         { paddingTopLeft: [70, 110], paddingBottomRight: [70, 82], maxZoom: 13, animate: false },
       );
+      automatic.current = false;
+      moved?.(undefined);
     } else if (drop && items.length) m.panTo([items[0].lat, items[0].lng], { animate: false });
     let popup: L.Popup | undefined;
     let resize: ResizeObserver | undefined;
-    const dismiss = () => choose?.("");
+    // Taking the whole map away also removes the card, which isn't the visitor closing it.
+    const dismiss = () => {
+      if (map.current === m) choose?.("");
+    };
     if (picked && choose) {
       popup = L.popup({
         className: "pin-detail",
@@ -169,7 +258,12 @@ export default function PlaceMap({
         .setContent(content)
         .openOn(m);
       popup.on("remove", dismiss);
-      resize = new ResizeObserver(() => popup?.update());
+      resize = new ResizeObserver(() => {
+        // Updating puts the card back in the page, which would drop keyboard focus.
+        const focus = content.contains(document.activeElement) && document.activeElement;
+        popup?.update();
+        if (focus) (focus as HTMLElement).focus({ preventScroll: true });
+      });
       resize.observe(content);
       // A viewport change can move a fixed-width card beyond the map edge.
       resize.observe(m.getContainer());
@@ -178,10 +272,14 @@ export default function PlaceMap({
       const { lat, lng } = ev.latlng;
       if (inBounds(lat, lng)) drop?.(+lat.toFixed(6), +lng.toFixed(6));
     }
+    const card = byKey.current ? content.querySelector<HTMLElement>("aside") : inCard.current;
     draw();
+    if (picked && card && content.contains(card)) card.focus({ preventScroll: true });
+    byKey.current = false;
     m.on("zoomend", draw);
     if (drop) m.on("click", place);
     return () => {
+      keepFocus();
       resize?.disconnect();
       popup?.off("remove", dismiss);
       popup?.remove();
@@ -189,7 +287,7 @@ export default function PlaceMap({
       m.off("click", place);
       layer.remove();
     };
-  }, [items, active, choose, drop, content, editing, fitKey]);
+  }, [items, active, choose, drop, content, editing, fitKey, moved]);
   return (
     <div className="place-map-wrap">
       <div ref={box} className="place-map" aria-label="Map of Sri Lanka" />

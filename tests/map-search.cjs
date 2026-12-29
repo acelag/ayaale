@@ -7,6 +7,7 @@ require.extensions[".ts"] = require.extensions[".tsx"] = (m, f) =>
     ts.transpile(fs.readFileSync(f, "utf8"), {
       module: ts.ModuleKind.CommonJS,
       target: ts.ScriptTarget.ES2022,
+      jsx: ts.JsxEmit.ReactJSX,
     }),
     f,
   );
@@ -28,11 +29,21 @@ const places = [
     lng: 80.76,
   },
 ];
-const h = (id, name, extra) => ({ id, name, city: "Kandy", rate: 100, ...extra });
+const h = (id, name, extra) => ({
+  id,
+  name,
+  city: "Kandy",
+  rate: 100,
+  category: "",
+  room: "",
+  meal: "",
+  ...extra,
+});
 const pins = offerPins([
   h("1", "Lake Café Inn", { coordinates: "7.28,80.65" }),
   h("2", "Lake Café Inn", { coordinates: "7.28,80.65" }),
   h("3", "Town Stay"),
+  h("4", "Leaf Table", { city: "Ella", kind: "Dining", room: "Breakfast buffet" }),
 ]);
 const find = (q) => searchMap(q, places, pins);
 for (const q of ["", " ", "k", "!!", "zzzzz"]) assert.deepEqual(find(q), []);
@@ -57,4 +68,23 @@ assert.deepEqual([cafe[0].kind, cafe[0].detail, cafe[0].zoom], ["Venue", "Kandy 
 assert(pins.some((p) => p.id === cafe[0].pin));
 assert.equal(find("town stay")[0].zoom, 13);
 assert.equal(find("ga").length, 8);
+// Misspelt names come first, ahead of names that only contain the letters.
+for (const [typed, name] of [
+  ["kandi", "Kandy"],
+  ["candy", "Kandy"],
+  ["trincomale", "Trincomalee"],
+  ["nuwaraelya", "Nuwara Eliya"],
+  ["nuwara eliye", "Nuwara Eliya"],
+  ["anuradapura", "Anuradhapura"],
+])
+  assert.equal(find(typed)[0]?.name, name, typed);
+assert(find("sigirya").some((r) => r.name === "Sigiriya Rock Fortress"));
+assert.equal(find("matara")[0].name, "Matara", "a real place is never corrected");
+// Kinds of offer and what they include find the venues.
+for (const typed of ["dining", "restaurant", "breakfast", "brekfast"])
+  assert(
+    find(typed).some((r) => r.kind === "Venue" && r.name === "Leaf Table"),
+    typed,
+  );
+assert(!find("breakfast").some((r) => r.name === "Town Stay"));
 console.log("Passed map search for districts, towns, places, venues, spelling and limits.");
