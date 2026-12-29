@@ -209,8 +209,17 @@ export default function TravelScene() {
     let seen = true;
     let painted = "";
     let under = 0;
+    let before = 0;
+    let slow = 0;
     const tick = (now: number) => {
       frame = 0;
+      // Devices that keep falling behind get a still picture.
+      slow = Math.max(0, slow + (now - before > 60 ? 1 : -1));
+      before = now;
+      if (slow > 40) {
+        box.dataset.still = "";
+        return;
+      }
       const gap = now - last;
       // Thirty pictures a second is smooth enough for water and easy on batteries.
       if (gap > 30) {
@@ -221,7 +230,8 @@ export default function TravelScene() {
       play();
     };
     const play = () => {
-      if (!frame && seen && !document.hidden && !still.matches) frame = requestAnimationFrame(tick);
+      if (!frame && slow <= 40 && seen && !document.hidden && !still.matches)
+        frame = requestAnimationFrame(tick);
     };
     const paint = () => {
       const { width, height } = box.getBoundingClientRect();

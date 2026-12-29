@@ -276,6 +276,9 @@
     transform: translateY(0.25cqh) rotate(1.6deg);
   }
 }
+.travel-scene[data-still] * {
+  animation-play-state: paused !important;
+}
 @media (prefers-reduced-motion: reduce) {
   .travel-sky,
   .travel-scene,
