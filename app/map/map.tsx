@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import L from "leaflet";
 import type { View } from "./address";
@@ -23,6 +23,12 @@ function markerChip(pin: Pin, count: number) {
   }
   return chip;
 }
+const phone = "(max-width: 600px)";
+function watchPhone(changed: () => void) {
+  const query = window.matchMedia(phone);
+  query.addEventListener("change", changed);
+  return () => query.removeEventListener("change", changed);
+}
 export default function PlaceMap({
   items,
   active,
@@ -32,8 +38,11 @@ export default function PlaceMap({
   focus,
   start,
   moved,
+  sheet,
   children,
 }: {
+  /** On phones, show the open pin's card along the bottom instead of over the map. */
+  sheet?: boolean;
   focus?: View;
   /** Where the map opens. Leave out to show every pin. */
   start?: View;
@@ -58,13 +67,19 @@ export default function PlaceMap({
   const lastPin = useRef<string | undefined>(undefined);
   const inCard = useRef<HTMLElement | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  const bottom = useRef<HTMLDivElement>(null);
+  const shown = useRef("");
+  const scrolled = useRef(0);
+  const isPhone = useSyncExternalStore(watchPhone, () => window.matchMedia(phone).matches);
+  const asSheet = !!sheet && isPhone;
   const map = useRef<L.Map | null>(null);
   const editing = Boolean(drop);
   const [offline, setOffline] = useState(false);
   useEffect(() => {
     const m = L.map(box.current!, { scrollWheelZoom: !editing, minZoom: 6, maxZoom: 18 }).setView(
       opening ? [opening.lat, opening.lng] : [7.75, 80.7],
-      opening?.zoom ?? 7,
+      // Most screens have room to start closer in than the whole of the sea around it.
+      opening?.zoom ?? (box.current!.clientHeight >= 660 && box.current!.clientWidth > 600 ? 8 : 7),
     );
     map.current = m;
     overview.current = undefined;
@@ -145,6 +160,8 @@ export default function PlaceMap({
         .add(m.project(bounds.getNorthEast(), zoom))
         .divideBy(2);
       m.setView(m.unproject(middle.add(shift), zoom), zoom);
+      // The panel would cover part of the group.
+      if (picked && asSheet) choose?.("");
     }
     function draw() {
       keepFocus();
@@ -228,13 +245,14 @@ export default function PlaceMap({
       held.current = false;
       automatic.current = true;
       m.fitBounds(
-        fitKey?.startsWith("Offers")
-          ? [
-              [5.91, 79.65],
-              [9.84, 81.9],
-            ]
-          : items.map((p) => [p.lat, p.lng] as L.LatLngTuple),
-        { paddingTopLeft: [70, 110], paddingBottomRight: [70, 82], maxZoom: 13, animate: false },
+        items.map((p) => [p.lat, p.lng] as L.LatLngTuple),
+        {
+          paddingTopLeft: [70, 110],
+          paddingBottomRight: [70, 82],
+          // A few offers in one town still open with the country around them.
+          maxZoom: fitKey?.startsWith("Offers") ? 9 : 13,
+          animate: false,
+        },
       );
       automatic.current = false;
       moved?.(undefined);
@@ -245,7 +263,32 @@ export default function PlaceMap({
     const dismiss = () => {
       if (map.current === m) choose?.("");
     };
-    if (picked && choose) {
+    if (picked && choose && asSheet) {
+      const holder = bottom.current!;
+      holder.append(content);
+      if (
+        shown.current !== picked.id &&
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      )
+        holder.animate([{ transform: "translateY(40px)", opacity: 0 }, {}], {
+          duration: 200,
+          easing: "ease-out",
+        });
+      const reveal = () =>
+        m.panInside([picked.lat, picked.lng], {
+          paddingTopLeft: [60, picked.label ? 76 : 114],
+          paddingBottomRight: [60, holder.offsetHeight + (picked.label ? 62 : 14)],
+        });
+      // The card grows as its photo loads.
+      let height = shown.current === picked.id ? holder.offsetHeight : 0;
+      if (height) content.querySelector(".location-body")?.scrollTo(0, scrolled.current);
+      resize = new ResizeObserver(() => {
+        if (holder.offsetHeight > height) reveal();
+        height = holder.offsetHeight;
+      });
+      resize.observe(content);
+      m.on("click", dismiss);
+    } else if (picked && choose) {
       popup = L.popup({
         className: "pin-detail",
         closeButton: false,
@@ -272,6 +315,7 @@ export default function PlaceMap({
       const { lat, lng } = ev.latlng;
       if (inBounds(lat, lng)) drop?.(+lat.toFixed(6), +lng.toFixed(6));
     }
+    shown.current = picked?.id ?? "";
     const card = byKey.current ? content.querySelector<HTMLElement>("aside") : inCard.current;
     draw();
     if (picked && card && content.contains(card)) card.focus({ preventScroll: true });
@@ -283,14 +327,18 @@ export default function PlaceMap({
       resize?.disconnect();
       popup?.off("remove", dismiss);
       popup?.remove();
+      scrolled.current = content.querySelector(".location-body")?.scrollTop ?? 0;
+      content.remove();
+      m.off("click", dismiss);
       m.off("zoomend", draw);
       m.off("click", place);
       layer.remove();
     };
-  }, [items, active, choose, drop, content, editing, fitKey, moved]);
+  }, [items, active, choose, drop, content, editing, fitKey, moved, asSheet]);
   return (
     <div className="place-map-wrap">
       <div ref={box} className="place-map" aria-label="Map of Sri Lanka" />
+      <div ref={bottom} className="map-sheet" />
       {children && createPortal(children, content)}
       {offline && <p role="status">Map tiles unavailable. Check your connection and reload.</p>}
     </div>

@@ -113,6 +113,7 @@ export default function Explore({
           focus={focus}
           start={opening?.view}
           moved={setView}
+          sheet={isPublic}
           active={active}
           choose={choose}
         >
