@@ -2,20 +2,12 @@
 import { useState } from "react";
 export default function Login({
   returnTo,
-  offerId,
-  trips = false,
-  mapPage = false,
-  calendar = false,
-  converter = false,
+  destination,
   role = "guest",
   error,
 }: {
   returnTo?: string;
-  offerId?: string;
-  trips?: boolean;
-  mapPage?: boolean;
-  calendar?: boolean;
-  converter?: boolean;
+  destination?: string;
   role?: "guest" | "super" | "hotel";
   error?: string;
 }) {
@@ -24,11 +16,7 @@ export default function Login({
   return (
     <form className="entry" method="post" action="/access">
       {returnTo && <input type="hidden" name="next" value={returnTo} />}
-      {offerId && <input type="hidden" name="destination" value={`offers/${offerId}`} />}
-      {mapPage && <input type="hidden" name="destination" value="map" />}
-      {calendar && <input type="hidden" name="destination" value="calendar" />}
-      {converter && <input type="hidden" name="destination" value="currency-converter" />}
-      {trips && <input type="hidden" name="destination" value="trips" />}
+      {destination && <input type="hidden" name="destination" value={destination} />}
       <input type="hidden" name="action" value={role} />
       <label htmlFor="secret">{owner ? "Password" : "Private preview PIN"}</label>
       <div>

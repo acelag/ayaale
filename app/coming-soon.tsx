@@ -2,8 +2,18 @@ import Login from "./login";
 import { Signup } from "./newsletter";
 import SoonFrame from "./soon-frame";
 
-/** What visitors see at the home address while the site is private. */
-export default function ComingSoon({ snowfall, error }: { snowfall?: boolean; error?: string }) {
+/** Shared preview screen for every private visitor route. */
+export default function ComingSoon({
+  snowfall,
+  error,
+  destination,
+  localNext,
+}: {
+  snowfall?: boolean;
+  error?: string;
+  destination?: string;
+  localNext?: string;
+}) {
   return (
     <SoonFrame
       snowfall={snowfall}
@@ -15,7 +25,7 @@ export default function ComingSoon({ snowfall, error }: { snowfall?: boolean; er
           {/* Opens by itself after a wrong PIN, so the message is seen. */}
           <details className="soon-pin" data-nosnippet="" open={!!error && error !== "offline"}>
             <summary>Preview PIN</summary>
-            <Login error={error} />
+            <Login error={error} destination={destination} returnTo={localNext} />
           </details>
         </>
       }
@@ -25,10 +35,12 @@ export default function ComingSoon({ snowfall, error }: { snowfall?: boolean; er
         <h1>Something good is coming to Sri&nbsp;Lanka.</h1>
         <p>We can’t say much yet, but it will be worth the wait.</p>
       </div>
-      <Signup
-        title="Be the first to hear"
-        about="We’ll email you when it’s here, then send our news."
-      />
+      {localNext === undefined && (
+        <Signup
+          title="Be the first to hear"
+          about="We’ll email you when it’s here, then send our news."
+        />
+      )}
     </SoonFrame>
   );
 }

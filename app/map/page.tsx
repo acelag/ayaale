@@ -3,8 +3,7 @@ import { cache } from "react";
 import { pageMeta } from "../seo";
 import { GoogleAnalytics } from "../google";
 import { allowed, settings, session } from "../gate";
-import Login from "../login";
-import LockedPage from "../locked-page";
+import ComingSoon from "../coming-soon";
 import { member } from "../account/session";
 import Explore from "./explore";
 import { places } from "./store";
@@ -21,9 +20,11 @@ export default async function MapPage({
   const s = await getSite();
   if (!(await allowed(s)))
     return (
-      <LockedPage title="Map" text="Enter your preview PIN to open the map." snowfall={s?.snowfall}>
-        <Login mapPage error={s ? (await searchParams).error : "offline"} />
-      </LockedPage>
+      <ComingSoon
+        destination="map"
+        snowfall={s?.snowfall}
+        error={s ? (await searchParams).error : "offline"}
+      />
     );
   const data = await places().catch(() => null);
   const user = await member();

@@ -4,8 +4,7 @@ import { cache } from "react";
 import { pageMeta } from "../seo";
 import { GoogleAnalytics } from "../google";
 import { allowed, settings, session } from "../gate";
-import Login from "../login";
-import LockedPage from "../locked-page";
+import ComingSoon from "../coming-soon";
 import Calendar from "./calendar";
 export const dynamic = "force-dynamic";
 const getSite = cache(settings);
@@ -20,13 +19,11 @@ export default async function CalendarPage({
   const s = await getSite();
   if (!(await allowed(s)))
     return (
-      <LockedPage
-        title="Sri Lanka holiday calendar"
-        text="Enter your preview PIN to open the holiday calendar."
+      <ComingSoon
+        destination="calendar"
         snowfall={s?.snowfall}
-      >
-        <Login calendar error={s ? (await searchParams).error : "offline"} />
-      </LockedPage>
+        error={s ? (await searchParams).error : "offline"}
+      />
     );
   const owner = (await session("hotel")) || (await session("super"));
   return (
