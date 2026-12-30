@@ -3,6 +3,16 @@ import { useState } from "react";
 import { cleanProfile, facilities, type Profile } from "../hotel-profile";
 import { districts, citiesFor } from "../offer-locations";
 import LocationPicker from "../map/location-picker";
+import { Glyph, Group, useUnsaved } from "./parts";
+
+const blank: Profile = {
+  name: "",
+  city: "",
+  district: "",
+  address: "",
+  coordinates: "",
+  facilities: [],
+};
 export default function ProfilePanel({
   saved,
   onSave,
@@ -10,9 +20,7 @@ export default function ProfilePanel({
   saved: Profile | null | undefined;
   onSave: (p: Profile) => void;
 }) {
-  const [draft, set] = useState<Profile>(
-    saved ?? { name: "", city: "", district: "", address: "", coordinates: "", facilities: [] },
-  );
+  const [draft, set] = useState<Profile>(saved ?? blank);
   const [notice, notify] = useState("");
   const [busy, saving] = useState(false);
   function change(patch: Partial<Profile>) {
@@ -41,105 +49,112 @@ export default function ProfilePanel({
       saving(false);
     }
   }
+  const unsaved =
+    saved !== undefined &&
+    JSON.stringify(draft) !== JSON.stringify(saved ? (cleanProfile(saved) ?? saved) : blank);
+  useUnsaved(unsaved);
+  if (saved === undefined)
+    return (
+      <p role="alert" className="ha-note" data-bad>
+        Your profile couldn’t load. Refresh to try again.
+      </p>
+    );
   return (
-    <details className="hotel-profile">
-      <summary>
-        Hotel Profile <span>{saved?.name || "Location and facilities"}</span>
-      </summary>
-      {saved === undefined ? (
-        <p role="alert">Profile unavailable. Refresh to try again.</p>
-      ) : (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void save();
-          }}
-        >
-          <p>
-            These details appear on offers with the same venue name, town and district. An offer’s
-            own pin takes priority.
-          </p>
-          <fieldset disabled={busy}>
-            <div>
-              <label>
-                Hotel name
-                <input
-                  required
-                  maxLength={100}
-                  value={draft.name}
-                  onChange={(e) => change({ name: e.target.value })}
-                />
-              </label>
-              <label>
-                District
-                <select
-                  required
-                  value={draft.district}
-                  onChange={(e) => change({ district: e.target.value, city: "", coordinates: "" })}
-                >
-                  <option value="">Choose district</option>
-                  {districts.map((d) => (
-                    <option key={d}>{d}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Town or city
-                <input
-                  required
-                  list="profile-towns"
-                  maxLength={100}
-                  value={draft.city}
-                  onChange={(e) => change({ city: e.target.value, coordinates: "" })}
-                />
-              </label>
-              <datalist id="profile-towns">
-                {citiesFor(draft.district).map((t) => (
-                  <option key={t} value={t} />
-                ))}
-              </datalist>
-              <label>
-                Street address
-                <input
-                  maxLength={250}
-                  value={draft.address}
-                  onChange={(e) => change({ address: e.target.value })}
-                />
-              </label>
-            </div>
-            <LocationPicker
-              city={draft.city}
-              district={draft.district}
-              value={draft.coordinates}
-              onChange={(coordinates) => change({ coordinates })}
+    <form
+      className="ha-form ha-profile"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void save();
+      }}
+    >
+      <fieldset disabled={busy}>
+        <Group title="Your hotel">
+          <label className="wide">
+            Hotel name
+            <input
+              required
+              maxLength={100}
+              placeholder="e.g. Palm Bay Resort"
+              value={draft.name}
+              onChange={(e) => change({ name: e.target.value })}
             />
-            <div className="wide">
-              <h2>Facilities</h2>
-              <div className="amenities">
-                {facilities.map((f) => (
-                  <button
-                    type="button"
-                    key={f}
-                    aria-pressed={draft.facilities.includes(f)}
-                    onClick={() =>
-                      change({
-                        facilities: draft.facilities.includes(f)
-                          ? draft.facilities.filter((v) => v !== f)
-                          : [...draft.facilities, f],
-                      })
-                    }
-                  >
-                    {draft.facilities.includes(f) ? "✓ " : ""}
-                    {f}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <button className="publish">{busy ? "Saving…" : "Save profile"}</button>
-          </fieldset>
-          <div role="status">{notice}</div>
-        </form>
-      )}
-    </details>
+          </label>
+          <label>
+            District
+            <select
+              required
+              value={draft.district}
+              onChange={(e) => change({ district: e.target.value, city: "", coordinates: "" })}
+            >
+              <option value="">Choose district</option>
+              {districts.map((d) => (
+                <option key={d}>{d}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Town or city
+            <input
+              required
+              list="profile-towns"
+              maxLength={100}
+              value={draft.city}
+              onChange={(e) => change({ city: e.target.value, coordinates: "" })}
+            />
+          </label>
+          <datalist id="profile-towns">
+            {citiesFor(draft.district).map((t) => (
+              <option key={t} value={t} />
+            ))}
+          </datalist>
+          <label className="wide">
+            Street address
+            <input
+              maxLength={250}
+              value={draft.address}
+              onChange={(e) => change({ address: e.target.value })}
+            />
+          </label>
+        </Group>
+        <Group title="Map" hint="A pin helps guests find you. An offer’s own pin is used first.">
+          <LocationPicker
+            city={draft.city}
+            district={draft.district}
+            value={draft.coordinates}
+            onChange={(coordinates) => change({ coordinates })}
+          />
+        </Group>
+        <Group
+          title="Facilities"
+          hint="Shown on offers with the same hotel name, town and district."
+        >
+          <div className="ha-chips wide">
+            {facilities.map((f) => (
+              <button
+                type="button"
+                key={f}
+                aria-pressed={draft.facilities.includes(f)}
+                onClick={() =>
+                  change({
+                    facilities: draft.facilities.includes(f)
+                      ? draft.facilities.filter((v) => v !== f)
+                      : [...draft.facilities, f],
+                  })
+                }
+              >
+                {draft.facilities.includes(f) && <Glyph kind="tick" size={16} />}
+                {f}
+              </button>
+            ))}
+          </div>
+        </Group>
+      </fieldset>
+      <div className="ha-save">
+        <div role="status">{notice || (unsaved && "You have unsaved changes")}</div>
+        <button className="ha-main" disabled={busy}>
+          {busy ? "Saving…" : "Save profile"}
+        </button>
+      </div>
+    </form>
   );
 }

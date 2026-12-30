@@ -1,0 +1,444 @@
+"use client";
+import { useState } from "react";
+import { Card, kinds, money, price, unit, type Hotel } from "../card";
+import { ContactFields } from "../contact-fields";
+import { matchesVenue, type Profile } from "../hotel-profile";
+import LocationPicker from "../map/location-picker";
+import { stayPlan, stayPlans } from "../meal-badge";
+import { citiesFor, districts } from "../offer-locations";
+import OfferTerms from "./offer-terms";
+import { Glyph, Group } from "./parts";
+
+export type Photo = { file: File; url: string };
+const zone = 330 * 60000;
+const dateInput = (ms: number) => new Date(ms + zone).toISOString().slice(0, 16);
+const fromInput = (value: string) => Date.parse(value + "+05:30") || 0;
+
+export default function OfferForm({
+  draft,
+  update,
+  photo,
+  setPhoto,
+  profile,
+  hotels,
+  now,
+  waiting,
+  busy,
+  unsaved,
+  error,
+  onSave,
+  onCancel,
+}: {
+  draft: Hotel;
+  update: (patch: Partial<Hotel>) => void;
+  photo?: Photo;
+  setPhoto: (p?: Photo) => void;
+  profile?: Profile | null;
+  hotels?: Hotel[];
+  now: number;
+  waiting: boolean;
+  busy: boolean;
+  unsaved: boolean;
+  error: string;
+  onSave: () => void;
+  onCancel: () => void;
+}) {
+  const atHotel = (h: Hotel) =>
+    !!profile && matchesVenue(profile, h) && h.district === profile.district;
+  const [choosePlace, setChoosePlace] = useState(() => !atHotel(draft));
+  const [customCity, setCustomCity] = useState(false);
+  const [photoError, setPhotoError] = useState("");
+  const cities = citiesFor(
+    draft.district ?? "",
+    customCity || !draft.city ? hotels : [...(hotels ?? []), draft],
+  );
+  const stay = unit(draft) === "night";
+  const savedPhoto = draft.image.startsWith("/api/offers?cover=");
+  const cover = photo?.url ?? (savedPhoto || draft.image.startsWith("https://") ? draft.image : "");
+  const ended = hotels?.some((h) => h.id === draft.id && h.expires <= now);
+  function pick(file?: File) {
+    if (!file) return;
+    if (
+      !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+      !file.size ||
+      file.size > 10 * 1024 * 1024
+    ) {
+      setPhotoError("Choose a JPG, PNG or WebP up to 10 MB.");
+      return;
+    }
+    setPhotoError("");
+    setPhoto({ file, url: URL.createObjectURL(file) });
+  }
+  return (
+    <form
+      className="ha-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave();
+      }}
+    >
+      <div className="ha-editor">
+        <fieldset disabled={busy}>
+          <Group title="What are you offering?">
+            <div className="ha-kinds wide" role="radiogroup" aria-label="Offer type">
+              {kinds.map((k) => (
+                <label key={k}>
+                  <input
+                    type="radio"
+                    name="kind"
+                    checked={(draft.kind ?? "Stays") === k}
+                    onChange={() =>
+                      update({
+                        kind: k,
+                        terms: undefined,
+                        room: "",
+                        meal: k === "Stays" ? "Breakfast included" : "",
+                      })
+                    }
+                  />
+                  {k}
+                </label>
+              ))}
+            </div>
+            <label>
+              {stay ? "Room type" : "Package name"}
+              <input
+                required
+                maxLength={100}
+                placeholder={stay ? "e.g. Ocean view room" : "e.g. Sunday lunch buffet"}
+                value={draft.room}
+                onChange={(e) => update({ room: e.target.value })}
+              />
+            </label>
+            <label>
+              {stay ? "Meal plan" : "What’s included"}
+              {stay ? (
+                <select
+                  value={stayPlan(draft)?.value ?? draft.meal}
+                  onChange={(e) => update({ meal: e.target.value })}
+                >
+                  {!stayPlan(draft) && <option value={draft.meal}>{draft.meal}</option>}
+                  {stayPlans.map(({ value, label }) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  required
+                  maxLength={100}
+                  placeholder="e.g. Lunch and pool access"
+                  value={draft.meal}
+                  onChange={(e) => update({ meal: e.target.value })}
+                />
+              )}
+            </label>
+          </Group>
+
+          <Group title="Price">
+            <label>
+              Normal price per {unit(draft)} (LKR)
+              <input
+                required
+                type="number"
+                inputMode="numeric"
+                min="1"
+                max="99999999"
+                placeholder="32000"
+                value={draft.rate || ""}
+                onChange={(e) => update({ rate: Number(e.target.value) })}
+              />
+            </label>
+            <label>
+              Discount (%)
+              <input
+                required
+                type="number"
+                inputMode="numeric"
+                min="1"
+                max="99"
+                value={draft.discount || ""}
+                onChange={(e) => update({ discount: Number(e.target.value) })}
+              />
+            </label>
+            {draft.rate > 0 && draft.discount > 0 && draft.discount < 100 && (
+              <p className="ha-sum wide">
+                Guests pay <strong>LKR {money(price(draft))}</strong> per {unit(draft)} and save LKR{" "}
+                {money(draft.rate - price(draft))}.
+              </p>
+            )}
+          </Group>
+
+          <Group title="Cover photo" hint="A bright, wide photo works best.">
+            <div className="ha-photo wide">
+              <div className="ha-cover">
+                {cover ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={cover} alt="Your cover photo" />
+                ) : (
+                  <Glyph kind="photo" size={32} />
+                )}
+              </div>
+              <div>
+                <div className="ha-row">
+                  <label className="ha-file">
+                    {photo || savedPhoto ? "Replace photo" : "Upload a photo"}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        pick(file);
+                      }}
+                    />
+                  </label>
+                  {(photo || savedPhoto) && (
+                    <button
+                      type="button"
+                      className="ha-delete"
+                      onClick={() => {
+                        if (!photo) update({ image: "" });
+                        setPhoto();
+                        setPhotoError("");
+                      }}
+                    >
+                      {photo && draft.image ? "Undo" : "Remove"}
+                    </button>
+                  )}
+                </div>
+                <small>
+                  {photo?.file.name ??
+                    (savedPhoto ? "Your saved photo" : "JPG, PNG or WebP, up to 10 MB")}
+                </small>
+                {photoError && <p role="alert">{photoError}</p>}
+              </div>
+            </div>
+            {!photo && !savedPhoto && (
+              <label className="wide">
+                Or paste a photo link
+                <input
+                  required
+                  type="url"
+                  pattern="https://.+"
+                  maxLength={2048}
+                  placeholder="https://example.com/hotel.jpg"
+                  value={draft.image}
+                  onChange={(e) => update({ image: e.target.value })}
+                />
+              </label>
+            )}
+          </Group>
+
+          <Group title="Dates" hint="All times are Sri Lanka time.">
+            <label>
+              Starts (optional)
+              <input
+                type="datetime-local"
+                value={draft.starts ? dateInput(draft.starts) : ""}
+                onChange={(e) => update({ starts: fromInput(e.target.value) })}
+              />
+              <small>Leave blank to start straight away.</small>
+            </label>
+            <label>
+              Ends
+              <input
+                required
+                type="datetime-local"
+                min={
+                  draft.enabled === false
+                    ? undefined
+                    : dateInput(Math.max(now, draft.starts ?? 0) + 60000)
+                }
+                value={draft.expires ? dateInput(draft.expires) : ""}
+                onChange={(e) => update({ expires: fromInput(e.target.value) })}
+              />
+            </label>
+            <button
+              type="button"
+              className="ha-switch wide"
+              role="switch"
+              aria-checked={draft.enabled !== false}
+              onClick={() => update({ enabled: draft.enabled === false })}
+            >
+              Show to guests during these dates
+            </button>
+          </Group>
+
+          <Group title="Place">
+            {profile && !choosePlace ? (
+              <div className="ha-place wide">
+                <Glyph kind="hotel" size={22} />
+                <div>
+                  <strong>{profile.name}</strong>
+                  <small>
+                    {profile.city}, {profile.district} ·{" "}
+                    {draft.coordinates ? "own map pin" : "from your hotel profile"}
+                  </small>
+                </div>
+                <button type="button" onClick={() => setChoosePlace(true)}>
+                  Change
+                </button>
+              </div>
+            ) : (
+              <>
+                {profile && (
+                  <button
+                    type="button"
+                    className="ha-soft wide"
+                    onClick={() => {
+                      setCustomCity(false);
+                      setChoosePlace(false);
+                      update({
+                        name: profile.name,
+                        city: profile.city,
+                        district: profile.district,
+                      });
+                    }}
+                  >
+                    <Glyph kind="hotel" />
+                    Use {profile.name}
+                  </button>
+                )}
+                <label className="wide">
+                  Venue name
+                  <input
+                    required
+                    maxLength={100}
+                    placeholder="e.g. Palm Bay Resort"
+                    value={draft.name}
+                    onChange={(e) => update({ name: e.target.value })}
+                  />
+                </label>
+                <label>
+                  District
+                  <select
+                    required
+                    value={draft.district ?? ""}
+                    onChange={(e) => {
+                      setCustomCity(false);
+                      const district = e.target.value;
+                      const legacyCity = !draft.district && draft.city;
+                      const keep =
+                        legacyCity &&
+                        citiesFor(district, [
+                          ...(hotels ?? []),
+                          { city: legacyCity, district },
+                        ]).includes(legacyCity);
+                      update({ district, city: keep ? legacyCity : "" });
+                    }}
+                  >
+                    <option disabled value="">
+                      Select a district
+                    </option>
+                    {districts.map((district) => (
+                      <option key={district}>{district}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  City
+                  <select
+                    required
+                    disabled={!draft.district}
+                    value={customCity ? "__other__" : draft.city}
+                    onChange={(e) => {
+                      const other = e.target.value === "__other__";
+                      setCustomCity(other);
+                      update({ city: other ? "" : e.target.value });
+                    }}
+                  >
+                    <option value="" disabled>
+                      {draft.district ? "Select a city" : "Select a district first"}
+                    </option>
+                    {cities.map((city) => (
+                      <option key={city} value={city}>
+                        {city}
+                      </option>
+                    ))}
+                    <option value="__other__">Other city…</option>
+                  </select>
+                </label>
+                {customCity && (
+                  <label className="wide">
+                    City name
+                    <input
+                      required
+                      maxLength={100}
+                      pattern=".*\S.*"
+                      placeholder="Enter city name"
+                      value={draft.city}
+                      onChange={(e) => update({ city: e.target.value })}
+                    />
+                  </label>
+                )}
+                <LocationPicker
+                  city={draft.city}
+                  district={draft.district ?? ""}
+                  value={draft.coordinates ?? ""}
+                  onChange={(coordinates) => update({ coordinates })}
+                />
+                {atHotel(draft) && !draft.coordinates && (
+                  <small className="wide">
+                    Your hotel profile’s pin is used unless you set one here.
+                  </small>
+                )}
+              </>
+            )}
+            <label>
+              Area
+              <select value={draft.category} onChange={(e) => update({ category: e.target.value })}>
+                {["Beach", "Hill country", "City"].map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </select>
+            </label>
+          </Group>
+
+          <Group title="Guest contact">
+            <ContactFields value={draft.contact} change={(contact) => update({ contact })} />
+          </Group>
+
+          <OfferTerms value={draft.terms} stay={stay} change={(terms) => update({ terms })} />
+        </fieldset>
+        <aside>
+          <h2>Guests will see</h2>
+          <Card
+            h={{
+              ...draft,
+              name: draft.name || "Venue name",
+              room: draft.room || (stay ? "Room type" : "Package"),
+              city: draft.city || "City",
+              image: cover,
+            }}
+            now={now}
+          />
+        </aside>
+      </div>
+      <div className="ha-save">
+        <div>
+          {error ? <p role="alert">{error}</p> : unsaved && <p>You have unsaved changes</p>}
+        </div>
+        <button type="button" disabled={busy} onClick={onCancel}>
+          Cancel
+        </button>
+        <button className="ha-main" disabled={busy || !hotels}>
+          {busy
+            ? "Saving…"
+            : draft.enabled === false
+              ? "Save as paused"
+              : waiting
+                ? "Save offer"
+                : draft.starts && draft.starts > now
+                  ? "Schedule offer"
+                  : ended
+                    ? "Publish again"
+                    : draft.id
+                      ? "Save changes"
+                      : "Publish offer"}
+        </button>
+      </div>
+    </form>
+  );
+}

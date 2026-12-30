@@ -1,17 +1,15 @@
 "use client";
-import OfferTerms from "./offer-terms";
-import { stayPlan, stayPlans } from "../meal-badge";
-import LocationPicker from "../map/location-picker";
-import ProfilePanel from "./profile";
-import { type Profile, matchesVenue } from "../hotel-profile";
-import { offerStatus } from "../offer-status";
-import "./hotel.css";
-import { ContactFields } from "../contact-fields";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { kinds, unit, Card, price, money, type Hotel } from "../card";
+import type { Hotel } from "../card";
+import type { Profile } from "../hotel-profile";
+import { citiesFor, districtFor } from "../offer-locations";
+import { offerStatus } from "../offer-status";
 import { useOffers } from "../use-offers";
-import { districts, districtFor, citiesFor } from "../offer-locations";
+import OfferForm, { type Photo } from "./offer-form";
+import OfferList from "./offer-list";
+import { Dialog, Glyph, useUnsaved } from "./parts";
+import ProfilePanel from "./profile";
 
 const blank: Hotel = {
   kind: "Stays",
@@ -26,10 +24,28 @@ const blank: Hotel = {
   expires: 0,
   image: "",
 };
-const zone = 330 * 60000;
-function dateInput(ms: number) {
-  return new Date(ms + zone).toISOString().slice(0, 16);
+/** A new offer starts with the hotel's own place, and the numbers used on its last offer. */
+function fresh(profile?: Profile | null, hotels?: Hotel[]): Hotel {
+  return {
+    ...blank,
+    ...(profile && { name: profile.name, city: profile.city, district: profile.district }),
+    contact: hotels?.find((h) => h.contact)?.contact,
+  };
 }
+function editable(h: Hotel, hotels: Hotel[], now: number): Hotel {
+  const district = h.district || districtFor(h.city);
+  return {
+    ...h,
+    ...(h.expires <= now ? { enabled: true, starts: 0, expires: 0 } : {}),
+    district,
+    city: !district || citiesFor(district, hotels).includes(h.city) ? h.city : "",
+  };
+}
+type Asking =
+  | { kind: "delete"; offer: Hotel }
+  | { kind: "discard"; next?: Hotel; leave?: boolean }
+  | { kind: "link"; offer: Hotel; url: string; copied?: boolean };
+
 export default function Editor({
   initialProfile,
   waiting,
@@ -37,594 +53,399 @@ export default function Editor({
   initialProfile?: Profile | null;
   waiting: boolean;
 }) {
+  const { hotels, setHotels, now, error } = useOffers(true);
   const [profile, setProfile] = useState(initialProfile);
-  const [switchError, setSwitchError] = useState("");
-  async function toggle(h: Hotel) {
-    const enabled = h.enabled === false;
-    setBusy(true);
-    setSwitchError("");
-    try {
-      const res = await fetch("/api/offers", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "toggle", id: h.id, enabled }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setSwitchError(data.message);
-        return;
-      }
-      setHotels(data);
-      setDraft((d) => (d.id === h.id ? { ...d, enabled } : d));
-    } catch {
-      setSwitchError("Could not change visibility. Refresh and try again.");
-    } finally {
-      setBusy(false);
-    }
+  const [route, setRoute] = useState("offers");
+  const [ready, setReady] = useState(false);
+  const [edit, setEdit] = useState(() => ({ key: 0, saved: fresh(initialProfile) }));
+  const [draft, setDraft] = useState(edit.saved);
+  const [photo, setPhoto] = useState<Photo>();
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<{ text: string; bad?: boolean }>();
+  const [formError, setFormError] = useState("");
+  const [asking, setAsking] = useState<Asking>();
+  const unsaved = !!photo || JSON.stringify(draft) !== JSON.stringify(edit.saved);
+  useUnsaved(unsaved);
+
+  const [page, routeId = ""] = route.split("=");
+  const view = page === "offer" || page === "profile" ? page : "offers";
+  function begin(h?: Hotel) {
+    const saved = h ? editable(h, hotels ?? [], now) : fresh(profile, hotels);
+    setEdit({ key: edit.key + 1, saved });
+    setDraft(saved);
+    setPhoto(undefined);
+    setFormError("");
+  }
+  // Opens the offer named in the address, such as after a refresh or the Back button.
+  if (hotels && now && !ready) {
+    setReady(true);
+    if (!unsaved && !routeId) begin();
+  } else if (ready && hotels && view === "offer" && routeId !== draft.id && !unsaved) {
+    const h = hotels.find((o) => o.id === routeId);
+    if (h || !routeId) begin(h);
+    else setRoute("offers");
   }
 
-  const { hotels, setHotels, now, error } = useOffers(true);
-  const [draft, setDraft] = useState(blank);
-  const [customCity, setCustomCity] = useState(false);
-  const cities = citiesFor(
-    draft.district ?? "",
-    customCity || !draft.city ? hotels : [...(hotels ?? []), draft],
-  );
-  const [photo, setPhoto] = useState<{ file: File; url: string }>();
-  const [photoError, setPhotoError] = useState("");
-  const savedPhoto = draft.image.startsWith("/api/offers?cover=");
+  useEffect(() => {
+    const sync = () => setRoute(location.hash.slice(1));
+    window.addEventListener("hashchange", sync);
+    queueMicrotask(sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
   useEffect(
     () => () => {
       if (photo) URL.revokeObjectURL(photo.url);
     },
     [photo],
   );
-  function resetPhoto() {
-    setPhoto(undefined);
-    setPhotoError("");
+
+  function go(to: string) {
+    location.hash = to;
+    setRoute(to);
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
-  const [notice, setNotice] = useState("");
-  const [busy, setBusy] = useState(false);
-  const update = (patch: Partial<Hotel>) => {
-    setNotice("");
-    setDraft({ ...draft, ...patch, ...("city" in patch ? { coordinates: "" } : {}) });
-  };
-  async function submit(h: Hotel, remove = false) {
-    if (remove && !confirm("Delete the offer for " + h.name + "?")) return;
+  function open(h?: Hotel) {
+    setNotice(undefined);
+    if (unsaved && (h?.id ?? "") !== draft.id) return setAsking({ kind: "discard", next: h });
+    if (!unsaved) begin(h);
+    go(h ? "offer=" + h.id : "offer");
+  }
+  async function send(body: BodyInit) {
+    const res = await fetch("/api/offers", {
+      method: "POST",
+      ...(typeof body === "string" && { headers: { "Content-Type": "application/json" } }),
+      body,
+    });
+    const data = await res.json();
+    return res.ok ? { data, res } : { problem: String(data.message) };
+  }
+  async function toggle(h: Hotel) {
+    const enabled = h.enabled === false;
     setBusy(true);
-    setNotice("");
+    setNotice(undefined);
     try {
-      const payload = JSON.stringify({ ...h, remove });
-      const form = new FormData();
-      if (photo && !remove) {
-        form.set("offer", payload);
-        form.set("cover", photo.file);
-      }
-      const res = await fetch("/api/offers", {
-        method: "POST",
-        ...(photo && !remove
-          ? { body: form }
-          : { headers: { "Content-Type": "application/json" }, body: payload }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setNotice(data.message);
-        return;
-      }
+      const { data, problem } = await send(JSON.stringify({ action: "toggle", id: h.id, enabled }));
+      if (problem) return setNotice({ text: problem, bad: true });
       setHotels(data);
-      if (!remove || h.id === draft.id) {
-        resetPhoto();
-        setCustomCity(false);
-        setDraft(blank);
+      if (draft.id === h.id) {
+        setDraft((d) => ({ ...d, enabled }));
+        setEdit((e) => ({ ...e, saved: { ...e.saved, enabled } }));
       }
-      const bytes = Number(res.headers.get("X-Cover-Bytes"));
-      setNotice(
-        h.name +
-          (remove
-            ? " deleted."
-            : offerStatus(h, now) === "Scheduled"
-              ? " scheduled."
-              : h.enabled === false
-                ? " saved as paused."
-                : waiting
-                  ? " saved. Visitors will see it once your hotel is approved."
-                  : h.id
-                    ? " updated."
-                    : " published.") +
-          (bytes ? " Cover saved as WebP · " + Math.ceil(bytes / 1000) + " KB" : ""),
-      );
+      setNotice({
+        text: `${h.room} is ${enabled ? (waiting ? "on. Guests will see it once your hotel is approved." : "on.") : "paused. Guests can’t see it."}`,
+      });
     } catch {
-      setNotice("Unable to save. Check your connection and retry.");
+      setNotice({ text: "Could not change the offer. Refresh and try again.", bad: true });
     } finally {
       setBusy(false);
     }
   }
+  async function save() {
+    setBusy(true);
+    setFormError("");
+    try {
+      const payload = JSON.stringify({ ...draft, remove: false });
+      const form = new FormData();
+      if (photo) {
+        form.set("offer", payload);
+        form.set("cover", photo.file);
+      }
+      const { data, problem } = await send(photo ? form : payload);
+      if (problem) return setFormError(problem);
+      setHotels(data);
+      const saved = fresh(profile, data);
+      setEdit({ key: edit.key + 1, saved });
+      setDraft(saved);
+      setPhoto(undefined);
+      setNotice({
+        text:
+          draft.room +
+          (draft.enabled === false
+            ? " is saved as paused."
+            : offerStatus(draft, now) === "Scheduled"
+              ? " is scheduled."
+              : waiting
+                ? " is saved. Guests will see it once your hotel is approved."
+                : draft.id
+                  ? " is updated."
+                  : " is live."),
+      });
+      go("offers");
+    } catch {
+      setFormError("Could not save. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function remove(h: Hotel) {
+    setAsking(undefined);
+    setBusy(true);
+    setNotice(undefined);
+    try {
+      const { data, problem } = await send(JSON.stringify({ ...h, remove: true }));
+      if (problem) return setNotice({ text: problem, bad: true });
+      setHotels(data);
+      if (h.id === draft.id) begin();
+      setNotice({ text: h.room + " is deleted." });
+    } catch {
+      setNotice({ text: "Could not delete the offer. Check your connection.", bad: true });
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function contactLink(h: Hotel) {
+    setBusy(true);
+    setNotice(undefined);
+    try {
+      const { data, problem } = await send(JSON.stringify({ action: "invite", id: h.id }));
+      if (problem) return setNotice({ text: problem, bad: true });
+      setAsking({
+        kind: "link",
+        offer: h,
+        url: location.origin + "/hotel-contact#" + data.token,
+      });
+    } catch {
+      setNotice({ text: "Could not create the link. Check your connection.", bad: true });
+    } finally {
+      setBusy(false);
+    }
+  }
+  const close = () => setAsking(undefined);
+  const tabs = [
+    { id: "offers", label: "Offers", icon: "offers", act: () => go("offers") },
+    { id: "offer", label: "New offer", icon: "add", act: () => open() },
+    { id: "profile", label: "Hotel profile", icon: "hotel", act: () => go("profile") },
+  ] as const;
+  const steps = [
+    { done: !!profile, label: "Fill in your hotel profile", act: () => go("profile") },
+    { done: !!hotels?.length, label: "Add your first offer", act: () => open() },
+  ];
   return (
-    <>
-      <header>
-        <nav>
+    <div className="ha-shell" data-view={view}>
+      <div className="ha-rail">
+        <div className="ha-brand">
           <Link href="/" className="wordmark" aria-label="Ayaale home">
             ayaale<span aria-hidden="true">.</span>
           </Link>
-          <Link className="adminlink" href="/">
-            View offers →
+          <span>Hotel Admin</span>
+        </div>
+        <nav aria-label="Hotel Admin">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              aria-current={
+                view === t.id && !(t.id === "offer" && draft.id)
+                  ? "page"
+                  : t.id === "offers" && view === "offer" && draft.id
+                    ? "true"
+                    : undefined
+              }
+              onClick={t.act}
+            >
+              <Glyph kind={t.icon} size={20} />
+              {t.label}
+            </button>
+          ))}
+        </nav>
+        <div className="ha-exits">
+          <Link href="/" target="_blank" rel="noopener">
+            <Glyph kind="site" />
+            View site
           </Link>
           <form method="post" action="/access">
             <button name="action" value="logout">
+              <Glyph kind="out" />
               Sign out
             </button>
           </form>
-        </nav>
-      </header>
-      <main className="admin">
-        <div className="eyebrow">Hotel Admin</div>
-        <h1>Welcome to Ayaale!</h1>
-        <p className="wrap-anywhere">
-          {profile?.name
-            ? `Manage offers for ${profile.name}, update your hotel profile and track views for each offer.`
-            : "Set up your hotel profile, publish offers and track views for each offer."}
-        </p>
+        </div>
+      </div>
+      <main>
         {waiting && (
-          <p role="status" className="approval-note">
+          <p role="status" className="ha-note">
             <strong>Waiting for Ayaale’s approval.</strong> You can set up your profile and offers
-            now. Visitors will see your offers once your hotel is approved.
+            now. Guests will see them once your hotel is approved.
           </p>
         )}
-        <ProfilePanel saved={profile} onSave={setProfile} />
-        <section className="views-summary">
-          <div>
-            <h2>Product views</h2>
-            <p>
-              Each time a guest opens offer details counts as one view. Repeat views count. Admin
-              previews are excluded.
-            </p>
-          </div>
-          <strong>
-            {hotels ? money(hotels.reduce((sum, h) => sum + (h.views ?? 0), 0)) : "—"}
-          </strong>
-        </section>
-
-        {error && <p role="alert">{error}</p>}
-
-        <div className="editor">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void submit(draft);
-            }}
-          >
-            <h2>{draft.id ? "Edit offer" : "New offer"}</h2>
-            <fieldset disabled={busy}>
-              <label className="wide">
-                Offer type
-                <select
-                  value={draft.kind ?? "Stays"}
-                  onChange={(e) =>
-                    update({
-                      kind: e.target.value as Hotel["kind"],
-                      terms: undefined,
-                      room: "",
-                      meal: e.target.value === "Stays" ? "Breakfast included" : "",
-                    })
-                  }
-                >
-                  {kinds.map((k) => (
-                    <option key={k}>{k}</option>
-                  ))}
-                </select>
-              </label>
-              {profile && (
-                <button
-                  type="button"
-                  className="wide profile-use"
-                  onClick={() => {
-                    setCustomCity(false);
-                    update({ name: profile.name, city: profile.city, district: profile.district });
-                  }}
-                >
-                  Use hotel profile · {profile.name}
-                </button>
-              )}
-              <label className="wide">
-                Venue name
-                <input
-                  required
-                  maxLength={100}
-                  placeholder="e.g. Palm Bay Resort"
-                  value={draft.name}
-                  onChange={(e) => update({ name: e.target.value })}
-                />
-              </label>
-              <label>
-                District
-                <select
-                  required
-                  value={draft.district ?? ""}
-                  onChange={(e) => {
-                    setCustomCity(false);
-                    const district = e.target.value;
-                    const legacyCity = !draft.district && draft.city;
-                    const keep =
-                      legacyCity &&
-                      citiesFor(district, [
-                        ...(hotels ?? []),
-                        { city: legacyCity, district },
-                      ]).includes(legacyCity);
-                    update({ district, city: keep ? legacyCity : "" });
-                  }}
-                >
-                  <option disabled value="">
-                    Select a district
-                  </option>
-                  {districts.map((district) => (
-                    <option key={district}>{district}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                City
-                <select
-                  required
-                  disabled={!draft.district}
-                  value={customCity ? "__other__" : draft.city}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    setCustomCity(value === "__other__");
-                    update({
-                      city: value === "__other__" ? "" : value,
-                    });
-                  }}
-                >
-                  <option value="" disabled>
-                    {draft.district ? "Select a city" : "Select a district first"}
-                  </option>
-                  {cities.map((city) => (
-                    <option key={city} value={city}>
-                      {city}
-                    </option>
-                  ))}
-                  <option value="__other__">Other city…</option>
-                </select>
-              </label>
-              <label>
-                Category
-                <select
-                  value={draft.category}
-                  onChange={(e) => update({ category: e.target.value })}
-                >
-                  {["Beach", "Hill country", "City"].map((v) => (
-                    <option key={v}>{v}</option>
-                  ))}
-                </select>
-              </label>
-              {customCity && (
-                <label className="wide">
-                  City name
-                  <input
-                    required
-                    maxLength={100}
-                    pattern=".*\S.*"
-                    placeholder="Enter city name"
-                    value={draft.city}
-                    onChange={(e) => update({ city: e.target.value })}
-                  />
-                </label>
-              )}
-              <div className="wide offer-pin">
-                {profile && matchesVenue(profile, draft) && !draft.coordinates && (
-                  <small>Using hotel profile. Set a pin below only to override it.</small>
-                )}
-                <LocationPicker
-                  city={draft.city}
-                  district={draft.district ?? ""}
-                  value={draft.coordinates ?? ""}
-                  onChange={(coordinates) => update({ coordinates })}
-                />
-              </div>
-              <label>
-                {unit(draft) === "night" ? "Room type" : "Package"}
-                <input
-                  required
-                  maxLength={100}
-                  placeholder={unit(draft) === "night" ? "Ocean view" : "Package name"}
-                  value={draft.room}
-                  onChange={(e) => update({ room: e.target.value })}
-                />
-              </label>
-              <label>
-                {unit(draft) === "night" ? "Meal plan" : "Inclusions"}
-                {unit(draft) !== "night" ? (
-                  <input
-                    required
-                    maxLength={100}
-                    value={draft.meal}
-                    onChange={(e) => update({ meal: e.target.value })}
-                  />
-                ) : (
-                  <select
-                    value={stayPlan(draft)?.value ?? draft.meal}
-                    onChange={(e) => update({ meal: e.target.value })}
-                  >
-                    {!stayPlan(draft) && <option value={draft.meal}>{draft.meal}</option>}
-                    {stayPlans.map(({ value, label }) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </label>
-              <label>
-                Rate per {unit(draft)} (LKR)
-                <input
-                  required
-                  type="number"
-                  min="1"
-                  max="99999999"
-                  placeholder="32000"
-                  value={draft.rate || ""}
-                  onChange={(e) => update({ rate: Number(e.target.value) })}
-                />
-              </label>
-              <label>
-                Discount (%)
-                <input
-                  required
-                  type="number"
-                  min="1"
-                  max="99"
-                  value={draft.discount || ""}
-                  onChange={(e) => update({ discount: Number(e.target.value) })}
-                />
-              </label>
-              <div className="wide cover-picker">
-                <strong>Cover photo</strong>
-                <div className="picker-row">
-                  <label className="pick-file">
-                    {photo || savedPhoto ? "Replace photo" : "Upload from device"}
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        e.target.value = "";
-                        if (!file) return;
-                        setNotice("");
-                        if (
-                          !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
-                          !file.size ||
-                          file.size > 10 * 1024 * 1024
-                        ) {
-                          setPhotoError("Choose a JPG, PNG or WebP up to 10 MB.");
-                          return;
-                        }
-                        setPhotoError("");
-                        setPhoto({ file, url: URL.createObjectURL(file) });
-                      }}
-                    />
-                  </label>
-                  {(photo || savedPhoto) && (
-                    <button
-                      type="button"
-                      className="remove"
-                      onClick={() => {
-                        if (!photo) update({ image: "" });
-                        resetPhoto();
-                      }}
-                    >
-                      {photo && draft.image ? "Undo upload" : "Remove"}
-                    </button>
-                  )}
-                </div>
-                <small>
-                  {photo?.file.name ??
-                    (savedPhoto ? "Saved cover photo" : "JPG, PNG or WebP · Up to 10 MB")}
-                </small>
-                <small>Uploaded photos are compressed to WebP, up to 200 KB.</small>
-                {photoError && <p role="alert">{photoError}</p>}
-                {!photo && !savedPhoto && (
-                  <label>
-                    Or paste an image URL
-                    <input
-                      required
-                      type="url"
-                      pattern="https://.+"
-                      maxLength={2048}
-                      placeholder="https://example.com/hotel.jpg"
-                      value={draft.image}
-                      onChange={(e) => update({ image: e.target.value })}
-                    />
-                  </label>
-                )}
-              </div>
-              <OfferTerms
-                value={draft.terms}
-                stay={unit(draft) === "night"}
-                change={(terms) => update({ terms })}
-              />
-              <label className="wide">
-                Offer starts (Sri Lanka time, optional)
-                <input
-                  type="datetime-local"
-                  value={draft.starts ? dateInput(draft.starts) : ""}
-                  onChange={(e) => update({ starts: Date.parse(e.target.value + "+05:30") || 0 })}
-                />
-                <small>Leave blank to start immediately.</small>
-              </label>
-              <label className="wide">
-                Offer ends (Sri Lanka time)
-                <input
-                  required
-                  type="datetime-local"
-                  min={
-                    draft.enabled === false
-                      ? undefined
-                      : dateInput(Math.max(now, draft.starts ?? 0) + 60000)
-                  }
-                  value={draft.expires ? dateInput(draft.expires) : ""}
-                  onChange={(e) => update({ expires: Date.parse(e.target.value + "+05:30") || 0 })}
-                />
-              </label>
-              <button
-                type="button"
-                className="offer-switch wide"
-                role="switch"
-                aria-checked={draft.enabled !== false}
-                onClick={() => update({ enabled: draft.enabled === false })}
-              >
-                Publish during selected dates
-              </button>
-              <ContactFields value={draft.contact} change={(contact) => update({ contact })} />
-            </fieldset>
-            <div className="actions">
-              <button className="publish" disabled={busy || !hotels}>
-                {busy
-                  ? "Saving…"
-                  : draft.enabled === false
-                    ? "Save paused"
-                    : waiting
-                      ? "Save offer"
-                      : draft.starts && draft.starts > now
-                        ? "Schedule offer"
-                        : draft.id
-                          ? hotels?.some((h) => h.id === draft.id && h.expires <= now)
-                            ? "Republish offer"
-                            : "Save changes"
-                          : "Publish offer"}
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  resetPhoto();
-                  setCustomCity(false);
-                  setDraft(blank);
-                  setNotice("");
-                }}
-              >
-                {draft.id ? "Cancel" : "Clear form"}
-              </button>
-            </div>
-            <div role="status">{notice}</div>
-          </form>
-          <section>
-            <h2>Live preview</h2>
-            <Card
-              h={{
-                ...draft,
-                name: draft.name || "Venue name",
-                room: draft.room || (unit(draft) === "night" ? "Room type" : "Package"),
-                city: draft.city || "City",
-                image:
-                  photo?.url ??
-                  (savedPhoto || draft.image.startsWith("https://") ? draft.image : ""),
-              }}
-              now={now}
-            />
-            <p>
-              Paused and expired offers stay in Your offers. Update their dates to publish them
-              again.
-            </p>
-          </section>
+        {error && (
+          <p role="alert" className="ha-note" data-bad>
+            {error}
+          </p>
+        )}
+        <div role="status" className="ha-notice" data-bad={notice?.bad || undefined}>
+          {notice && (
+            <>
+              <span>{notice.text}</span>
+              <button onClick={() => setNotice(undefined)}>Dismiss</button>
+            </>
+          )}
         </div>
 
-        <section className="inventory">
-          <h2>Your offers ({hotels?.length ?? 0})</h2>
-          {switchError && <p role="alert">{switchError}</p>}
-          {hotels?.map((h) => (
-            <div className="row" key={h.id}>
-              <div>
-                <strong>{h.name}</strong>
-                <small>
-                  {h.kind ?? "Stays"} · {h.city} · LKR {money(price(h))} / {unit(h)}
-                </small>
-                <small>
-                  {h.starts ? dateInput(h.starts).replace("T", " ") + " – " : "Ends "}
-                  {dateInput(h.expires).replace("T", " ")} · Sri Lanka
-                </small>
-              </div>
-              <b className="view-count">
-                <svg
-                  width="17"
-                  height="17"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  aria-hidden="true"
-                >
-                  <path d="M2 12Q12 -3 22 12Q12 27 2 12Z" />
-                  <circle cx="12" cy="12" r="3" />
-                </svg>
-                {money(h.views ?? 0)} {h.views === 1 ? "view" : "views"}
-              </b>
-              <span>
-                {waiting && offerStatus(h, now) === "Published"
-                  ? "Awaiting approval"
-                  : offerStatus(h, now)}
-              </span>
-              <button
-                className="offer-switch"
-                type="button"
-                role="switch"
-                aria-label={"Enable offer for " + h.name}
-                aria-checked={h.enabled !== false && h.expires > now}
-                disabled={busy || h.expires <= now}
-                onClick={() => void toggle(h)}
-              >
-                {h.enabled !== false && h.expires > now ? "On" : "Off"}
-              </button>
-
-              <>
-                <button
-                  disabled={busy}
-                  onClick={() => {
-                    resetPhoto();
-                    setCustomCity(false);
-                    const district = h.district || districtFor(h.city);
-                    setDraft({
-                      ...h,
-                      ...(h.expires <= now ? { enabled: true, starts: 0, expires: 0 } : {}),
-                      district,
-                      city: !district || citiesFor(district, hotels).includes(h.city) ? h.city : "",
-                    });
-                    setNotice("");
-                    document.querySelector(".editor")?.scrollIntoView();
-                  }}
-                >
-                  {h.expires <= now ? "Edit & republish" : "Edit"}
-                </button>
-                <button
-                  disabled={busy}
-                  onClick={async () => {
-                    const res = await fetch("/api/offers", {
-                      method: "POST",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ action: "invite", id: h.id }),
-                    });
-                    const result = await res.json();
-                    if (!res.ok) {
-                      alert(result.message);
-                      return;
-                    }
-                    window.prompt(
-                      "Private contact settings for " +
-                        h.name +
-                        " · valid for 24 hours. Copy the link:",
-                      location.origin + "/hotel-contact#" + result.token,
-                    );
-                  }}
-                >
-                  Contact link
-                </button>
-                <button disabled={busy} className="remove" onClick={() => void submit(h, true)}>
-                  Delete
-                </button>
-              </>
+        <div hidden={view !== "offers"}>
+          <div className="ha-top">
+            <div>
+              <h1>Your offers</h1>
+              <p>{profile?.name || "Welcome to Ayaale!"}</p>
             </div>
-          ))}
-        </section>
+            <button className="ha-main" onClick={() => open()}>
+              <Glyph kind="add" />
+              New offer
+            </button>
+          </div>
+          {unsaved && (
+            <div className="ha-note ha-unfinished">
+              <span>
+                <strong>Unfinished {draft.id ? "changes" : "offer"}</strong>
+                {draft.room && ": " + draft.room}
+              </span>
+              <button onClick={() => go(draft.id ? "offer=" + draft.id : "offer")}>Continue</button>
+              <button onClick={() => setAsking({ kind: "discard", leave: true })}>Discard</button>
+            </div>
+          )}
+          {hotels && profile !== undefined && steps.some((s) => !s.done) && (
+            <section className="ha-card ha-steps">
+              <h2>Get started</h2>
+              <ol>
+                {steps.map((s, i) => (
+                  <li key={s.label} data-done={s.done || undefined}>
+                    <span>{s.done ? <Glyph kind="tick" /> : i + 1}</span>
+                    {s.done ? (
+                      <>
+                        {s.label}
+                        <span className="sr-only">, done</span>
+                      </>
+                    ) : (
+                      <button onClick={s.act}>{s.label}</button>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+          {hotels ? (
+            <OfferList
+              hotels={hotels}
+              now={now}
+              waiting={waiting}
+              busy={busy}
+              onAdd={() => open()}
+              onEdit={open}
+              onToggle={(h) => void toggle(h)}
+              onLink={(h) => void contactLink(h)}
+              onDelete={(offer) => setAsking({ kind: "delete", offer })}
+            />
+          ) : (
+            !error && <p className="ha-loading">Loading your offers…</p>
+          )}
+        </div>
+
+        <div hidden={view !== "offer"}>
+          <button className="ha-back" onClick={() => go("offers")}>
+            <Glyph kind="back" />
+            Your offers
+          </button>
+          <div className="ha-top">
+            <h1>{draft.id ? "Edit offer" : "New offer"}</h1>
+          </div>
+          <OfferForm
+            key={edit.key}
+            draft={draft}
+            update={(patch) => {
+              setFormError("");
+              setDraft((d) => ({
+                ...d,
+                ...patch,
+                ...("city" in patch ? { coordinates: "" } : {}),
+              }));
+            }}
+            photo={photo}
+            setPhoto={setPhoto}
+            profile={profile}
+            hotels={hotels}
+            now={now}
+            waiting={waiting}
+            busy={busy}
+            unsaved={unsaved}
+            error={formError}
+            onSave={() => void save()}
+            onCancel={() => (unsaved ? setAsking({ kind: "discard", leave: true }) : go("offers"))}
+          />
+        </div>
+
+        <div hidden={view !== "profile"}>
+          <div className="ha-top">
+            <div>
+              <h1>Hotel profile</h1>
+              <p>Fill this in once and new offers start with your name, town and map pin.</p>
+            </div>
+          </div>
+          <ProfilePanel saved={profile} onSave={setProfile} />
+        </div>
       </main>
-    </>
+
+      {asking?.kind === "delete" && (
+        <Dialog title="Delete this offer?" close={close}>
+          <p>
+            {asking.offer.room} at {asking.offer.name} will be removed for good. To hide it for now,
+            switch it off instead.
+          </p>
+          <div className="ha-choices">
+            <button onClick={close}>Keep offer</button>
+            <button className="ha-danger" onClick={() => void remove(asking.offer)}>
+              Delete offer
+            </button>
+          </div>
+        </Dialog>
+      )}
+      {asking?.kind === "discard" && (
+        <Dialog title="Discard your changes?" close={close}>
+          <p>
+            Your changes to {draft.room || (draft.id ? "this offer" : "the new offer")} haven’t been
+            saved.
+          </p>
+          <div className="ha-choices">
+            <button onClick={close}>Keep editing</button>
+            <button
+              className="ha-danger"
+              onClick={() => {
+                close();
+                begin(asking.leave ? undefined : asking.next);
+                go(asking.leave ? "offers" : asking.next ? "offer=" + asking.next.id : "offer");
+              }}
+            >
+              Discard
+            </button>
+          </div>
+        </Dialog>
+      )}
+      {asking?.kind === "link" && (
+        <Dialog title="Contact link" close={close}>
+          <p>
+            Anyone with this private link can change the phone and WhatsApp numbers on{" "}
+            {asking.offer.room}. It works for 24 hours.
+          </p>
+          <input
+            readOnly
+            aria-label="Private contact link"
+            value={asking.url}
+            onFocus={(e) => e.target.select()}
+          />
+          <div className="ha-choices">
+            <button onClick={close}>Close</button>
+            <button
+              className="ha-main"
+              onClick={() =>
+                navigator.clipboard.writeText(asking.url).then(
+                  () => setAsking({ ...asking, copied: true }),
+                  () => {},
+                )
+              }
+            >
+              {asking.copied ? "Copied" : "Copy link"}
+            </button>
+          </div>
+        </Dialog>
+      )}
+    </div>
   );
 }
