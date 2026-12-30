@@ -160,7 +160,11 @@ export function Card({
           <b>Save LKR {money(Math.round((h.rate - price(h)) * 100) / 100)}</b>
         </div>
         <footer>
-          <span className={h.expires && h.expires - now <= 86400000 ? "timer urgent" : "timer"}>
+          {/* Older browsers may shorten the month differently from the server. */}
+          <span
+            suppressHydrationWarning
+            className={h.expires && h.expires - now <= 86400000 ? "timer urgent" : "timer"}
+          >
             <Icon kind="calendar" />
             {h.expires ? validity(h.expires, now, h.kind) : "Set end date"}
           </span>

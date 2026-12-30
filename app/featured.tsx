@@ -16,6 +16,30 @@ const headlines: Record<string, string> = {
   City: "in the city.",
   "Hill country": "in the hills.",
 };
+/** Shown in place of the banner and list while no hotel has a live offer. */
+export function ComingOffers() {
+  return (
+    <section id="offers" className="beach-banner coming-offers" aria-label="Offers">
+      <BeachScene />
+      <div className="spotlight">
+        <div className="pitch">
+          <div className="eyebrow">Explore Sri Lanka</div>
+          <h1>
+            New offers <br />
+            <span>are on the way.</span>
+          </h1>
+          <p>Meanwhile, find places to visit or plan your trip.</p>
+          <div className="hero-actions">
+            <Link href="/map">
+              Explore the map <Icon kind="arrow" />
+            </Link>
+            <Link href="/trips">Plan a trip</Link>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
 export default function Featured({
   offers,
   now,
@@ -124,7 +148,7 @@ export default function Featured({
                   <>
                     <div className="hero-badges">
                       <b>{h.discount}% OFF</b>
-                      <span>
+                      <span suppressHydrationWarning>
                         <Icon kind="calendar" />
                         {validity(h.expires, now, h.kind)}
                       </span>

@@ -1,5 +1,5 @@
 import { termsError } from "../../offer-terms";
-import { automatic, slideStatus, validBanners } from "../../banners";
+import { homepage } from "./homepage";
 import { venuePoint } from "../../venue-point";
 import { matchesVenue } from "../../hotel-profile";
 import { hotelProfiles } from "../hotel-profile/store";
@@ -97,36 +97,11 @@ export async function GET(req: Request) {
   const site = manage ? null : await settings();
   if (!(manage ? await session("hotel") : await allowed(site)))
     return new Response(null, { status: 401, headers: { "Cache-Control": "no-store" } });
-  const homepage = !manage && new URL(req.url).searchParams.has("homepage");
+  if (!manage && new URL(req.url).searchParams.has("homepage"))
+    return Response.json(await homepage(site), { headers: { "Cache-Control": "no-store" } });
   const offers = manage
     ? await managedOffers()
-    : (homepage ? await publicOffers() : await withPins(await publicOffers())).map((h) => ({
-        ...h,
-        accountId: undefined,
-      }));
-  if (homepage) {
-    const config = validBanners(site?.banners) ? site.banners : automatic;
-    const banners = {
-      style: config.style,
-      seconds: config.seconds,
-      slides: config.slides
-        .filter((s) => offers.some((h) => h.id === s.id))
-        .map((s) =>
-          slideStatus(s, Date.now()) === "Live"
-            ? s
-            : {
-                id: s.id,
-                enabled: false,
-                headline: "",
-                accent: "",
-                description: "",
-                start: "",
-                end: "",
-              },
-        ),
-    };
-    return Response.json({ offers, banners }, { headers: { "Cache-Control": "no-store" } });
-  }
+    : (await withPins(await publicOffers())).map((h) => ({ ...h, accountId: undefined }));
   return Response.json(offers, { headers: { "Cache-Control": "no-store" } });
 }
 export async function POST(req: Request) {

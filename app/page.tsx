@@ -6,6 +6,7 @@ import SiteFooter from "./site-footer";
 import { GoogleAnalytics } from "./google";
 import Snowfall from "./snowfall";
 import Grid from "./grid";
+import { firstOffers } from "./api/offers/homepage";
 import { allowed, settings, session } from "./gate";
 import ComingSoon from "./coming-soon";
 export const dynamic = "force-dynamic";
@@ -38,17 +39,20 @@ export default async function Home({
   const s = await siteSettings();
   const owner = (await session("super")) ? "super" : (await session("hotel")) ? "hotel" : null;
   const saved = (await searchParams).saved === "1";
-  if (await allowed(s))
+  if (await allowed(s)) {
+    // Saved offers are only known to the browser, so that page still loads them there.
+    const first = saved ? undefined : await firstOffers(s);
     return (
       <>
         {s?.snowfall && <Snowfall />}
         <SiteIdentity />
         <SiteHeader preview={s?.locked ?? true} />
-        <Grid onlySaved={saved} key={saved ? "saved" : "offers"} />
+        <Grid onlySaved={saved} first={first} key={saved ? "saved" : "offers"} />
         {!owner && <GoogleAnalytics title="Home" />}
         <SiteFooter />
       </>
     );
+  }
   return (
     <>
       <SiteIdentity />

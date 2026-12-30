@@ -121,6 +121,12 @@
     margin-top: 10px;
   }
 }
+@container (max-width: 800px) {
+  /* No offer card here, so the words need their own sky above the train. */
+  .coming-offers .spotlight {
+    padding-bottom: 272px;
+  }
+}
 @media (max-width: 480px) {
   /* Runs to the edges of the screen. */
   .beach-banner {
