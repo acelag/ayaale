@@ -120,12 +120,13 @@ export default function Grid({ onlySaved, first }: { onlySaved: boolean; first?:
 
   const { hotels, now, error, banners } = useOffers(false, !onlySaved, true, first);
   const loaded = !!hotels;
-  const placed = useRef(loaded);
   useEffect(() => {
     // A link to #offers from another page arrives before the offers do.
-    if (!loaded || placed.current) return;
-    placed.current = true;
-    if (window.location.hash === "#offers") document.getElementById("offers")?.scrollIntoView();
+    if (!loaded || window.location.hash !== "#offers") return;
+    document.getElementById("offers")?.scrollIntoView();
+    // With #offers left in the address, Back would return here and not to the visitor's place.
+    const { pathname, search } = window.location;
+    window.history.replaceState(window.history.state, "", pathname + search);
   }, [loaded]);
   useEffect(() => {
     if (hotels) noteEnded(hotels.map((h) => h.id));
