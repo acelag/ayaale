@@ -34,16 +34,31 @@
   color: #d2e8e1;
 }
 .ha-brand {
+  position: relative;
   display: grid;
   gap: 4px;
   padding: 0 14px;
   font-size: 14px;
 }
+.ha-rail .ha-resize {
+  position: absolute;
+  top: -4px;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+.ha-rail .ha-resize:hover {
+  background: #ffffff14;
+  color: white;
+}
 .ha-brand .wordmark {
   color: white;
   font-size: 32px;
 }
-.ha-brand .wordmark span {
+.ha-brand .wordmark span:last-child {
   color: var(--gold);
 }
 .ha-rail nav {
@@ -79,10 +94,44 @@
 }
 .ha-shell > main {
   width: 100%;
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: 34px clamp(16px, 3.5vw, 48px) 60px;
+  margin: 0;
+  padding: 34px clamp(16px, 3vw, 56px) 60px;
   overflow-wrap: anywhere;
+}
+
+/* Collapsed, the menu keeps its icons. The words stay for screen readers. */
+@media (min-width: 861px) {
+  .ha-shell[data-menu="small"] {
+    grid-template-columns: 74px minmax(0, 1fr);
+  }
+  [data-menu="small"] .ha-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  [data-menu="small"] .ha-brand {
+    justify-items: center;
+    gap: 12px;
+    padding: 0;
+  }
+  [data-menu="small"] .ha-resize {
+    position: static;
+  }
+  [data-menu="small"] .ha-rail {
+    gap: 20px;
+  }
+  [data-menu="small"] .ha-rail :is(nav button, .ha-exits a, .ha-exits button) {
+    justify-content: center;
+    padding: 0;
+  }
+}
+@media (min-width: 861px) and (prefers-reduced-motion: no-preference) {
+  .ha-shell {
+    transition: grid-template-columns 0.2s ease;
+  }
 }
 
 /* Page top */
@@ -302,6 +351,7 @@
 }
 .ha-offers {
   display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 620px), 1fr));
   gap: 14px;
 }
 .ha-offer {
@@ -428,9 +478,6 @@
   display: grid;
   gap: 16px;
   min-width: 0;
-}
-.ha-profile {
-  max-width: 780px;
 }
 .ha-editor aside {
   margin: 0;
@@ -784,6 +831,19 @@
   margin: 0;
 }
 
+/* Wide screens: form cards sit in pairs. */
+@media (min-width: 1500px) {
+  .ha-editor {
+    grid-template-columns: minmax(0, 1fr) 380px;
+  }
+  .ha-form fieldset:not(.ha-terms fieldset) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ha-form .ha-terms,
+  .ha-profile .ha-card:last-child {
+    grid-column: 1 / -1;
+  }
+}
 @media (max-width: 1180px) {
   .ha-editor {
     grid-template-columns: minmax(0, 1fr);
@@ -815,6 +875,9 @@
   }
   .ha-brand .wordmark {
     font-size: 26px;
+  }
+  .ha-rail .ha-resize {
+    display: none;
   }
   .ha-exits {
     display: flex;

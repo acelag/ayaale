@@ -78,7 +78,7 @@ export default function Status() {
   return (
     <section aria-label="Service status" className="monitor">
       <div className="access-heading">
-        <h2>Service status</h2>
+        <p>Checked every minute or two while this page is open.</p>
         <button disabled={busy} onClick={() => setCycle((n) => n + 1)}>
           {busy ? "Checking…" : "↻ Refresh"}
         </button>
@@ -109,10 +109,6 @@ export default function Status() {
           );
         })}
       </div>
-      <small>
-        While this tab is visible, Render and Supabase refresh every minute and GitHub every two
-        minutes.
-      </small>
     </section>
   );
 }

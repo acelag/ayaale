@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { MenuCookie } from "./menu";
 
 const paths = {
   offers: "M3 12V4h8l10 10-8 8zM7.5 8h.1",
@@ -13,6 +14,8 @@ const paths = {
   bin: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5",
   back: "M20 12H4M10 6l-6 6 6 6",
   tick: "M5 13l4 4L19 7",
+  collapse: "M4 4h16v16H4zM9 4v16M16 9l-3 3 3 3",
+  expand: "M4 4h16v16H4zM9 4v16M13 9l3 3-3 3",
   photo: "M3 5h18v14H3zM3 16l5-5 5 5 3-3 5 5M16 9h.1",
 };
 export function Glyph({ kind, size = 18 }: { kind: keyof typeof paths; size?: number }) {
@@ -30,6 +33,32 @@ export function Glyph({ kind, size = 18 }: { kind: keyof typeof paths; size?: nu
     >
       <path d={paths[kind]} />
     </svg>
+  );
+}
+
+/** Whether a menu shows only its icons, and a way to change that. */
+export function useMenuSize(cookie: MenuCookie, initial: boolean) {
+  const [small, setSmall] = useState(initial);
+  function resize() {
+    setSmall(!small);
+    document.cookie = `${cookie.name}=${small ? "full" : "small"}; path=${cookie.path}; max-age=31536000; samesite=lax`;
+  }
+  return [small, resize] as const;
+}
+export function MenuButton({
+  small,
+  resize,
+  className,
+}: {
+  small: boolean;
+  resize: () => void;
+  className: string;
+}) {
+  const label = small ? "Expand menu" : "Collapse menu";
+  return (
+    <button type="button" className={className} aria-label={label} title={label} onClick={resize}>
+      <Glyph kind={small ? "expand" : "collapse"} size={20} />
+    </button>
   );
 }
 

@@ -7,6 +7,8 @@ type Report = {
   rows: { day: string; metric: string; label: string; hits: number }[] | null;
   items: { id: string; name: string; active: boolean; views: number }[];
 };
+const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const short = (day: string) => date.format(new Date(day + "T00:00:00Z"));
 export default function Analytics() {
   const [range, setRange] = useState(7);
   const [report, setReport] = useState<Report>();
@@ -43,15 +45,13 @@ export default function Analytics() {
     <section className="analytics">
       <div className="analytics-head">
         <div>
-          <h2>Site analytics</h2>
-          <a
-            className="text-sm font-semibold text-[#14624f] underline"
-            href="https://analytics.google.com/"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Google Analytics ↗
-          </a>
+          <h2>
+            {!report
+              ? "Visitors"
+              : report.days.length === 1
+                ? "Today, " + short(report.days[0])
+                : short(report.days[0]) + " – " + short(report.days.at(-1)!)}
+          </h2>
         </div>
         <div>
           <select
@@ -69,7 +69,6 @@ export default function Analytics() {
           </select>
           <button
             onClick={() => {
-              setReport(undefined);
               setFailed(false);
               refresh((n) => n + 1);
             }}
@@ -86,10 +85,20 @@ export default function Analytics() {
       ) : (
         <Results report={report} />
       )}
-      <p className="ga-note">
-        These counts come from Ayaale. Google Analytics ({measurementId}) reports opted-in visits
-        separately.
-      </p>
+      <details className="ga-note">
+        <summary>About these numbers</summary>
+        <p>
+          Ayaale counts these itself, in Sri Lanka time, and updates them every minute. Signed-in
+          admins are left out, and totals start from when counting was switched on. A contact click
+          doesn’t confirm a booking.
+        </p>
+        <p>
+          <a href="https://analytics.google.com/" target="_blank" rel="noopener noreferrer">
+            Google Analytics ↗
+          </a>{" "}
+          ({measurementId}) reports visitors who opted in separately.
+        </p>
+      </details>
     </section>
   );
 }
@@ -115,9 +124,6 @@ function Results({ report }: { report: Report }) {
   const total = items.reduce((n, i) => n + i.views, 0);
   return (
     <>
-      <p>
-        {days[0]} – {days.at(-1)} · Sri Lanka time · Updates every minute
-      </p>
       {rows ? (
         <>
           <div className="stat-grid">
@@ -142,8 +148,8 @@ function Results({ report }: { report: Report }) {
                     {line.map((n, i) => (
                       <div
                         key={days[i]}
-                        title={days[i] + " · " + n + " views"}
-                        aria-label={days[i] + " · " + n + " views"}
+                        title={short(days[i]) + " · " + n + " views"}
+                        aria-label={short(days[i]) + " · " + n + " views"}
                         role="img"
                         style={{
                           height: Math.max(2, (n / peak) * 100) + "%",
@@ -153,9 +159,9 @@ function Results({ report }: { report: Report }) {
                     ))}
                   </div>
                   <div className="axis">
-                    <span>{days[0].slice(5)}</span>
+                    <span>{short(days[0])}</span>
                     <span>Peak {peak}</span>
-                    <span>{days.at(-1)?.slice(5)}</span>
+                    <span>{short(days.at(-1)!)}</span>
                   </div>
                 </>
               ) : (
@@ -225,7 +231,8 @@ function Results({ report }: { report: Report }) {
           {total.toLocaleString()} lifetime views across {items.length} listed offers
         </span>
       </div>
-      <div className="analytics-table">
+      {!items.length && <p>No offers yet.</p>}
+      <div className="analytics-table" hidden={!items.length}>
         <table>
           <thead>
             <tr>
@@ -255,10 +262,6 @@ function Results({ report }: { report: Report }) {
           </tbody>
         </table>
       </div>
-      <p>
-        Period totals start when tracking is enabled. Signed-in admins are excluded. Contact clicks
-        don’t confirm bookings.
-      </p>
     </>
   );
 }

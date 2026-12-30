@@ -8,7 +8,8 @@ import { offerStatus } from "../offer-status";
 import { useOffers } from "../use-offers";
 import OfferForm, { type Photo } from "./offer-form";
 import OfferList from "./offer-list";
-import { Dialog, Glyph, useUnsaved } from "./parts";
+import { Dialog, Glyph, MenuButton, useMenuSize, useUnsaved } from "./parts";
+import { hotelMenu } from "./menu";
 import ProfilePanel from "./profile";
 
 const blank: Hotel = {
@@ -49,12 +50,15 @@ type Asking =
 export default function Editor({
   initialProfile,
   waiting,
+  smallMenu,
 }: {
   initialProfile?: Profile | null;
   waiting: boolean;
+  smallMenu: boolean;
 }) {
   const { hotels, setHotels, now, error } = useOffers(true);
   const [profile, setProfile] = useState(initialProfile);
+  const [small, resize] = useMenuSize(hotelMenu, smallMenu);
   const [route, setRoute] = useState("offers");
   const [ready, setReady] = useState(false);
   const [edit, setEdit] = useState(() => ({ key: 0, saved: fresh(initialProfile) }));
@@ -221,13 +225,15 @@ export default function Editor({
     { done: !!hotels?.length, label: "Add your first offer", act: () => open() },
   ];
   return (
-    <div className="ha-shell" data-view={view}>
+    <div className="ha-shell" data-view={view} data-menu={small ? "small" : undefined}>
       <div className="ha-rail">
         <div className="ha-brand">
           <Link href="/" className="wordmark" aria-label="Ayaale home">
-            ayaale<span aria-hidden="true">.</span>
+            a<span className="ha-label">yaale</span>
+            <span aria-hidden="true">.</span>
           </Link>
-          <span>Hotel Admin</span>
+          <span className="ha-label">Hotel Admin</span>
+          <MenuButton className="ha-resize" small={small} resize={resize} />
         </div>
         <nav aria-label="Hotel Admin">
           {tabs.map((t) => (
@@ -240,22 +246,23 @@ export default function Editor({
                     ? "true"
                     : undefined
               }
+              title={small ? t.label : undefined}
               onClick={t.act}
             >
               <Glyph kind={t.icon} size={20} />
-              {t.label}
+              <span className="ha-label">{t.label}</span>
             </button>
           ))}
         </nav>
         <div className="ha-exits">
-          <Link href="/" target="_blank" rel="noopener">
+          <Link href="/" target="_blank" rel="noopener" title={small ? "View site" : undefined}>
             <Glyph kind="site" />
-            View site
+            <span className="ha-label">View site</span>
           </Link>
           <form method="post" action="/access">
-            <button name="action" value="logout">
+            <button name="action" value="logout" title={small ? "Sign out" : undefined}>
               <Glyph kind="out" />
-              Sign out
+              <span className="ha-label">Sign out</span>
             </button>
           </form>
         </div>
