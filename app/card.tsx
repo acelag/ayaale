@@ -1,3 +1,4 @@
+import HotelLogo from "./hotel-logo";
 import AboutPrice from "./about-price";
 import CallLink from "./call-link";
 import { openedFromList } from "./last-list";
@@ -8,6 +9,7 @@ import { type Contact, normalize } from "./contact";
 export const kinds = ["Stays", "Dining", "Day Outs"] as const;
 export const unit = (h: Hotel) => (!h.kind || h.kind === "Stays" ? "night" : "person");
 export type Hotel = {
+  logo?: string;
   terms?: import("./offer-terms").Terms;
   sample?: boolean;
   views?: number;
@@ -74,6 +76,29 @@ export function validity(expires: number, now: number, kind: Hotel["kind"] = "St
 }
 export const money = (value: number) => value.toLocaleString("en-US");
 export const offerPath = (h: Hotel) => "/offers/" + encodeURIComponent(h.id);
+function CardHotel({ hotel }: { hotel: Hotel }) {
+  const initials = hotel.name
+    .trim()
+    .split(/\s+/)
+    .filter((word) => !/^(the|&)$/i.test(word))
+    .slice(0, 2)
+    .map((word) => Array.from(word)[0])
+    .join("")
+    .toUpperCase();
+  return (
+    <span className="deal-hotel">
+      {hotel.logo ? (
+        <HotelLogo logo={hotel.logo} size={42} />
+      ) : (
+        <span className="deal-monogram" aria-hidden="true">
+          {initials || "•"}
+        </span>
+      )}
+      <span>{hotel.name}</span>
+    </span>
+  );
+}
+
 export function Card({
   h,
   now,
@@ -141,10 +166,10 @@ export function Card({
         <h2>
           {details ? (
             <Link prefetch={false} href={offerPath(h)} onNavigate={() => openedFromList(h.id)}>
-              {h.name}
+              <CardHotel hotel={h} />
             </Link>
           ) : (
-            h.name
+            <CardHotel hotel={h} />
           )}
         </h2>
         <small>{description}</small>
@@ -201,6 +226,7 @@ export function Contacts({ h, preview = false }: { h: Hotel; preview?: boolean }
           key={phone}
           phone={preview ? "" : phone}
           number={format(phone)}
+          logo={h.logo}
           name={h.name}
           id={h.id}
         >

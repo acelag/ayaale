@@ -1,8 +1,9 @@
 "use client";
+import HotelLogo from "../hotel-logo";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Hotel } from "../card";
-import type { Profile } from "../hotel-profile";
+import { matchesVenue, type Profile } from "../hotel-profile";
 import { citiesFor, districtFor } from "../offer-locations";
 import { offerStatus } from "../offer-status";
 import { useOffers } from "../use-offers";
@@ -292,7 +293,10 @@ export default function Editor({
           <div className="ha-top">
             <div>
               <h1>Your offers</h1>
-              <p>{profile?.name || "Welcome to Ayaale!"}</p>
+              <p>
+                <HotelLogo logo={profile?.logo} size={30} />
+                {profile?.name || "Welcome to Ayaale!"}
+              </p>
             </div>
             <button className="ha-main" onClick={() => open()}>
               <Glyph kind="add" />
@@ -331,6 +335,7 @@ export default function Editor({
           )}
           {hotels ? (
             <OfferList
+              profile={profile}
               hotels={hotels}
               now={now}
               waiting={waiting}
@@ -393,8 +398,11 @@ export default function Editor({
       {asking?.kind === "delete" && (
         <Dialog title="Delete this offer?" close={close}>
           <p>
-            {asking.offer.room} at {asking.offer.name} will be removed for good. To hide it for now,
-            switch it off instead.
+            {asking.offer.room} at{" "}
+            <HotelLogo
+              logo={profile && matchesVenue(profile, asking.offer) ? profile.logo : undefined}
+            />
+            {asking.offer.name} will be removed for good. To hide it for now, switch it off instead.
           </p>
           <div className="ha-choices">
             <button onClick={close}>Keep offer</button>

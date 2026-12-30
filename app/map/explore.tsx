@@ -1,4 +1,5 @@
 "use client";
+import HotelLogo from "../hotel-logo";
 import VisitorInfo from "./visitor-info";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type Ref } from "react";
@@ -9,7 +10,7 @@ import { mapAddress, mapModes, readMap, type MapMode, type View } from "./addres
 import { useOffers } from "../use-offers";
 import AboutPrice from "../about-price";
 import { price, unit, money, validity, offerPath, type Hotel } from "../card";
-import { offerPins } from "./offer-pins";
+import { individualPins, offerPins } from "./offer-pins";
 import { distanceLabel, nearbyKm, nearbyOffers, type Nearby } from "./nearby";
 import type { Place } from "./place";
 import SearchBox from "./search-box";
@@ -80,12 +81,11 @@ export default function Explore({
     () => [...(hotels ?? [])].sort((a, b) => a.expires - b.expires).slice(expired),
     [hotels, expired],
   );
-  const live = useMemo(() => {
-    // The cheapest pin anchors each zoom cluster, so its price is the group minimum.
-    return offerPins(current.filter((h) => mode === "Offers" || (h.kind ?? "Stays") === mode)).sort(
-      (a, b) => price(a.deals[0]) - price(b.deals[0]),
-    );
-  }, [current, mode]);
+  const venues = useMemo(
+    () => offerPins(current.filter((h) => mode === "Offers" || (h.kind ?? "Stays") === mode)),
+    [current, mode],
+  );
+  const live = useMemo(() => individualPins(venues), [venues]);
   const everyPin = useMemo(() => offerPins(current), [current]);
   function find(result: Result) {
     if (result.kind === "Place") setMode("Places");
@@ -95,7 +95,12 @@ export default function Explore({
     setFocus({ ...result });
   }
   const pins = mode === "Places" ? items : live;
-  const group = live.find((g) => g.id === active);
+  const group = live.find((g) => g.id === active) ?? venues.find((g) => g.id === active);
+  const activePin = live.find((pin) => pin.groupId === active)?.id ?? active;
+  const samePoint =
+    group && group.deals.length === 1
+      ? live.filter((pin) => pin.lat === group.lat && pin.lng === group.lng)
+      : [];
   const selected = items.find((place) => place.id === active);
   const nearby = useMemo(
     () => (selected && hotels && !onEdit ? nearbyOffers(selected, current) : null),
@@ -143,7 +148,7 @@ export default function Explore({
           start={opening?.view}
           moved={setView}
           sheet={isPublic}
-          active={active}
+          active={activePin}
           choose={choose}
         >
           {group && (
@@ -165,6 +170,22 @@ export default function Explore({
                     ? "Location provided by the venue"
                     : "Approximate area · Confirm the venue with the hotel"}
                 </small>
+                {samePoint.length > 1 && (
+                  <label className="block my-2 text-sm font-semibold">
+                    Offers at this location
+                    <select
+                      className="block mt-1 w-full rounded-lg border p-2"
+                      value={activePin}
+                      onChange={(event) => choose(event.target.value)}
+                    >
+                      {samePoint.map((pin) => (
+                        <option key={pin.id} value={pin.id}>
+                          {pin.label} · {pin.deals[0].name} · {pin.deals[0].room}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 {group.deals.map((h) => (
                   <Deal key={h.id} h={h} now={now} add={onEdit ? undefined : add} />
                 ))}
@@ -292,7 +313,10 @@ function Deal({
         <span>
           {h.kind ?? "Stays"}
           {h.sample ? " · Sample" : ""} · {h.city}
-          <strong>{h.name}</strong>
+          <strong>
+            <HotelLogo logo={h.logo} size={24} />
+            {h.name}
+          </strong>
           <b>
             LKR {money(price(h))} / {unit(h)} · {h.discount}% off
           </b>

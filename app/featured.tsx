@@ -1,4 +1,5 @@
 "use client";
+import HotelLogo from "./hotel-logo";
 import dynamic from "next/dynamic";
 import { automatic, bannerStyle, type Banners } from "./banners";
 import { openedFromList } from "./last-list";
@@ -166,6 +167,7 @@ export default function Featured({
                           href={offerPath(h)}
                           onNavigate={() => openedFromList(h.id)}
                         >
+                          <HotelLogo logo={h.logo} size={36} />
                           {h.name}
                         </Link>
                       </h2>

@@ -1,13 +1,14 @@
 import { automatic, slideStatus, validBanners, type Banners } from "../../banners";
 import type { Hotel } from "../../card";
 import type { Settings } from "../../gate";
+import { withProfiles } from "./profiles";
 import { publicOffers } from "./store";
 
 export type Homepage = { offers: Hotel[]; banners: Banners };
 
 /** What visitors may see on the home page. Callers must check that the visitor is allowed in. */
 export async function homepage(site: Settings | null): Promise<Homepage> {
-  const offers = (await publicOffers()).map((offer) => {
+  const offers = (await withProfiles(await publicOffers())).map((offer) => {
     // Which account owns an offer is private.
     const shown = { ...offer };
     delete shown.accountId;

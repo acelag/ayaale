@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 export const localTesting =
   process.env.NODE_ENV === "development" && /^\d{6,12}$/.test(process.env.AYAALE_TEST_PIN ?? "");
+export const skipLocalPin = localTesting && process.env.AYAALE_SKIP_LOCAL_PIN === "true";
 export const previewCookie = "ayaale-access";
 
 export function localHost(host: string | null) {
@@ -16,6 +17,7 @@ export function previewToken(end: number) {
 }
 
 export function unlocked(value?: string) {
+  if (skipLocalPin) return true;
   if (!localTesting || !process.env.AYAALE_KEY || !value || !/^\d{13}\.[a-f0-9]{64}$/.test(value))
     return false;
   const end = Number(value.split(".")[0]);

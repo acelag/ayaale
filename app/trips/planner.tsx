@@ -1,4 +1,6 @@
 "use client";
+import DatePicker from "../calendar/date-picker";
+import HotelLogo from "../hotel-logo";
 import { samples, makeSample } from "./samples";
 import Group, { unread } from "./group";
 import { captureInvite, Join, Members, type Manage } from "./members";
@@ -1171,12 +1173,20 @@ export default function Planner({
                               : ""}
                           </small>
                           {viewer ? (
-                            <strong>{i.title}</strong>
+                            <strong>
+                              {i.offerId && (
+                                <HotelLogo logo={offers?.find((h) => h.id === i.offerId)?.logo} />
+                              )}
+                              {i.title}
+                            </strong>
                           ) : (
                             <button
                               data-stay={i.type === "Stay" ? i.id : undefined}
                               onClick={() => itemForm(i)}
                             >
+                              {i.offerId && (
+                                <HotelLogo logo={offers?.find((h) => h.id === i.offerId)?.logo} />
+                              )}
                               {i.title}
                             </button>
                           )}
@@ -1293,9 +1303,17 @@ export default function Planner({
                 {hotels.map((i) => (
                   <div className="leg" key={i.id}>
                     {viewer ? (
-                      <strong>{i.title}</strong>
+                      <strong>
+                        {i.offerId && (
+                          <HotelLogo logo={offers?.find((h) => h.id === i.offerId)?.logo} />
+                        )}
+                        {i.title}
+                      </strong>
                     ) : (
                       <button data-stay={i.id} onClick={() => itemForm(i)}>
+                        {i.offerId && (
+                          <HotelLogo logo={offers?.find((h) => h.id === i.offerId)?.logo} />
+                        )}
                         {i.title}
                       </button>
                     )}
@@ -1578,8 +1596,8 @@ export default function Planner({
               )}
               <label>
                 Start date
-                <input
-                  type="date"
+                <DatePicker
+                  label="Start date"
                   required
                   // A trip that has already started keeps its date.
                   min={
@@ -1588,19 +1606,18 @@ export default function Planner({
                       : today
                   }
                   value={draft.start}
-                  onChange={(e) => setDraft({ ...draft, start: e.target.value })}
+                  onChange={(iso) => setDraft({ ...draft, start: iso })}
                 />
               </label>
               <label>
                 End date
-                <input
-                  type="date"
+                <DatePicker
+                  label="End date"
                   required
-                  min={draft.start || undefined}
+                  min={draft.start ? shift(draft.start, last - 1) : undefined}
+                  max={draft.start ? shift(draft.start, 365) : undefined}
                   value={endDate}
-                  onChange={(e) =>
-                    setDraft({ ...draft, days: distance(draft.start, e.target.value) + 1 })
-                  }
+                  onChange={(iso) => setDraft({ ...draft, days: distance(draft.start, iso) + 1 })}
                 />
               </label>
               <label>

@@ -1015,3 +1015,33 @@
     flex: 1;
   }
 }
+
+.hotel-logo-field {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.hotel-logo-field > div:last-child {
+  flex: 1 1 195px;
+}
+.hotel-logo-preview {
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  border: 1px dashed #8caea0;
+  border-radius: 18px;
+  color: #377661;
+  background: #f5faf7;
+}
+.hotel-logo-preview:has(img) {
+  border: 0;
+  background: none;
+}
+.hotel-logo-preview img {
+  margin: 0 !important;
+}
+.hotel-logo-field input[hidden] {
+  display: none;
+}

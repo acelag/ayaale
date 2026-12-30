@@ -1,0 +1,168 @@
+.offer-date {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.date-picker-trigger,
+.date-picker .date-row,
+.date-picker label.date-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+button.date-picker-trigger[aria-haspopup] {
+  color: #17332c;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 13px;
+  border: 1px solid #8fa39a;
+  border-radius: 12px;
+  background: white;
+  font-size: 15px;
+  font-weight: 400;
+  text-align: left;
+}
+.date-picker-trigger svg {
+  flex: none;
+  color: #106451;
+}
+.date-picker {
+  padding: clamp(12px, 4vw, 22px);
+  max-height: 92dvh;
+  overflow: auto;
+  width: min(416px, 96vw);
+}
+.date-picker .date-row {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+.date-picker .date-row:last-child {
+  margin: 12px 0 0;
+}
+.date-picker .date-row button:not(.date-apply) {
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0 9px;
+  border: 1px solid #d7e3db;
+  border-radius: 11px;
+  color: #106451;
+  font-size: 14px;
+}
+.date-picker .date-row button[aria-label]:not(.date-apply) {
+  font-size: 23px;
+}
+.date-picker .cal-grid {
+  gap: 4px;
+}
+.date-picker .cal-grid strong {
+  font-size: 13px;
+}
+.date-picker .cal-grid button.cal-event {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding-top: 18px;
+}
+.date-picker .cal-grid button {
+  text-align: center;
+  height: clamp(36px, 5.4dvh, 46px);
+  min-height: 0;
+  font-size: 15px;
+  border-radius: 10px;
+  line-height: 1;
+}
+.date-picker .cal-grid button:disabled,
+.date-picker button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+.date-picker .cal-grid button:enabled:hover {
+  outline: 2px solid #106451;
+}
+.date-picker .cal-grid .cal-event b {
+  position: absolute;
+  padding-bottom: 10px;
+}
+.date-picker .cal-grid button.cal-event i {
+  position: static;
+  margin: 0;
+  flex: none;
+  width: 6px;
+  height: 6px;
+}
+.date-picker .cal-grid .cal-name {
+  display: none;
+}
+.date-picker .cal-grid button[aria-pressed="true"] {
+  background: #106451;
+  color: white;
+}
+.date-picker .cal-key {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin: 12px 0;
+  font-size: 12px;
+  font-weight: 500;
+}
+.date-picker .date-summary {
+  color: #106451;
+  background: #eef7f3;
+  border-radius: 9px;
+  padding: 8px 10px;
+  margin: 10px 0;
+}
+.date-picker input[type="time"] {
+  width: 148px;
+  margin: 0;
+  height: 42px;
+  padding: 0 8px;
+}
+
+dialog.date-picker {
+  margin: auto;
+  border: 0;
+  border-radius: 20px;
+  background: white;
+  color: #17332c;
+  font-size: 14px;
+  font-weight: 600;
+  overscroll-behavior: contain;
+}
+.date-picker::backdrop {
+  background: #0c4037a6;
+}
+.date-picker .date-apply {
+  padding: 0 18px;
+  min-height: 44px;
+  border-radius: 12px;
+  background: #106451;
+  color: white;
+  font-weight: 700;
+}
+.date-picker input[type="time"] {
+  border: 1px solid #8fa39a;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 400;
+}
+.date-picker button:focus-visible,
+button.date-picker-trigger:focus-visible {
+  outline: 2px solid #106451;
+  outline-offset: 2px;
+}
+.date-picker button:enabled {
+  cursor: pointer;
+}
+.date-picker-trigger + input[hidden] {
+  display: none !important;
+}

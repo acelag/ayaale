@@ -1,3 +1,4 @@
+import HotelLogo from "../../hotel-logo";
 import { weekdayNames } from "../../offer-terms";
 import LocationMap from "../../map/location-map";
 import { hotelProfile } from "../../api/hotel-profile/store";
@@ -90,7 +91,10 @@ export default async function Offer({ params, searchParams }: Props) {
               {h.kind ?? "Stays"}
               {h.sample && " · Sample offer"} · {h.city}, Sri Lanka
             </div>
-            <h1 className="my-3 text-3xl font-bold tracking-tight md:text-4xl">{h.name}</h1>
+            <h1 className="my-3 text-3xl font-bold tracking-tight md:text-4xl">
+              <HotelLogo logo={profile?.logo} size={48} />
+              {h.name}
+            </h1>
             <div>
               {h.room}
               {!plan && " · " + h.meal}

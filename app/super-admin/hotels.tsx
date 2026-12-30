@@ -1,4 +1,5 @@
 "use client";
+import HotelLogo from "../hotel-logo";
 import { useEffect, useState } from "react";
 import { Dialog } from "../admin/parts";
 import { money } from "../card";
@@ -7,6 +8,7 @@ type HotelRow = {
   id: string;
   email: string | null;
   name: string;
+  logo?: string;
   approved: boolean;
   joined: string;
   offers: number;
@@ -14,6 +16,7 @@ type HotelRow = {
 type OfferRow = {
   id: string;
   name: string;
+  logo?: string;
   city: string;
   kind: string;
   room: string;
@@ -87,7 +90,10 @@ export default function Hotels({ onWaiting }: { onWaiting: (count: number) => vo
   const row = (h: HotelRow) => (
     <li key={h.id}>
       <div>
-        <strong>{label(h)}</strong>
+        <strong>
+          <HotelLogo logo={h.logo} size={30} />
+          {label(h)}
+        </strong>
         <small>
           {[
             h.name && h.email,
@@ -175,7 +181,10 @@ export default function Hotels({ onWaiting }: { onWaiting: (count: number) => vo
             {offers.map((o) => (
               <li key={o.id}>
                 <div>
-                  <strong>{o.name}</strong>
+                  <strong>
+                    <HotelLogo logo={o.logo} />
+                    {o.name}
+                  </strong>
                   <small>
                     {o.room} · {o.meal} · LKR {money(o.rate)} less {o.discount}%
                   </small>

@@ -19,10 +19,7 @@ import {
 import WeekendOffers from "./offers";
 import "./calendar.css";
 
-const months = Array.from({ length: 12 }, (_, i) =>
-  new Date(2026, i, 1).toLocaleString("en-GB", { month: "long" }),
-);
-const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+import { MonthGrid, months, weekdays } from "./month-grid";
 function MiniMonth({
   year,
   month,
@@ -67,7 +64,7 @@ function MiniMonth({
   );
 }
 export default function Calendar({ today }: { today: string }) {
-  const [yy, mm, dd] = today.split("-").map(Number);
+  const [yy, mm] = today.split("-").map(Number);
   const supported = yy === 2026 || yy === 2027;
   const params = useSearchParams();
   const [opening] = useState(() => readCalendar(params, today));
@@ -80,8 +77,6 @@ export default function Calendar({ today }: { today: string }) {
   const events = holidays(year).filter((e) => !mercantileOnly || e.mercantile);
   const list = events.filter((e) => annual || e.month === m + 1);
   const offset = (new Date(year, m, 1).getDay() + 6) % 7;
-  const days = new Date(year, m + 1, 0).getDate();
-  const current = year === yy && m + 1 === mm;
   const sheet = useRef<HTMLElement>(null);
   const breaks = useMemo(() => longWeekends(mercantileOnly), [mercantileOnly]);
   const [next, ...others] = upcoming(breaks, today);
@@ -254,61 +249,16 @@ export default function Calendar({ today }: { today: string }) {
             </>
           ) : (
             <>
-              <div className="cal-grid">
-                {weekdays.map((w) => (
-                  <strong key={w}>{w}</strong>
-                ))}
-                {Array.from({ length: offset }, (_, i) => (
-                  <span key={-i - 1} />
-                ))}
-                {Array.from({ length: days }, (_, i) => {
-                  const day = i + 1,
-                    items = list.filter((e) => e.day === day),
-                    now = current && day === dd;
-                  const weekend = (offset + i) % 7 >= 5;
-                  const date = [year, m + 1, day].map((n) => String(n).padStart(2, "0")).join("-");
-                  const toTake = found?.leave === date;
-                  const long =
-                    !toTake &&
-                    [...breaks, ...(found ? [found] : [])].some(
-                      (w) => w.start <= date && date <= w.end,
-                    );
-                  return (
-                    <button
-                      key={day}
-                      disabled={!items.length}
-                      className={
-                        (items.length ? "cal-event" : weekend ? "cal-weekend" : "") +
-                        (long ? " cal-long" : "") +
-                        (toTake ? " cal-leave" : "")
-                      }
-                      aria-current={now ? "date" : undefined}
-                      aria-pressed={items.length ? selected === day : undefined}
-                      aria-label={[
-                        day + " " + months[m],
-                        ...items.map((e) =>
-                          e.mercantile ? e.name + ", mercantile holiday" : e.name,
-                        ),
-                        weekend ? "Bank holiday" : "",
-                        long ? "Long weekend" : "",
-                        toTake ? "Day of leave" : "",
-                      ].join(" ")}
-                      onClick={() => select(selected === day ? 0 : day)}
-                    >
-                      <b>{day}</b>
-                      {items.map((e) => (
-                        <i key={e.name} className={e.poya ? "moon" : ""} />
-                      ))}
-                      {items.some((e) => e.mercantile) && <i className="mercantile" />}
-                      {items.map((e) => (
-                        <span key={e.name} className="cal-name">
-                          {shortName(e.name)}
-                        </span>
-                      ))}
-                    </button>
-                  );
-                })}
-              </div>
+              <MonthGrid
+                year={year}
+                month={m}
+                today={today}
+                list={list}
+                breaks={breaks}
+                found={found}
+                selected={selected}
+                select={select}
+              />
               <div className="cal-key">
                 <span>
                   <i />

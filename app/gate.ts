@@ -108,8 +108,8 @@ export async function session(role: Role, revision = "") {
 }
 async function legacySession(role: Role, revision = "") {
   const raw = (await cookies()).get(cookieName(role))?.value;
-  if (!raw || !process.env.AYAALE_KEY) return false;
   if (localTesting && role === "guest") return unlocked(raw);
+  if (!raw || !process.env.AYAALE_KEY) return false;
   const [expiry, signature] = raw.split(".");
   return (
     Number(expiry) > Date.now() &&

@@ -15,6 +15,7 @@ export const facilities = [
   "Pet friendly",
 ];
 export type Profile = {
+  logo?: string;
   name: string;
   city: string;
   district: string;
@@ -43,6 +44,11 @@ export function cleanProfile(data: Partial<Profile> | null): Profile | null {
   )
     return null;
   return {
+    ...(typeof data.logo === "string" &&
+    data.logo.length <= 11000 &&
+    /^data:image\/webp;base64,UklGR[A-Za-z0-9+/]+={0,2}$/.test(data.logo)
+      ? { logo: data.logo }
+      : {}),
     name: data.name.trim(),
     city: data.city.trim(),
     district: data.district,

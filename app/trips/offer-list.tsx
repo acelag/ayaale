@@ -1,3 +1,4 @@
+import HotelLogo from "../hotel-logo";
 import Link from "next/link";
 import { useState } from "react";
 import AboutPrice from "../about-price";
@@ -102,6 +103,7 @@ export default function OfferList({
                       {h.sample && " · Sample"}
                     </small>
                     <Link href={offerPath(h)} prefetch={false}>
+                      <HotelLogo logo={h.logo} size={24} />
                       {h.name}
                     </Link>
                     <small>

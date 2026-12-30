@@ -112,13 +112,67 @@ async function test() {
   await req(hotels.POST, "POST", { ...approval(false), id: "original-hotel" }, 400);
   admin = false;
   assert.equal((await list()).length, 1);
+  const uploadLogo = async (bytes, status = 200) => {
+    const form = new FormData();
+    form.set("profile", JSON.stringify(profile));
+    form.set("logo", new File([bytes], "logo.png", { type: "image/png" }));
+    const r = await profiles.PUT(
+      new Request("http://localhost/api/hotel-profile", {
+        method: "PUT",
+        headers: { host: "localhost", origin: "http://localhost" },
+        body: form,
+      }),
+    );
+    assert.equal(r.status, status);
+    if (status === 200) return (await r.json()).logo;
+  };
+  const sharp = require("sharp");
+  const swatch = (background) =>
+    sharp({ create: { width: 500, height: 300, channels: 4, background } })
+      .png()
+      .toBuffer();
+  const original = await uploadLogo(await swatch("#117755"));
+  assert.match(original, /^data:image\/webp;base64,/);
+  const bytes = Buffer.from(original.split(",")[1], "base64");
+  assert(bytes.length <= 8192);
+  assert.equal((await sharp(bytes).metadata()).width, 144);
+  const { createElement } = require("react");
+  const { renderToStaticMarkup } = require("react-dom/server");
+  const { Card } = require("../app/card.tsx");
+  const card = (hotel) =>
+    renderToStaticMarkup(createElement(Card, { h: hotel, now, details: true }));
+  const branded = card((await list())[0]);
+  assert(branded.includes('src="' + original + '"'));
+  assert(!branded.includes("deal-monogram"));
+  assert.match(card(h), /deal-monogram[^>]*>TI</);
+  assert.equal((await list())[0].logo, original);
+  assert.equal(
+    (await req(offers.GET, "GET", undefined, 200, "?homepage=1")).offers[0].logo,
+    original,
+  );
+  assert.equal((await read())[0].logo, undefined);
+  await uploadLogo("not an image", 400);
+  assert.equal((await req(profiles.GET)).logo, original);
+  const replacement = await uploadLogo(await swatch("#BB4400"));
+  assert.notEqual(replacement, original);
+  await req(profiles.PUT, "PUT", profile);
+  assert.equal((await list())[0].logo, replacement);
+  admin = true;
+  const overview = await req(hotels.GET);
+  assert.equal(overview.hotels[0].logo, replacement);
+  assert.equal(overview.offers[0].logo, replacement);
+  admin = false;
   // The profile pin is used only for the hotel's own matching venue.
   assert.equal((await list())[0].coordinates, profile.coordinates);
   assert.equal((await list())[0].accountId, undefined);
   save([{ ...h, coordinates: "6.5,80.1" }]);
   assert.equal((await list())[0].coordinates, "6.5,80.1");
+  assert.equal((await list())[0].logo, replacement);
   save([{ ...h, name: "Another venue" }]);
   assert.equal((await list())[0].coordinates, undefined);
+  assert.equal((await list())[0].logo, undefined);
+  await req(profiles.PUT, "PUT", { ...profile, removeLogo: true });
+  assert.equal((await req(profiles.GET)).logo, undefined);
   save([h]);
   await req(offers.POST, "POST", toggle(false));
   assert.equal((await list()).length, 0);

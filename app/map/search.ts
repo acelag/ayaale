@@ -16,6 +16,7 @@ export type Result = {
   zoom: number;
   /** The pin to open. Towns and districts only move the map. */
   pin?: string;
+  logo?: string;
 };
 /** Lower is better: whole name, start of name, start of a word, anywhere. Null is no match. */
 function score(name: string, query: string) {
@@ -58,6 +59,7 @@ function venues(pins: ReturnType<typeof offerPins>): Result[] {
       lng: pin.lng,
       zoom: pin.exact ? 15 : 13,
       pin: pin.id,
+      logo: deals[0].logo,
     }));
   });
 }

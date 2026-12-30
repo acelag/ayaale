@@ -231,6 +231,30 @@ dialog {
   line-height: 1.2;
   margin: 7px 0 3px;
 }
+.deal-hotel {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.deal-hotel > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.deal-monogram {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  margin-right: 8px;
+  border: 1px solid #cce2da;
+  border-radius: 10px;
+  background: #edf7f2;
+  color: #105c4a;
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: .02em;
+}
 .deal small {
   display: block;
   color: var(--muted);

@@ -1,3 +1,4 @@
+import { rememberLocalLogin } from "../../api/users/directory";
 import { NextResponse } from "next/server";
 import { createHash, randomBytes } from "node:crypto";
 import { accountCookie, flowCookie, options, sign, verified, type Role } from "../session";
@@ -105,6 +106,13 @@ export async function GET(req: Request) {
     if (!user?.email_confirmed_at || !user.email || !/^[a-f0-9-]{36}$/i.test(user.id))
       return fail(flow.role, "expired");
     if (flow.role === "hotel") await registerHotel(user.id, user.email);
+    if (process.env.NODE_ENV !== "production") {
+      try {
+        rememberLocalLogin(user);
+      } catch {
+        console.error("Local account list unavailable");
+      }
+    }
     const res = redirect(flow.role === "hotel" ? "/admin" : "/trips");
     const ttl = flow.role === "hotel" ? 28800 : 86400;
     res.cookies.delete(flowCookie);

@@ -88,3 +88,20 @@ for (const typed of ["dining", "restaurant", "breakfast", "brekfast"])
   );
 assert(!find("breakfast").some((r) => r.name === "Town Stay"));
 console.log("Passed map search for districts, towns, places, venues, spelling and limits.");
+
+const { individualPins } = require("../app/map/offer-pins.ts");
+const prices = individualPins(pins);
+assert.equal(prices.length, 4);
+assert.equal(new Set(prices.map((p) => p.id)).size, 4);
+assert(prices.every((p) => p.deals.length === 1 && p.label === "Rs. 100"));
+for (const pin of prices) {
+  const source = pins.find((group) => group.id === pin.groupId);
+  assert.deepEqual([pin.lat, pin.lng], [source.lat, source.lng]);
+}
+assert.deepEqual(
+  prices.filter((p) => p.exact).map((p) => [p.lat, p.lng]),
+  [
+    [7.28, 80.65],
+    [7.28, 80.65],
+  ],
+);

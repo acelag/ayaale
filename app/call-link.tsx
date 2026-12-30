@@ -1,5 +1,6 @@
 "use client";
 
+import HotelLogo from "./hotel-logo";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { QRCodeSVG } from "qrcode.react";
@@ -9,12 +10,14 @@ export default function CallLink({
   phone,
   number,
   name,
+  logo,
   id,
   children,
 }: {
   phone: string;
   number: string;
   name: string;
+  logo?: string;
   id: string;
   children: ReactNode;
 }) {
@@ -87,7 +90,10 @@ export default function CallLink({
             >
               ×
             </button>
-            <h2 id={title}>Call {name}</h2>
+            <h2 id={title}>
+              Call <HotelLogo logo={logo} />
+              {name}
+            </h2>
             <strong>{number}</strong>
             <button type="button" className="copy-number" onClick={copy}>
               Copy number

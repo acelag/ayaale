@@ -1,4 +1,5 @@
 "use client";
+import HotelLogo from "../hotel-logo";
 import { useState } from "react";
 import { Card, kinds, money, price, unit, type Hotel } from "../card";
 import { ContactFields } from "../contact-fields";
@@ -6,14 +7,11 @@ import { matchesVenue, type Profile } from "../hotel-profile";
 import LocationPicker from "../map/location-picker";
 import { stayPlan, stayPlans } from "../meal-badge";
 import { citiesFor, districts } from "../offer-locations";
+import OfferDate from "./offer-date";
 import OfferTerms from "./offer-terms";
 import { Glyph, Group } from "./parts";
 
 export type Photo = { file: File; url: string };
-const zone = 330 * 60000;
-const dateInput = (ms: number) => new Date(ms + zone).toISOString().slice(0, 16);
-const fromInput = (value: string) => Date.parse(value + "+05:30") || 0;
-
 export default function OfferForm({
   draft,
   update,
@@ -232,29 +230,15 @@ export default function OfferForm({
           </Group>
 
           <Group title="Dates" hint="All times are Sri Lanka time.">
-            <label>
-              Starts (optional)
-              <input
-                type="datetime-local"
-                value={draft.starts ? dateInput(draft.starts) : ""}
-                onChange={(e) => update({ starts: fromInput(e.target.value) })}
-              />
-              <small>Leave blank to start straight away.</small>
-            </label>
-            <label>
-              Ends
-              <input
-                required
-                type="datetime-local"
-                min={
-                  draft.enabled === false
-                    ? undefined
-                    : dateInput(Math.max(now, draft.starts ?? 0) + 60000)
-                }
-                value={draft.expires ? dateInput(draft.expires) : ""}
-                onChange={(e) => update({ expires: fromInput(e.target.value) })}
-              />
-            </label>
+            <OfferDate value={draft.starts} onChange={(starts) => update({ starts })} />
+            <OfferDate
+              end
+              value={draft.expires}
+              minimum={
+                draft.enabled === false ? undefined : Math.max(now, draft.starts ?? 0) + 60000
+              }
+              onChange={(expires) => update({ expires })}
+            />
             <button
               type="button"
               className="ha-switch wide"
@@ -271,7 +255,10 @@ export default function OfferForm({
               <div className="ha-place wide">
                 <Glyph kind="hotel" size={22} />
                 <div>
-                  <strong>{profile.name}</strong>
+                  <strong>
+                    <HotelLogo logo={profile.logo} />
+                    {profile.name}
+                  </strong>
                   <small>
                     {profile.city}, {profile.district} ·{" "}
                     {draft.coordinates ? "own map pin" : "from your hotel profile"}
@@ -298,7 +285,8 @@ export default function OfferForm({
                     }}
                   >
                     <Glyph kind="hotel" />
-                    Use {profile.name}
+                    Use <HotelLogo logo={profile.logo} />
+                    {profile.name}
                   </button>
                 )}
                 <label className="wide">
@@ -407,6 +395,7 @@ export default function OfferForm({
           <Card
             h={{
               ...draft,
+              logo: profile && matchesVenue(profile, draft) ? profile.logo : undefined,
               name: draft.name || "Venue name",
               room: draft.room || (stay ? "Room type" : "Package"),
               city: draft.city || "City",
