@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { branch, repository } from "./repository";
 
 const services = [
   {
@@ -17,8 +18,8 @@ const services = [
   {
     id: "github",
     name: "GitHub",
-    resource: "acelag/ayaale",
-    link: "https://github.com/acelag/ayaale/tree/codex/ayaale-v1-preview",
+    resource: repository + " · " + branch,
+    link: `https://github.com/${repository}/tree/${branch}`,
   },
 ] as const;
 type Result = { label: string; detail: string; checked: number; ms?: number };
@@ -78,7 +79,7 @@ export default function Status() {
   return (
     <section aria-label="Service status" className="monitor">
       <div className="access-heading">
-        <h2>Service status</h2>
+        <p>Checked every minute or two while this page is open.</p>
         <button disabled={busy} onClick={() => setCycle((n) => n + 1)}>
           {busy ? "Checking…" : "↻ Refresh"}
         </button>
@@ -93,8 +94,7 @@ export default function Status() {
                 <span data-state={result?.label}>{result?.label ?? "Checking…"}</span>
               </div>
               <a href={link} target="_blank" rel="noreferrer">
-                {resource}
-                {id === "github" ? " · codex/ayaale-v1-preview" : ""} ↗
+                {resource} ↗
               </a>
               <p>
                 {result?.detail ?? "Waiting for response"}
@@ -109,10 +109,6 @@ export default function Status() {
           );
         })}
       </div>
-      <small>
-        While this tab is visible, Render and Supabase refresh every minute and GitHub every two
-        minutes.
-      </small>
     </section>
   );
 }

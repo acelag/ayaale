@@ -1,7 +1,7 @@
 "use client";
 import VisitorInfo from "./visitor-info";
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useRef, useState, type Ref } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type Ref } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { openedFromList, rememberList } from "../last-list";
@@ -25,15 +25,30 @@ export default function Explore({
   items,
   account,
   onEdit,
+  spot,
+  onPick,
 }: {
   items: Place[];
   account?: string;
   onEdit?: (place: Place) => void;
+  /** A place to show, such as one chosen in a list. A new object shows it again. */
+  spot?: { place: Place };
+  /** Told which pin is open, or "" when none is. Must not change between renders. */
+  onPick?: (id: string) => void;
 }) {
   const Wrapper = onEdit ? "section" : "main";
   const params = useSearchParams();
   const [opening] = useState(() => (onEdit ? undefined : readMap(params)));
-  const [active, choose] = useState(opening?.pin ?? "");
+  const [active, setActive] = useState(opening?.pin ?? "");
+  const choose = useCallback(
+    (id: string) => {
+      setActive(id);
+      onPick?.(id);
+    },
+    [onPick],
+  );
+  // A map taken away has no open pin.
+  useEffect(() => () => onPick?.(""), [onPick]);
   const [mode, setMode] = useState<MapMode>(opening?.mode ?? "Places");
   // Unset until the visitor moves the map, so the usual view still suits any screen.
   const [view, setView] = useState<View | undefined>(opening?.view);
@@ -48,7 +63,16 @@ export default function Explore({
       // Some browsers limit how often this can change. The next move catches up.
     }
   }, [isPublic, mode, active, view]);
-  const [focus, setFocus] = useState<Result>();
+  const [focus, setFocus] = useState<View>();
+  const [lastSpot, setLastSpot] = useState(spot);
+  if (spot !== lastSpot) {
+    setLastSpot(spot);
+    if (spot) {
+      setMode("Places");
+      setActive(spot.place.id);
+      setFocus({ lat: spot.place.lat, lng: spot.place.lng, zoom: 12 });
+    }
+  }
   const [adding, add] = useState<Addition>();
   const { hotels, now, error } = useOffers();
   const expired = hotels?.filter((h) => h.expires <= now).length ?? 0;

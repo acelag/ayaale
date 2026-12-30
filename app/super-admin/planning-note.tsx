@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { SaveBar } from "./ui";
 import { phases, tasks, statuses, type Task, type Progress } from "../roadmap";
 
 const startingProgress: Progress = Object.fromEntries(
@@ -77,10 +78,6 @@ export default function PlanningNote({
           · {tasks.filter((id) => progress[id] === "In progress").length} in progress
           <progress aria-label="Overall progress" max={tasks.length} value={completed(tasks)} />
         </div>
-        <button className="publish" disabled={busy || !dirty} onClick={save}>
-          {busy ? "Saving…" : "Save progress"}
-        </button>
-        <span role="status">{message || (dirty ? "Unsaved changes" : "")}</span>
       </div>
       <details open>
         <summary>1. Make the trip planner easier to use on the road{count(phases[0])}</summary>
@@ -251,6 +248,16 @@ export default function PlanningNote({
           Fix repeated problems before adding more destinations or features.
         </p>
       </details>
+      <SaveBar
+        dirty={dirty}
+        busy={busy}
+        message={message}
+        onSave={() => void save()}
+        onDiscard={() => {
+          setProgress(saved);
+          setMessage("");
+        }}
+      />
     </article>
   );
 }

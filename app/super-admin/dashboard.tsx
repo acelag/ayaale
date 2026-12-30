@@ -1,39 +1,135 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
+import Hotels from "./hotels";
+import { superMenu } from "../admin/menu";
+import { Glyph, MenuButton, useMenuSize } from "../admin/parts";
 
-const sections = [
-  ["analytics", "Overview", "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"],
-  ["hotels", "Hotels & offers", "M4 21V4h10v17M14 9h6v12M2 21h20M8 8h2M8 12h2M8 16h2"],
-  [
-    "places",
-    "Places",
-    "M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z",
-  ],
-  ["banners", "Homepage banners", "M3 4h18v16H3zM3 15l5-5 5 5 3-3 5 5M16 8h.1"],
-  ["newsletter", "Newsletter", "M3 5h18v14H3zM3 5l9 8 9-8"],
-  ["services", "Services", "M2 12h5l3-9 4 18 3-9h5"],
-  ["access", "Site access", "M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3"],
-  ["seo", "SEO", "M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0zm-2 5 6 6"],
-  ["effects", "Effects", "M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4zM4 2v4M2 4h4"],
-  ["notes", "Notes", "M5 3h14v12l-5 6H5zM14 21v-6h5M9 8h6M9 12h4"],
+const groups = [
+  {
+    title: "",
+    sections: [
+      {
+        id: "analytics",
+        label: "Overview",
+        about: "How many people visit Ayaale, and what they look at.",
+        path: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+      },
+    ],
+  },
+  {
+    title: "Listings",
+    sections: [
+      {
+        id: "hotels",
+        label: "Hotels & offers",
+        about: "Approve hotels and look after every offer on the site.",
+        path: "M4 21V4h10v17M14 9h6v12M2 21h20M8 8h2M8 12h2M8 16h2",
+      },
+      {
+        id: "places",
+        label: "Places",
+        about: "The sights and stops shown on the map and in the trip planner.",
+        path: "M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z",
+      },
+    ],
+  },
+  {
+    title: "Marketing",
+    sections: [
+      {
+        id: "banners",
+        label: "Homepage banner",
+        about: "Choose what visitors see first on the homepage.",
+        path: "M3 4h18v16H3zM3 15l5-5 5 5 3-3 5 5M16 8h.1",
+      },
+      {
+        id: "newsletter",
+        label: "Newsletter",
+        about: "Write an email to everyone who subscribed.",
+        path: "M3 5h18v14H3zM3 5l9 8 9-8",
+      },
+      {
+        id: "seo",
+        label: "Search engines",
+        about: "How Ayaale appears on Google and other search engines.",
+        path: "M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0zm-2 5 6 6",
+      },
+      {
+        id: "effects",
+        label: "Effects",
+        about: "Seasonal touches for the homepage and Coming Soon page.",
+        path: "M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4zM4 2v4M2 4h4",
+      },
+    ],
+  },
+  {
+    title: "Site",
+    sections: [
+      {
+        id: "access",
+        label: "Site access",
+        about: "Open the site to everyone, or keep it behind a PIN.",
+        path: "M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3",
+      },
+      {
+        id: "services",
+        label: "Services",
+        about: "Whether the services behind Ayaale are working.",
+        path: "M2 12h5l3-9 4 18 3-9h5",
+      },
+      {
+        id: "notes",
+        label: "Notes",
+        about: "Your plan for what to build next.",
+        path: "M5 3h14v12l-5 6H5zM14 21v-6h5M9 8h6M9 12h4",
+      },
+    ],
+  },
 ] as const;
-type Tab = (typeof sections)[number][0];
-type Props = Record<Tab, ReactNode> & { locked?: boolean; showAccess: boolean };
+type Tab = (typeof groups)[number]["sections"][number]["id"];
+const sections = groups.flatMap(
+  (g): readonly { id: Tab; label: string; about: string }[] => g.sections,
+);
+/** Loaded when first opened, then kept, so moving between pages never loses unfinished work. */
+const lazy: Tab[] = ["banners", "newsletter", "places"];
+type Props = Record<Exclude<Tab, "hotels">, ReactNode> & {
+  locked?: boolean;
+  showAccess: boolean;
+  smallMenu: boolean;
+};
 export default function Dashboard(props: Props) {
   const initial = props.showAccess ? "access" : "analytics";
-  const [openedBanners, setOpenedBanners] = useState(false);
+  const [small, resize] = useMenuSize(superMenu, props.smallMenu);
+  const [opened, setOpened] = useState<Tab[]>([]);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [waiting, setWaiting] = useState(0);
   const [active, setActive] = useState<Tab>(initial);
   useEffect(() => {
     function sync() {
       const hash = location.hash.slice(1);
-      if (hash === "banners") setOpenedBanners(true);
-      setActive(sections.find(([id]) => id === hash)?.[0] ?? initial);
+      const next = sections.find(({ id }) => id === hash)?.id ?? initial;
+      setOpened((ids) => (ids.includes(next) ? ids : [...ids, next]));
+      setActive(next);
+      setMenuOpen(false);
     }
     window.addEventListener("hashchange", sync);
     queueMicrotask(sync);
     return () => window.removeEventListener("hashchange", sync);
   }, [initial]);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/hotels", { signal: controller.signal, cache: "no-store" })
+      .then(async (res) => {
+        if (!res.ok) return;
+        const { hotels } = (await res.json()) as { hotels: { approved: boolean }[] };
+        setWaiting(hotels.filter((h) => !h.approved).length);
+      })
+      // The Hotels page explains any problem.
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
+  const page = sections.find(({ id }) => id === active)!;
   const status =
     props.locked === undefined
       ? "Access unavailable"
@@ -41,49 +137,86 @@ export default function Dashboard(props: Props) {
         ? "Maintenance on"
         : "Public access";
   return (
-    <main className="sa-shell">
-      <div className="sa-rail">
+    <main className="sa-shell" data-menu={small ? "small" : undefined}>
+      <div
+        className="sa-rail"
+        data-open={menuOpen || undefined}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") setMenuOpen(false);
+        }}
+      >
         <div className="sa-brand">
-          <Link href="/" className="wordmark">
-            ayaale<span>.</span>
+          <Link href="/" className="wordmark" aria-label="Ayaale home">
+            a<span className="sa-label">yaale</span>
+            <span aria-hidden="true">.</span>
           </Link>
-          <span>Super Admin</span>
+          <span className="sa-label">Super Admin</span>
+          <MenuButton className="sa-resize" small={small} resize={resize} />
         </div>
-        <nav aria-label="Dashboard sections">
-          {sections.map(([id, label, path]) => (
-            <a
-              key={id}
-              href={"#" + id}
-              aria-current={active === id ? "page" : undefined}
-              onClick={() => window.scrollTo(0, 0)}
-            >
-              <svg
-                width="19"
-                height="19"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="1.8"
-                aria-hidden="true"
-              >
-                <path d={path} />
-              </svg>
-              {label}
-            </a>
+        <button
+          type="button"
+          className="sa-menu"
+          aria-expanded={menuOpen}
+          aria-controls="sa-nav"
+          onClick={() => setMenuOpen(!menuOpen)}
+        >
+          {menuOpen ? "Close" : "Menu"}
+          {!menuOpen && waiting > 0 && <span className="sa-badge" aria-hidden="true" />}
+        </button>
+        <nav id="sa-nav" aria-label="Super Admin">
+          {groups.map(({ title, sections }) => (
+            <div key={title} role="group" aria-label={title || undefined}>
+              {title && <p aria-hidden="true">{title}</p>}
+              {sections.map(({ id, label, path }) => (
+                <a
+                  key={id}
+                  href={"#" + id}
+                  aria-current={active === id ? "page" : undefined}
+                  title={small ? label : undefined}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    window.scrollTo(0, 0);
+                  }}
+                >
+                  <svg
+                    width="19"
+                    height="19"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="1.8"
+                    aria-hidden="true"
+                  >
+                    <path d={path} />
+                  </svg>
+                  <span className="sa-label">{label}</span>
+                  {id === "hotels" && waiting > 0 && (
+                    <span className="sa-badge">
+                      {waiting}
+                      <span className="sr-only"> waiting for approval</span>
+                    </span>
+                  )}
+                </a>
+              ))}
+            </div>
           ))}
         </nav>
         <form method="post" action="/access">
-          <button name="action" value="logout">
-            Sign out
+          <button name="action" value="logout" title={small ? "Sign out" : undefined}>
+            <Glyph kind="out" size={19} />
+            <span className="sa-label">Sign out</span>
           </button>
         </form>
       </div>
       <div className="sa-body">
         <div className="sa-top">
-          <h1>{sections.find(([id]) => id === active)?.[1]}</h1>
           <div>
+            <h1>{page.label}</h1>
+            <p>{page.about}</p>
+          </div>
+          <div className="sa-links">
             <a href="#access" className="sa-state" data-public={props.locked === false}>
               {status}
             </a>
@@ -92,14 +225,27 @@ export default function Dashboard(props: Props) {
             </Link>
           </div>
         </div>
-        {sections.map(([id]) => (
-          <div key={id} hidden={active !== id}>
-            {(id === "banners" && !openedBanners) ||
-            ((id === "hotels" || id === "places" || id === "newsletter") && active !== id)
-              ? null
-              : props[id] || <p role="alert">Settings are unavailable. Refresh to try again.</p>}
-          </div>
-        ))}
+        {active === "analytics" && waiting > 0 && (
+          <a className="sa-todo" href="#hotels">
+            <strong>
+              {waiting} {waiting === 1 ? "hotel is" : "hotels are"} waiting for your approval.
+            </strong>{" "}
+            Their offers stay hidden until then. <span>Review now</span>
+          </a>
+        )}
+        {active === "hotels" && <Hotels onWaiting={setWaiting} />}
+        {sections.map(
+          ({ id }) =>
+            id !== "hotels" && (
+              <div key={id} hidden={active !== id}>
+                {lazy.includes(id) && !opened.includes(id)
+                  ? null
+                  : props[id] || (
+                      <p role="alert">Settings are unavailable. Refresh to try again.</p>
+                    )}
+              </div>
+            ),
+        )}
       </div>
     </main>
   );

@@ -104,6 +104,93 @@
   height: 18px;
   accent-color: #13614e;
 }
+/* The list, with the map beside it where there is room. */
+.places-admin {
+  container-type: inline-size;
+}
+.place-list {
+  align-self: start;
+  border-bottom: 1px solid #e3ece6;
+}
+.places-admin .place-item {
+  flex-wrap: nowrap;
+  padding: 0;
+  scroll-margin: 20px;
+}
+.place-item > button:first-child {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+  padding: 13px 10px;
+  text-align: left;
+}
+.place-item > button strong {
+  font-weight: 650;
+}
+.place-item > button small {
+  margin: 0;
+}
+.place-item[aria-current] {
+  background: #e4f4ec;
+  box-shadow: inset 4px 0 #14624f;
+}
+.place-edit {
+  min-height: 44px;
+  padding: 0 16px;
+  color: #0d6550;
+  font-weight: 650;
+}
+.place-edit:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.place-board .place-fields {
+  row-gap: 0;
+  margin-bottom: 8px;
+}
+.place-board .place-fields label {
+  margin: 7px 0;
+}
+.place-board .place-fields label:first-child {
+  grid-column: 1 / -1;
+}
+.place-side {
+  min-width: 0;
+}
+.places-admin .place-side .destinations {
+  margin: 0;
+}
+.places-admin .place-side .destinations .place-map-wrap {
+  margin: 0;
+}
+.place-side > p {
+  margin-bottom: 10px;
+}
+/* Narrower screens have the menu along the top, which would cover a map that stays in view. */
+@media (min-width: 1051px) {
+  @container (min-width: 860px) {
+    .place-board,
+    .place-form {
+      display: grid;
+      grid-template-columns: minmax(360px, 5fr) minmax(0, 7fr);
+      grid-template-rows: auto 1fr;
+      gap: 0 28px;
+    }
+    .place-side {
+      grid-area: 1 / 2 / 3 / 3;
+      position: sticky;
+      top: 20px;
+      align-self: start;
+    }
+    .places-admin .place-side .destinations {
+      height: max(420px, calc(100dvh - 90px));
+    }
+    .place-form .place-map {
+      --mapheight: max(320px, calc(100dvh - 290px));
+    }
+  }
+}
 @media (max-width: 600px) {
   .places-admin .lookup-row {
     grid-template-columns: 20px 1fr;

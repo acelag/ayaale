@@ -3,7 +3,6 @@ import BannerPanel from "./banner-panel";
 import PlanningNote from "./planning-note";
 import { Newsletter } from "../newsletter";
 import Places from "./places";
-import Hotels from "./hotels";
 import Dashboard from "./dashboard";
 import "./dashboard.css";
 import SeoPanel from "./seo-panel";
@@ -15,6 +14,8 @@ import { session, settings } from "../gate";
 import Login from "../login";
 export const metadata = { title: "Ayaale | Super Admin" };
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { superMenu } from "../admin/menu";
 export const dynamic = "force-dynamic";
 export default async function Admin({
   searchParams,
@@ -40,9 +41,6 @@ export default async function Admin({
   const s = await settings();
   const panel = (
     <section className="access-panel">
-      <div className="access-heading">
-        <h2>Site access</h2>
-      </div>
       {!s ? (
         <p role="alert">Settings unavailable. Public access is blocked. Refresh to retry.</p>
       ) : (
@@ -68,9 +66,9 @@ export default async function Admin({
               maxLength={12}
               placeholder="6–12 digits"
             />
-            <button className="publish">Save settings</button>
           </div>
           <small>Leave blank to keep the current PIN. Saving signs out preview visitors.</small>
+          <button className="publish">Save settings</button>
           {message && (
             <p role="status">
               {message === "saved"
@@ -89,10 +87,10 @@ export default async function Admin({
     <Dashboard
       locked={s?.locked}
       showAccess={!!message}
+      smallMenu={(await cookies()).get(superMenu.name)?.value === "small"}
       analytics={<Analytics />}
       banners={s && <BannerPanel initial={s.banners ?? undefined} />}
       newsletter={<Newsletter />}
-      hotels={<Hotels />}
       places={<Places />}
       services={<Status />}
       access={panel}

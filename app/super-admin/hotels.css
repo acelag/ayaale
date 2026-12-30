@@ -1,5 +1,51 @@
+.hotels-admin [role="status"]:not(:empty) {
+  margin-bottom: 20px;
+  padding: 12px 18px;
+  border-radius: 14px;
+  background: #d9f2e6;
+  color: #0f513f;
+  font-weight: 600;
+}
 .hotels-admin h2 {
   margin: 26px 0 10px;
+}
+.hotels-admin h2 small {
+  display: inline;
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.hotels-admin .none {
+  color: var(--muted);
+}
+.hotels-admin .waiting li {
+  border-color: #efd08b;
+  background: #fffaf0;
+}
+.offer-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 12px;
+}
+.offer-tools > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.offer-tools button span {
+  margin-left: 6px;
+  opacity: 0.75;
+  font-weight: 500;
+}
+.hotels-admin .offer-tools [aria-pressed="true"] {
+  border-color: var(--green);
+  background: var(--green);
+  color: white;
 }
 .hotels-admin h2:first-of-type {
   margin-top: 0;
@@ -26,7 +72,8 @@
 }
 .hotels-admin input {
   width: 100%;
-  max-width: 420px;
+  max-width: 340px;
+  min-height: 42px;
   padding: 10px 14px;
   background: white;
   border: 1px solid var(--line);
@@ -56,7 +103,18 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.hotels-admin .state[data-waiting="true"] {
+.hotels-admin .state {
+  padding: 4px 10px;
+  border-radius: 14px;
+  background: #eceff0;
+  color: #4d5c57;
+}
+.hotels-admin .state[data-state="Published"] {
+  background: #d9f2e6;
+  color: #11604a;
+}
+.hotels-admin .state:is([data-state="Awaiting approval"], [data-state="Scheduled"]) {
+  background: #fff0cf;
   color: #85500a;
 }
 @media (max-width: 720px) {
@@ -65,5 +123,11 @@
   }
   .hotels-admin li > div {
     flex-basis: 100%;
+  }
+  .hotels-admin li > .state {
+    margin-right: auto;
+  }
+  .hotels-admin input {
+    max-width: none;
   }
 }

@@ -5,6 +5,8 @@ import { hotelAccount } from "../gate";
 import Login from "../login";
 import Editor from "./editor";
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { hotelMenu } from "./menu";
 export const dynamic = "force-dynamic";
 export default async function Admin({
   searchParams,
@@ -37,9 +39,16 @@ export default async function Admin({
         </Link>
       </main>
     );
-  const [profile, approved] = await Promise.all([
+  const [profile, approved, jar] = await Promise.all([
     hotelProfile(owner).catch(() => undefined),
     approvedHotels().catch(() => null),
+    cookies(),
   ]);
-  return <Editor initialProfile={profile} waiting={!!approved && !approved.has(owner)} />;
+  return (
+    <Editor
+      initialProfile={profile}
+      waiting={!!approved && !approved.has(owner)}
+      smallMenu={jar.get(hotelMenu.name)?.value === "small"}
+    />
+  );
 }

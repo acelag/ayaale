@@ -13,6 +13,7 @@ import {
 } from "../banners";
 import Featured from "../featured";
 import { useOffers } from "../use-offers";
+import { SaveBar } from "./ui";
 import "./banners.css";
 
 const looks: { value: BannerStyle; name: string; about: string }[] = [
@@ -75,40 +76,6 @@ export default function BannerPanel({ initial = automatic }: { initial?: Banners
   }
   return (
     <fieldset className="banner-manager" disabled={busy}>
-      <div className="bm-bar">
-        <div>
-          <h2>Homepage banner</h2>
-          <p>
-            Choose up to {maxSlides} offers. If none are live, Ayaale shows other active offers
-            automatically.
-          </p>
-        </div>
-        <div className="bm-actions">
-          <button
-            disabled={!dirty}
-            onClick={() => {
-              setDraft(saved);
-              select(saved.slides[0]?.id);
-              notify("");
-              setSingle(false);
-            }}
-          >
-            Discard
-          </button>
-          <button className="publish" disabled={!dirty || !validBanners(draft)} onClick={save}>
-            {busy ? "Saving…" : "Save changes"}
-          </button>
-        </div>
-      </div>
-      <div role="status">
-        {message ||
-          error ||
-          (!validBanners(draft)
-            ? "Check the date ranges and slide duration before saving."
-            : dirty
-              ? "Unsaved changes"
-              : "")}
-      </div>
       <div className="bm-card bm-looks" role="radiogroup" aria-labelledby="bm-looks">
         <h2 id="bm-looks">Banner style</h2>
         {looks.map(({ value, name, about }) => (
@@ -172,7 +139,10 @@ export default function BannerPanel({ initial = automatic }: { initial?: Banners
             </select>
           </label>
           {!slides.length ? (
-            <p>Automatic selection is on. Add an offer to customise the banner.</p>
+            <p>
+              Ayaale is choosing offers for you. Add up to {maxSlides} of your own to take over. If
+              none of them are live, it goes back to choosing.
+            </p>
           ) : (
             <p>Drag slides or use the arrows to reorder.</p>
           )}
@@ -259,7 +229,7 @@ export default function BannerPanel({ initial = automatic }: { initial?: Banners
                   This offer is unavailable. It will be skipped until published again.
                 </p>
               )}
-              <p>Leave copy blank to use the default text.</p>
+              <p>Leave any of these blank to use the usual words.</p>
               <label>
                 Headline
                 <input
@@ -372,6 +342,23 @@ export default function BannerPanel({ initial = automatic }: { initial?: Banners
           <p>{hotels ? "No eligible offer to preview." : "Loading offers…"}</p>
         )}
       </section>
+      <SaveBar
+        dirty={dirty}
+        busy={busy}
+        message={message || error || undefined}
+        problem={
+          validBanners(draft)
+            ? undefined
+            : "Check the dates and the seconds per slide before saving."
+        }
+        onSave={() => void save()}
+        onDiscard={() => {
+          setDraft(saved);
+          select(saved.slides[0]?.id);
+          notify("");
+          setSingle(false);
+        }}
+      />
     </fieldset>
   );
 }

@@ -1,52 +1,62 @@
 "use client";
 import { useState } from "react";
 import { builtins, copy, routes, type SeoConfig } from "../seo";
+import { SaveBar } from "./ui";
 import "./seo-panel.css";
+const names: Record<string, string> = {
+  "/trips": "Trip planner (guest page only)",
+  "/map": "Map",
+  "/calendar": "Holiday calendar",
+  "/currency-converter": "Currency converter",
+};
 export default function SeoPanel({ initial, locked }: { initial: SeoConfig; locked: boolean }) {
   const [seo, set] = useState(initial);
+  const [saved, setSaved] = useState(initial);
   const [status, notify] = useState("");
   const [pending, busy] = useState(false);
   const preview = copy("/", seo, locked);
   function patch(changes: Partial<SeoConfig>) {
     set({ ...seo, ...changes });
-    notify("Unsaved changes");
+    notify("");
+  }
+  async function save() {
+    busy(true);
+    try {
+      const res = await fetch("/access", {
+        method: "POST",
+        body: new URLSearchParams({ action: "seo", settings: JSON.stringify(seo) }),
+      });
+      if (res.status !== 204) throw Error();
+      setSaved(seo);
+      notify("Saved. Search engines pick up changes the next time they visit.");
+    } catch {
+      notify("Couldn’t save. Check your session and try again.");
+    } finally {
+      busy(false);
+    }
   }
   return (
     <section className="seo-panel">
-      <h2>
-        Search visibility <span>{locked ? "Maintenance mode" : "SEO settings"}</span>
-      </h2>
       <form
-        onSubmit={async (e) => {
+        onSubmit={(e) => {
           e.preventDefault();
-          busy(true);
-          try {
-            const res = await fetch("/access", {
-              method: "POST",
-              body: new URLSearchParams({ action: "seo", settings: JSON.stringify(seo) }),
-            });
-            if (res.status !== 204) throw Error();
-            notify("Saved. Search engines update after recrawling.");
-          } catch {
-            notify("Couldn’t save. Check your session and try again.");
-          } finally {
-            busy(false);
-          }
+          void save();
         }}
       >
         <fieldset disabled={pending}>
-          <label>
+          <label className="switch">
             <input
               type="checkbox"
+              role="switch"
               checked={seo.enabled}
               onChange={(e) => patch({ enabled: e.target.checked })}
             />
-            Allow search engines to index public pages
+            Let search engines list Ayaale
           </label>
           <p>
             {locked
-              ? "Only the Coming Soon homepage is eligible during maintenance. Other settings take effect after launch."
-              : "New public pages appear automatically. Private accounts and personal plans stay excluded."}
+              ? "While maintenance mode is on, only the Coming Soon page can be listed. The rest applies once you open the site."
+              : "New public pages are added by themselves. Accounts and personal trips are never listed."}
           </p>
           <div className="seo-grid">
             <div>
@@ -68,7 +78,7 @@ export default function SeoPanel({ initial, locked }: { initial: SeoConfig; lock
                 value={seo.description}
                 onChange={(e) => patch({ description: e.target.value })}
               />
-              <p>Leave either field blank to use the automatic text.</p>
+              <p>Leave either one blank to use the automatic wording.</p>
             </div>
             <div>
               <h3>Search preview</h3>
@@ -77,18 +87,18 @@ export default function SeoPanel({ initial, locked }: { initial: SeoConfig; lock
                 <div>{preview.title}</div>
                 <p>{preview.description}</p>
               </div>
-              <p>Search engines may display different wording.</p>
+              <p>Search engines sometimes show different words.</p>
             </div>
           </div>
-          <h3>Include in search and sitemap</h3>
-          <fieldset disabled={!seo.enabled}>
+          <h3>Pages to list</h3>
+          <fieldset disabled={!seo.enabled} className="seo-pages">
             <label>
               <input
                 type="checkbox"
                 checked={seo.offers}
                 onChange={(e) => patch({ offers: e.target.checked })}
               />
-              Active hotel offers
+              Live offers
             </label>
             {routes
               .filter((path) => path !== "/")
@@ -105,12 +115,11 @@ export default function SeoPanel({ initial, locked }: { initial: SeoConfig; lock
                       })
                     }
                   />
-                  {path === "/trips" ? "Trip planner (guest page only)" : path}
+                  {names[path] ?? path}
                 </label>
               ))}
           </fieldset>
           <div className="seo-actions">
-            <button className="publish">{pending ? "Saving…" : "Save SEO settings"}</button>
             <a href="/sitemap.xml" target="_blank" rel="noreferrer">
               View sitemap ↗
             </a>
@@ -118,9 +127,18 @@ export default function SeoPanel({ initial, locked }: { initial: SeoConfig; lock
               Search Console ↗
             </a>
           </div>
-          <p role="status">{status}</p>
         </fieldset>
       </form>
+      <SaveBar
+        dirty={JSON.stringify(seo) !== JSON.stringify(saved)}
+        busy={pending}
+        message={status}
+        onSave={() => void save()}
+        onDiscard={() => {
+          set(saved);
+          notify("");
+        }}
+      />
     </section>
   );
 }

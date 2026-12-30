@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
+import { Dialog, useUnsaved } from "./admin/parts";
 import "./newsletter.css";
 async function submit(data: object) {
   try {
@@ -64,104 +65,110 @@ export function Signup({
 }
 export function Newsletter() {
   const [info, setInfo] = useState<{ name?: string; count?: number; message?: string }>({
-    message: "Loading audience…",
+    message: "Loading subscribers…",
   });
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
-  const [preview, setPreview] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [status, setStatus] = useState("");
+  const [sending, setSending] = useState(false);
   const busy = useRef(false);
+  useUnsaved(!!(subject.trim() || message.trim()));
   useEffect(() => {
     fetch("/api/newsletter")
       .then((r) => r.json())
       .then(setInfo)
-      .catch(() => setInfo({ message: "Could not load audience." }));
+      .catch(() => setInfo({ message: "Could not load subscribers. Refresh to try again." }));
   }, []);
+  const people =
+    (info.count ?? 0).toLocaleString() + (info.count === 1 ? " subscriber" : " subscribers");
+  async function send() {
+    setAsking(false);
+    if (!info.count || busy.current) return;
+    busy.current = true;
+    setSending(true);
+    setStatus("Sending…");
+    const result = await submit({ action: "send", subject, message });
+    setStatus(result.message);
+    busy.current = false;
+    setSending(false);
+    if (result.ok) {
+      setSubject("");
+      setMessage("");
+    }
+  }
   return (
     <section className="mailEditor">
-      <h2>Promotional email</h2>
-      <p>{info.message ?? info.name + " · " + info.count + " list members"}</p>
       <form
-        onSubmit={async (e) => {
+        onSubmit={(e) => {
           e.preventDefault();
-          if (!preview) {
-            setStatus("");
-            setPreview(true);
-            return;
-          }
-          if (!info.count || busy.current) return;
-          busy.current = true;
-          setStatus("Submitting…");
-          const result = await submit({ action: "send", subject, message });
-          setStatus(result.message);
-          setPreview(false);
-          busy.current = false;
-          if (result.ok) {
-            setSubject("");
-            setMessage("");
-          }
+          setStatus("");
+          setAsking(true);
         }}
       >
-        {preview ? (
-          <div className="mailPreview">
-            <strong>ayaale.</strong>
-            <h2>{subject}</h2>
-            <p>{message}</p>
-            <a href="/#offers" target="_blank">
-              Explore offers
-            </a>
-            <p>You subscribed to Ayaale promotions. Unsubscribe</p>
-          </div>
-        ) : (
-          <>
-            <label>
-              Subject
-              <input
-                required
-                pattern="[^{}]+"
-                maxLength={120}
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                placeholder="Weekend escapes in Sri Lanka"
-              />
-            </label>
-            <label>
-              Message
-              <textarea
-                required
-                rows={7}
-                maxLength={5000}
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                placeholder="Describe the promotion, prices and validity dates…"
-              />
-            </label>
-          </>
-        )}
-        <div className="mailActions">
-          {preview && (
-            <button
-              type="button"
-              disabled={status === "Submitting…"}
-              onClick={() => setPreview(false)}
-            >
-              Edit
-            </button>
-          )}
-          <button
-            key={String(preview)}
-            className="publish"
-            disabled={
-              !subject.trim() ||
-              !message.trim() ||
-              (preview && (!info.count || status === "Submitting…"))
-            }
-          >
-            {preview ? "Send to all subscribers" : "Preview email"}
+        <p>
+          {info.message ??
+            (info.count
+              ? "Goes to " + people + " in " + info.name + "."
+              : "Nobody has subscribed yet.")}
+        </p>
+        <fieldset disabled={sending}>
+          <label>
+            Subject
+            <input
+              required
+              pattern="[^\{\}]+"
+              title="Leave out curly brackets"
+              maxLength={120}
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              placeholder="Weekend escapes in Sri Lanka"
+            />
+          </label>
+          <label>
+            Message
+            <textarea
+              required
+              rows={10}
+              maxLength={5000}
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="Describe the promotion, prices and validity dates…"
+            />
+          </label>
+          <button className="publish" disabled={!subject.trim() || !message.trim() || !info.count}>
+            {info.count ? "Send to " + people : "Send"}
           </button>
-        </div>
+        </fieldset>
         <p role="status">{status}</p>
       </form>
+      <div>
+        <h2>Preview</h2>
+        <div className="mailPreview">
+          <strong>ayaale.</strong>
+          <h3>{subject || "Your subject"}</h3>
+          <p>{message || "Your message will appear here as you write it."}</p>
+          <a href="/#offers" target="_blank">
+            Explore offers
+          </a>
+          <p>You subscribed to Ayaale promotions. Unsubscribe</p>
+        </div>
+      </div>
+      {asking && (
+        <Dialog title={"Send to " + people + "?"} close={() => setAsking(false)}>
+          <p>
+            “{subject}” will go out straight away. An email can’t be called back once it’s sent.
+          </p>
+          <div className="ha-choices">
+            <button type="button" onClick={() => setAsking(false)}>
+              Keep editing
+            </button>
+            <button type="button" className="publish" onClick={() => void send()}>
+              Send now
+            </button>
+          </div>
+        </Dialog>
+      )}
     </section>
   );
 }

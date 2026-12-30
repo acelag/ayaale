@@ -20,13 +20,6 @@
 .bm-card > p {
   margin-top: 6px;
 }
-.banner-manager [role="status"]:empty {
-  display: none;
-}
-.banner-manager [role="status"] {
-  color: var(--green);
-  font-weight: 600;
-}
 .bm-editor,
 .bm-dates {
   display: grid;
@@ -47,6 +40,8 @@
   display: grid;
   gap: 6px;
   margin: 16px 0 8px;
+  padding: 0;
+  border: 0;
   font-weight: 600;
   min-width: 0;
 }
@@ -135,7 +130,7 @@
   border-color: var(--green);
 }
 .bm-row button {
-  min-height: 36px;
+  min-height: 44px;
   justify-content: center;
   width: 34px;
   flex-shrink: 0;
