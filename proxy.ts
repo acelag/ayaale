@@ -1,10 +1,18 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { localHost, localTesting, previewCookie, unlocked } from "./app/local-testing";
+import {
+  localHost,
+  localTesting,
+  previewCookie,
+  skipLocalPin,
+  unlocked,
+} from "./app/local-testing";
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   if (localTesting) {
     if (!localHost(request.headers.get("host"))) return new NextResponse(null, { status: 403 });
+    if (skipLocalPin && pathname === "/test-access")
+      return NextResponse.redirect(new URL("/", request.url));
     if (
       !["/test-access", "/access", "/ayaale-icon.svg"].includes(pathname) &&
       !unlocked(request.cookies.get(previewCookie)?.value)

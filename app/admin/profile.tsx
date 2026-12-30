@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import HotelLogo from "../hotel-logo";
+import { useState, useEffect, useRef } from "react";
 import { cleanProfile, facilities, type Profile } from "../hotel-profile";
 import { districts, citiesFor } from "../offer-locations";
 import LocationPicker from "../map/location-picker";
@@ -21,6 +22,15 @@ export default function ProfilePanel({
   onSave: (p: Profile) => void;
 }) {
   const [draft, set] = useState<Profile>(saved ?? blank);
+  const input = useRef<HTMLInputElement>(null);
+  const [upload, setUpload] = useState<{ file: File; url: string } | null>();
+  useEffect(
+    () => () => {
+      if (upload) URL.revokeObjectURL(upload.url);
+    },
+    [upload],
+  );
+  const logo = upload === undefined ? saved?.logo : upload?.url;
   const [notice, notify] = useState("");
   const [busy, saving] = useState(false);
   function change(patch: Partial<Profile>) {
@@ -32,14 +42,22 @@ export default function ProfilePanel({
     if (!profile) return notify("Check the hotel name, district, town and map pin.");
     saving(true);
     try {
+      const form = new FormData();
+      form.set(
+        "profile",
+        JSON.stringify({ ...profile, logo: undefined, removeLogo: upload === null }),
+      );
+      if (upload) form.set("logo", upload.file);
       const response = await fetch("/api/hotel-profile", {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(profile),
+        body: form,
       });
+      if (upload && response.status === 400)
+        return notify("Cannot read this logo. Choose a smaller JPG, PNG or WebP image.");
       if (!response.ok) throw Error();
       const result = cleanProfile(await response.json());
       if (!result) throw Error();
+      setUpload(undefined);
       set(result);
       onSave(result);
       notify("Hotel profile saved.");
@@ -50,8 +68,9 @@ export default function ProfilePanel({
     }
   }
   const unsaved =
-    saved !== undefined &&
-    JSON.stringify(draft) !== JSON.stringify(saved ? (cleanProfile(saved) ?? saved) : blank);
+    upload !== undefined ||
+    (saved !== undefined &&
+      JSON.stringify(draft) !== JSON.stringify(saved ? (cleanProfile(saved) ?? saved) : blank));
   useUnsaved(unsaved);
   if (saved === undefined)
     return (
@@ -69,6 +88,65 @@ export default function ProfilePanel({
     >
       <fieldset disabled={busy}>
         <Group title="Your hotel">
+          <div className="wide hotel-logo-field">
+            <div className="hotel-logo-preview">
+              {logo ? <HotelLogo logo={logo} size={76} /> : <Glyph kind="hotel" size={32} />}
+            </div>
+            <div>
+              <strong>Hotel logo</strong>
+              <small className="block">
+                Shown next to your hotel name on matching offers. JPG, PNG or WebP up to 5 MB.
+              </small>
+              <input
+                hidden
+                ref={input}
+                type="file"
+                aria-label="Hotel logo"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!file) return;
+                  if (
+                    !file.size ||
+                    file.size > 5000000 ||
+                    !["image/jpeg", "image/png", "image/webp"].includes(file.type)
+                  )
+                    return notify("Choose a JPG, PNG or WebP logo up to 5 MB.");
+                  notify("");
+                  setUpload({ file, url: URL.createObjectURL(file) });
+                }}
+              />
+              <div className="flex flex-wrap gap-3 mt-2">
+                <button type="button" className="ha-soft" onClick={() => input.current?.click()}>
+                  {logo ? "Replace logo" : "Upload logo"}
+                </button>
+                {logo && (
+                  <button
+                    type="button"
+                    className="text-red-800"
+                    onClick={() => {
+                      setUpload(saved?.logo ? null : undefined);
+                      notify("");
+                    }}
+                  >
+                    Remove logo
+                  </button>
+                )}
+                {upload !== undefined && saved?.logo && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUpload(undefined);
+                      notify("");
+                    }}
+                  >
+                    Undo
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
           <label className="wide">
             Hotel name
             <input

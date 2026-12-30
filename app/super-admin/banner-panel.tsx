@@ -1,4 +1,6 @@
 "use client";
+import HotelLogo from "../hotel-logo";
+import DatePicker from "../calendar/date-picker";
 import { useState } from "react";
 import {
   automatic,
@@ -175,7 +177,8 @@ export default function BannerPanel({ initial = automatic }: { initial?: Banners
                 >
                   <span aria-hidden="true">⠿</span>
                   <span>
-                    {i + 1}. {h?.name ?? (hotels ? "Unavailable offer" : "Loading…")}
+                    {i + 1}. <HotelLogo logo={h?.logo} />
+                    {h?.name ?? (hotels ? "Unavailable offer" : "Loading…")}
                     <small>{h ? slideStatus(s, now) + " · " + (h.kind ?? "Stays") : s.id}</small>
                   </span>
                 </button>
@@ -213,7 +216,10 @@ export default function BannerPanel({ initial = automatic }: { initial?: Banners
           {current ? (
             <>
               <div className="bm-bar">
-                <h2>{hotel?.name ?? "Edit slide"}</h2>
+                <h2>
+                  <HotelLogo logo={hotel?.logo} />
+                  {hotel?.name ?? "Edit slide"}
+                </h2>
                 <label className="bm-switch">
                   <input
                     type="checkbox"
@@ -260,20 +266,20 @@ export default function BannerPanel({ initial = automatic }: { initial?: Banners
               <div className="bm-dates">
                 <label>
                   Start date
-                  <input
-                    type="date"
+                  <DatePicker
+                    label="Start date"
                     value={current.start}
                     max={current.end || undefined}
-                    onChange={(e) => change({ start: e.target.value })}
+                    onChange={(iso) => change({ start: iso })}
                   />
                 </label>
                 <label>
                   End date
-                  <input
-                    type="date"
+                  <DatePicker
+                    label="End date"
                     value={current.end}
                     min={current.start || undefined}
-                    onChange={(e) => change({ end: e.target.value })}
+                    onChange={(iso) => change({ end: iso })}
                   />
                 </label>
               </div>

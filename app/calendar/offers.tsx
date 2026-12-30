@@ -1,4 +1,5 @@
 "use client";
+import HotelLogo from "../hotel-logo";
 import Link from "next/link";
 import AboutPrice from "../about-price";
 import { useState } from "react";
@@ -20,7 +21,10 @@ function Offer({ h, now }: { h: Hotel; now: number }) {
             {h.kind ?? "Stays"}
             {h.sample ? " · Sample" : ""} · {h.city}
           </small>
-          <strong>{h.name}</strong>
+          <strong>
+            <HotelLogo logo={h.logo} size={24} />
+            {h.name}
+          </strong>
           <span>
             <b>LKR {money(price(h))}</b> / {unit(h)} · {h.discount}% off
             <AboutPrice lkr={price(h)} />

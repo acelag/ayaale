@@ -1,5 +1,4 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { hotelProfile } from "../hotel-profile/store";
 export type HotelAccount = {
   id: string;
   email: string | null;
@@ -80,18 +79,4 @@ export async function setApproval(id: string, approved: boolean) {
 export async function approvedHotels() {
   const rows = await hotelAccounts();
   return new Set([originalHotel, ...rows.filter((r) => r.approved).map((r) => r.id)]);
-}
-export async function hotelNames(ids: string[]): Promise<Map<string, string>> {
-  if (production) {
-    const rows: { owner: string; name: string | null }[] = await db(
-      "ayaale_hotel_profiles?select=owner,name:profile->>name",
-    );
-    return new Map(rows.flatMap((r) => (r.name ? [[r.owner, r.name]] : [])));
-  }
-  const names = new Map<string, string>();
-  for (const id of ids) {
-    const profile = await hotelProfile(id);
-    if (profile?.name) names.set(id, profile.name);
-  }
-  return names;
 }

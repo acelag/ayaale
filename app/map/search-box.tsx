@@ -1,4 +1,5 @@
 "use client";
+import HotelLogo from "../hotel-logo";
 import { useMemo, useState } from "react";
 import { Icon } from "../card";
 import type { offerPins } from "./offer-pins";
@@ -95,7 +96,10 @@ export default function SearchBox({
               onPointerDown={(e) => e.preventDefault()}
               onClick={() => select(result)}
             >
-              <strong>{result.name}</strong>
+              <strong>
+                <HotelLogo logo={result.logo} />
+                {result.name}
+              </strong>
               <small>{result.detail}</small>
             </li>
           ))}

@@ -323,40 +323,21 @@
   z-index: 2;
 }
 .place-map .offer-marker {
-  align-items: start;
-  padding: 6px 0 0;
-}
-.offer-marker .price-chip {
-  padding: 6px 9px;
-  font: 700 12px/16px system-ui;
-  background: #ffda82;
-  color: #193932;
-  border: 2px solid var(--rim);
-  border-radius: 20px;
-  white-space: nowrap;
+  align-items: center;
+  padding: 0;
 }
 .place-map .offer-marker::after {
-  top: 0;
-  bottom: auto;
-  transform: rotate(180deg);
+  display: none;
 }
 .offer-marker .price-chip {
-  display: grid;
-  justify-items: center;
+  padding: 5px 6px;
+  font: 700 11px/16px system-ui;
   background: #fff;
   color: #104d40;
-  border-radius: 14px;
-  line-height: 16px;
-  padding: 5px 10px;
+  border: 2px solid var(--rim);
+  border-radius: 999px;
+  white-space: nowrap;
   box-shadow: 0 1px 4px #153d3222;
-}
-.offer-marker .price-chip b {
-  font-size: 11px;
-  font-weight: 600;
-  color: #44675e;
-}
-.offer-marker.picked .price-chip b {
-  color: #ffda82;
 }
 .map-modes {
   white-space: nowrap;
@@ -468,10 +449,6 @@
     right: 12px;
     transform: none;
   }
-}
-.offer-marker .price-chip {
-  padding: 4px 6px;
-  font-size: 11px;
 }
 .places-admin .destinations {
   height: clamp(440px, 64dvh, 740px);

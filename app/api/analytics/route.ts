@@ -1,3 +1,4 @@
+import { withProfiles } from "../offers/profiles";
 import { published } from "../../offer-status";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from "node:fs";
 import { allowed, settings, session } from "../../gate";
@@ -129,11 +130,13 @@ export async function GET(req: Request) {
         })(),
     approvedHotels(),
   ]);
+  const branded = await withProfiles(items.map((i) => i.payload));
   return Response.json(
     {
       days,
       rows,
-      items: items.map(({ payload, views }) => ({
+      items: items.map(({ payload, views }, index) => ({
+        logo: branded[index].logo,
         id: payload.id,
         name: payload.name,
         views,

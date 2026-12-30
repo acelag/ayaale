@@ -1,12 +1,12 @@
 "use client";
-import { stayPlan, stayPlans } from "./meal-badge";
+import { stayPlans } from "./meal-badge";
 import JourneyLoader from "./journey-loader";
 import { PageView, track } from "./metrics";
 
 import { useEffect, useRef, useState } from "react";
 
 import { featuredOffers } from "./banners";
-import Featured from "./featured";
+import Featured, { ComingOffers } from "./featured";
 import { districts, districtFor } from "./offer-locations";
 import { useRouter, useSearchParams } from "next/navigation";
 import { kinds, Card, Icon, price } from "./card";
@@ -14,7 +14,8 @@ import { areas, pageSize, readFilters, sorts, withFilters } from "./filters";
 import { rememberList } from "./last-list";
 import { noteEnded, toggleSaved, useSaved } from "./saved";
 import { searchOffers } from "./offer-search";
-import { useOffers } from "./use-offers";
+import { matching, noMatches, rescue, type Part, type Wanted } from "./offer-list";
+import { useOffers, type First } from "./use-offers";
 /** Says hello in each language once when it comes into view, then rests on Sinhala. */
 function Welcome() {
   const words = useRef<HTMLDivElement>(null);
@@ -37,7 +38,7 @@ function Welcome() {
   );
 }
 
-export default function Grid({ onlySaved }: { onlySaved: boolean }) {
+export default function Grid({ onlySaved, first }: { onlySaved: boolean; first?: First }) {
   const router = useRouter();
   const params = useSearchParams();
   const selected = districts.filter((name) => params.getAll("district").includes(name));
@@ -117,7 +118,7 @@ export default function Grid({ onlySaved }: { onlySaved: boolean }) {
     firstNew.current = -1;
   }, [shown]);
 
-  const { hotels, now, error, banners } = useOffers(false, !onlySaved, true);
+  const { hotels, now, error, banners } = useOffers(false, !onlySaved, true, first);
   const loaded = !!hotels;
   const placed = useRef(loaded);
   useEffect(() => {
@@ -135,20 +136,54 @@ export default function Grid({ onlySaved }: { onlySaved: boolean }) {
     district: h.district || districtFor(h.city.trim()),
   }));
   const available = everything.filter((h) => !onlySaved || saved.includes(h.id));
-  const found = searchOffers(query, everything);
-  const local = available.filter((h) => !selected.length || selected.includes(h.district));
-  const featured = featuredOffers(local, banners, now);
-  const visible = local.filter(
-    (h) =>
-      (kind === "All" || kind === (h.kind ?? "Stays")) &&
-      (!plan || stayPlan(h)?.value === plan) &&
-      (category === "All offers" || category === h.category) &&
-      (!found || found.has(h.id)),
-  );
+  const wanted: Wanted = {
+    type: kind,
+    meal: plan,
+    area: category,
+    district: selected,
+    found: searchOffers(query, everything),
+  };
+  const local = matching(everything, { ...wanted, found: null }, "type", "meal", "area");
+  // A district without offers keeps the banner, so the page doesn't jump.
+  const nearby = featuredOffers(local, banners, now);
+  const featured = nearby.length ? nearby : featuredOffers(everything, banners, now);
+  const visible = matching(available, wanted);
+  // Each count is what choosing that filter would show.
+  const byType = matching(available, wanted, "type", "meal");
+  const byDistrict = matching(available, wanted, "district");
+  const wider = visible.length ? undefined : rescue(available, wanted);
+  function widen(part: Part) {
+    if (part === "found") clearQuery();
+    else
+      change(
+        {
+          type: { type: "All" },
+          meal: { meal: "" },
+          area: { area: "All offers" },
+          district: { district: [] },
+        }[part],
+      );
+  }
   if (sort === "Ending soon") visible.sort((a, b) => a.expires - b.expires);
   if (sort === "Lowest price") visible.sort((a, b) => price(a) - price(b));
   if (sort === "Biggest discount") visible.sort((a, b) => b.discount - a.discount);
   if (!hotels && !error) return <JourneyLoader label="Loading offers" />;
+  if (!onlySaved && !everything.length)
+    return (
+      <main>
+        <PageView page="Home" />
+        {error ? (
+          <div id="offers" className="offer-heading">
+            <div>
+              <h1>Offers</h1>
+              <p role="alert">{error}</p>
+            </div>
+          </div>
+        ) : (
+          <ComingOffers />
+        )}
+      </main>
+    );
   return (
     <>
       <main>
@@ -292,7 +327,7 @@ export default function Grid({ onlySaved }: { onlySaved: boolean }) {
                         }
                       />
                       {name}
-                      <span>{available.filter((h) => h.district === name).length}</span>
+                      <span>{byDistrict.filter((h) => h.district === name).length}</span>
                     </label>
                   ))}
                 </div>
@@ -359,10 +394,10 @@ export default function Grid({ onlySaved }: { onlySaved: boolean }) {
               <button
                 key={k}
                 aria-pressed={kind === k}
-                onClick={() => change({ type: k, meal: "", area: "All offers" })}
+                onClick={() => change({ type: k, meal: "" })}
               >
                 {k}
-                <span>{local.filter((h) => k === "All" || k === (h.kind ?? "Stays")).length}</span>
+                <span>{byType.filter((h) => k === "All" || k === (h.kind ?? "Stays")).length}</span>
               </button>
             ))}
           </div>
@@ -426,24 +461,18 @@ export default function Grid({ onlySaved }: { onlySaved: boolean }) {
         {error && <p role="alert">{error}</p>}
         {hotels && !visible.length && (
           <p>
-            {plan
-              ? "No stays match this meal plan and your current filters. "
-              : selected.length
-                ? `No matching offers in ${selected.join(", ")}.`
-                : found
-                  ? "No offers match your search."
-                  : onlySaved
-                    ? saved.length && !available.length
-                      ? "Your saved offers have ended."
-                      : "No saved offers here yet."
-                    : "No active offers here yet."}{" "}
-            {plan && (
+            {available.length
+              ? noMatches(wanted, query, onlySaved)
+              : saved.length
+                ? "Your saved offers have ended."
+                : "No saved offers here yet."}{" "}
+            {wider && (
               <button
                 type="button"
                 className="text-green-800 underline"
-                onClick={() => change({ meal: "" })}
+                onClick={() => widen(wider.part)}
               >
-                Clear meal plan
+                {wider.label} ({wider.count})
               </button>
             )}
             <button

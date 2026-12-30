@@ -1,11 +1,12 @@
 "use client";
+import HotelLogo from "../hotel-logo";
 import { useState, useEffect } from "react";
 import "./analytics.css";
 import { measurementId } from "../google";
 type Report = {
   days: string[];
   rows: { day: string; metric: string; label: string; hits: number }[] | null;
-  items: { id: string; name: string; active: boolean; views: number }[];
+  items: { id: string; name: string; logo?: string; active: boolean; views: number }[];
 };
 const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 const short = (day: string) => date.format(new Date(day + "T00:00:00Z"));
@@ -247,6 +248,7 @@ function Results({ report }: { report: Report }) {
             {ranked.map((i) => (
               <tr key={i.id}>
                 <td>
+                  <HotelLogo logo={i.logo} />
                   {i.active ? (
                     <a href={"/offers/" + encodeURIComponent(i.id)}>{i.name}</a>
                   ) : (

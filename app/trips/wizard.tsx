@@ -1,3 +1,4 @@
+import DatePicker from "../calendar/date-picker";
 import { locate } from "./route-points";
 import { useState, useRef, useEffect } from "react";
 import { type Trip, display, amount, shift, valid, distance } from "./model";
@@ -232,12 +233,12 @@ export function NewTrip({
           </div>
           <label>
             Start date
-            <input
-              type="date"
+            <DatePicker
+              label="Start date"
               required
               min={today}
               value={start}
-              onChange={(e) => date(e.target.value)}
+              onChange={(iso) => date(iso)}
             />
           </label>
           <label>
@@ -253,15 +254,13 @@ export function NewTrip({
           </label>
           <label>
             End date
-            <input
-              type="date"
+            <DatePicker
+              label="End date"
               required
               value={end}
               min={start}
               max={start ? shift(start, 29) : undefined}
-              onChange={(e) =>
-                duration(e.target.value && start ? distance(start, e.target.value) + 1 : 0)
-              }
+              onChange={(iso) => duration(iso && start ? distance(start, iso) + 1 : 0)}
             />
           </label>
           <label>

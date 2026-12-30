@@ -54,3 +54,20 @@ export function offerPins(offers: Hotel[]) {
     };
   });
 }
+
+// Search and old shared links still address a venue. Map selections address one offer.
+export function individualPins(groups: ReturnType<typeof offerPins>) {
+  return groups.flatMap((group) =>
+    group.deals.map((deal) => {
+      const label = "Rs. " + money(price(deal));
+      return {
+        ...group,
+        groupId: group.id,
+        id: "offer:" + deal.id,
+        label,
+        name: [deal.name, deal.kind ?? "Stays", deal.room, label].filter(Boolean).join(" · "),
+        deals: [deal],
+      };
+    }),
+  );
+}

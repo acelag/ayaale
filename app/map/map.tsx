@@ -5,18 +5,13 @@ import L from "leaflet";
 import type { View } from "./address";
 import { inBounds, type Place } from "./place";
 type Pin = Pick<Place, "name" | "id" | "lat" | "lng"> &
-  Partial<Pick<Place, "photo" | "revision">> & { label?: string; deals?: unknown[] };
+  Partial<Pick<Place, "photo" | "revision">> & { label?: string };
 
 function markerChip(pin: Pin, count: number) {
   const chip = document.createElement("span");
   if (pin.label) {
     chip.className = "price-chip";
-    if (count > 1) {
-      const badge = document.createElement("b");
-      badge.textContent = count + " offers";
-      chip.append(badge);
-    }
-    chip.append(count > 1 ? "From " + pin.label.replace("Rs. ", "Rs.") : pin.label);
+    chip.textContent = pin.label;
   } else {
     chip.className = "map-chip";
     chip.textContent = count > 1 ? String(count) : "●";
@@ -167,28 +162,26 @@ export default function PlaceMap({
       keepFocus();
       layer.clearLayers();
       drawn.clear();
-      const groups: { p: Pin; members: Pin[]; count: number; point: L.Point }[] = [];
+      const groups: { p: Pin; members: Pin[]; point: L.Point }[] = [];
       items.forEach((p) => {
-        const count = p.deals?.length ?? 1;
         const point = m.latLngToLayerPoint([p.lat, p.lng]);
-
-        const near = groups.find(
-          (g) =>
-            Boolean(g.p.label) === Boolean(p.label) &&
-            Math.abs(g.point.x - point.x) < (p.label ? 102 : 42) &&
-            Math.abs(g.point.y - point.y) < (p.label ? 58 : 46),
-        );
-        if (near && m.getZoom() < 18 && near.p !== picked && p !== picked) {
-          near.members.push(p);
-          near.count += count;
-        } else groups.push({ p, members: [p], count, point });
+        const near =
+          !p.label &&
+          m.getZoom() < 18 &&
+          p !== picked &&
+          groups.find(
+            (g) =>
+              !g.p.label &&
+              g.p !== picked &&
+              Math.abs(g.point.x - point.x) < 42 &&
+              Math.abs(g.point.y - point.y) < 46,
+          );
+        if (near) near.members.push(p);
+        else groups.push({ p, members: [p], point });
       });
-      groups.forEach(({ p, members, count }) => {
+      groups.forEach(({ p, members }) => {
         const size = members.length;
-        const title =
-          size > 1
-            ? (p.label ? count + " offers from " + p.label : count + " places") + " · Zoom in"
-            : p.name;
+        const title = size > 1 ? size + " places · Zoom in" : p.name;
         const marker = L.marker([p.lat, p.lng], {
           title,
           alt: title,
@@ -197,9 +190,9 @@ export default function PlaceMap({
             className:
               (editing ? "place-pin" : p.label ? "photo-marker offer-marker" : "photo-marker") +
               (p === picked ? " picked" : ""),
-            html: editing ? false : markerChip(p, count),
-            iconSize: editing ? [32, 40] : p.label ? [100, 56] : [36, 38],
-            iconAnchor: editing ? [16, 40] : p.label ? [50, 0] : [18, 38],
+            html: editing ? false : markerChip(p, size),
+            iconSize: editing ? [32, 40] : p.label ? [94, 30] : [36, 38],
+            iconAnchor: editing ? [16, 40] : p.label ? [47, 15] : [18, 38],
           }),
         }).addTo(layer);
         const element = marker.getElement()!;
@@ -213,7 +206,7 @@ export default function PlaceMap({
         if (p !== picked)
           marker.bindTooltip(label, {
             direction: "top",
-            offset: [0, p.label ? 0 : editing ? -40 : -38],
+            offset: [0, p.label ? -15 : editing ? -40 : -38],
           });
         const open = size > 1 ? () => openGroup(members) : choose && (() => choose(p.id));
         if (!open) return;
@@ -292,7 +285,7 @@ export default function PlaceMap({
       popup = L.popup({
         className: "pin-detail",
         closeButton: false,
-        offset: [0, picked.label ? 0 : -38],
+        offset: [0, picked.label ? -15 : -38],
         maxWidth: 340,
         autoPanPaddingTopLeft: [14, 80],
         autoPanPaddingBottomRight: [14, 22],

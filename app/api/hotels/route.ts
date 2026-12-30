@@ -1,7 +1,9 @@
+import { hotelProfiles } from "../hotel-profile/store";
+import { matchesVenue } from "../../hotel-profile";
 import { session } from "../../gate";
 import { offerStatus } from "../../offer-status";
 import { read, removeOffer } from "../offers/store";
-import { hotelAccounts, hotelIdOK, hotelNames, originalHotel, setApproval } from "./store";
+import { hotelAccounts, hotelIdOK, originalHotel, setApproval } from "./store";
 const reply = (value: unknown, status = 200) =>
   Response.json(value, { status, headers: { "Cache-Control": "private, no-store" } });
 const fail = (message: string, status: number) => reply({ message }, status);
@@ -14,7 +16,7 @@ async function overview() {
       known.add(accountId);
       accounts.push({ id: accountId, email: null, approved: false, created_at: "" });
     }
-  const names = await hotelNames([...known, originalHotel]);
+  const profiles = await hotelProfiles([...known, originalHotel]);
   const approved = new Set([originalHotel, ...accounts.filter((a) => a.approved).map((a) => a.id)]);
   const now = Date.now();
   return {
@@ -23,15 +25,18 @@ async function overview() {
       email: a.email,
       approved: a.approved,
       joined: a.created_at,
-      name: names.get(a.id) ?? "",
+      name: profiles.get(a.id)?.name ?? "",
+      logo: profiles.get(a.id)?.logo,
       offers: offers.filter((h) => h.accountId === a.id).length,
     })),
     offers: offers.map((h) => {
       const owner = h.accountId ?? originalHotel;
+      const profile = profiles.get(owner);
       const status = offerStatus(h, now);
       return {
         id: h.id,
         name: h.name,
+        logo: profile && matchesVenue(profile, h) ? profile.logo : undefined,
         city: h.city,
         kind: h.kind ?? "Stays",
         room: h.room,
@@ -41,7 +46,7 @@ async function overview() {
         phone: h.contact?.phone || h.contact?.whatsapp || "",
         sample: !!h.sample,
         hotel:
-          names.get(owner) ??
+          profile?.name ??
           (owner === originalHotel
             ? "Original hotel login"
             : (accounts.find((a) => a.id === owner)?.email ?? "Unnamed hotel")),

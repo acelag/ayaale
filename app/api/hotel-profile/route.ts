@@ -1,3 +1,4 @@
+import { compressLogo } from "./logo";
 import { hotelAccount } from "../../gate";
 import { cleanProfile } from "../../hotel-profile";
 import { hotelProfile } from "./store";
@@ -6,16 +7,33 @@ async function handle(req: Request) {
   if (!owner) return new Response(null, { status: 401 });
   let profile;
   if (req.method === "PUT") {
+    const multipart = req.headers.get("content-type")?.startsWith("multipart/form-data;");
     const origin = req.headers.get("origin");
     if (
       !origin ||
       !URL.canParse(origin) ||
       new URL(origin).host !== req.headers.get("host") ||
-      req.headers.get("content-type") !== "application/json"
+      (!multipart && req.headers.get("content-type") !== "application/json")
     )
       return new Response(null, { status: 403 });
-    profile = cleanProfile(await req.json().catch(() => null));
-    if (!profile) return new Response(null, { status: 400 });
+    if (Number(req.headers.get("content-length")) > 5100000)
+      return new Response(null, { status: 413 });
+    try {
+      const form = multipart ? await req.formData() : null;
+      const data = form ? JSON.parse(String(form.get("profile"))) : await req.json();
+      profile = cleanProfile(data);
+      if (!profile) return new Response(null, { status: 400 });
+      // Only server-encoded image bytes can become a profile logo.
+      delete profile.logo;
+      const file = form?.get("logo");
+      if (file instanceof File) profile.logo = await compressLogo(file);
+      else if (data.removeLogo !== true) {
+        const previous = await hotelProfile(owner);
+        if (previous?.logo) profile.logo = previous.logo;
+      }
+    } catch {
+      return new Response(null, { status: 400 });
+    }
   }
   try {
     return Response.json(await hotelProfile(owner, profile), {

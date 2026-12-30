@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
+import Users from "./users";
 import Hotels from "./hotels";
 import { superMenu } from "../admin/menu";
 import { Glyph, MenuButton, useMenuSize } from "../admin/parts";
@@ -20,6 +21,12 @@ const groups = [
   {
     title: "Listings",
     sections: [
+      {
+        id: "users",
+        label: "Users & hotels",
+        about: "Find registered travellers, hotel accounts and site administrators.",
+        path: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM17 4a4 4 0 0 1 0 7.5M22 21v-2a4 4 0 0 0-3-3.9",
+      },
       {
         id: "hotels",
         label: "Hotels & offers",
@@ -93,7 +100,7 @@ const sections = groups.flatMap(
 );
 /** Loaded when first opened, then kept, so moving between pages never loses unfinished work. */
 const lazy: Tab[] = ["banners", "newsletter", "places"];
-type Props = Record<Exclude<Tab, "hotels">, ReactNode> & {
+type Props = Record<Exclude<Tab, "hotels" | "users">, ReactNode> & {
   locked?: boolean;
   showAccess: boolean;
   smallMenu: boolean;
@@ -233,10 +240,12 @@ export default function Dashboard(props: Props) {
             Their offers stay hidden until then. <span>Review now</span>
           </a>
         )}
+        {active === "users" && <Users />}
         {active === "hotels" && <Hotels onWaiting={setWaiting} />}
         {sections.map(
           ({ id }) =>
-            id !== "hotels" && (
+            id !== "hotels" &&
+            id !== "users" && (
               <div key={id} hidden={active !== id}>
                 {lazy.includes(id) && !opened.includes(id)
                   ? null

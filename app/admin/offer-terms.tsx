@@ -1,3 +1,4 @@
+import DatePicker from "../calendar/date-picker";
 import { weekdayNames, type Terms } from "../offer-terms";
 export default function OfferTerms({
   value: t = {},
@@ -90,6 +91,19 @@ export default function OfferTerms({
           onChange={(e) => set({ excluded: e.target.value })}
         />
       </label>
+      <DatePicker
+        label="Add excluded date"
+        placeholder="Add excluded date"
+        value=""
+        disabled={(t.excluded?.length ?? 0) > 1188}
+        onChange={(iso) => {
+          const dates = (t.excluded ?? "")
+            .split(",")
+            .map((d) => d.trim())
+            .filter(Boolean);
+          if (iso && !dates.includes(iso)) set({ excluded: [...dates, iso].join(", ") });
+        }}
+      />
       <label>
         Additional conditions
         <input

@@ -1,0 +1,194 @@
+import {
+  existsSync,
+  readFileSync,
+  readdirSync,
+  mkdirSync,
+  writeFileSync,
+  renameSync,
+} from "node:fs";
+import { hotelAccounts, originalHotel, type HotelAccount } from "../hotels/store";
+import { read } from "../offers/store";
+import { uuid } from "../trips/store";
+import { localTesting } from "../../local-testing";
+
+type Login = {
+  id: string;
+  email?: string;
+  created_at?: string;
+  email_confirmed_at?: string;
+  last_sign_in_at?: string;
+  user_metadata?: { full_name?: unknown; name?: unknown };
+};
+type Profile = { owner: string; name?: string; city?: string; district?: string; logo?: string };
+type PlanOwner = { user_id: string; collaborators?: string[] };
+type Listing = { accountId?: string; sample?: boolean };
+export type Account = {
+  id: string;
+  name: string;
+  email: string;
+  location: string;
+  logo?: string;
+  hotel: boolean;
+  traveller: boolean;
+  admin: boolean;
+  approved?: boolean;
+  joined?: string;
+  lastSeen?: string;
+  confirmed?: boolean;
+  offers: number;
+};
+const localFile = ".stayday/local-logins.json";
+function localLogins(): Login[] {
+  return existsSync(localFile) ? JSON.parse(readFileSync(localFile, "utf8")) : [];
+}
+// Local testing must never grant access to the production Auth directory.
+export function rememberLocalLogin(user: Login) {
+  if (process.env.NODE_ENV === "production") return;
+  const all = localLogins().filter((row) => row.id !== user.id);
+  const { id, email, created_at, last_sign_in_at, email_confirmed_at } = user;
+  all.push({ id, email, created_at, last_sign_in_at, email_confirmed_at });
+  mkdirSync(".stayday", { recursive: true });
+  writeFileSync(localFile + ".tmp", JSON.stringify(all), { mode: 0o600 });
+  renameSync(localFile + ".tmp", localFile);
+}
+
+async function request(path: string) {
+  const key = process.env.SUPABASE_SECRET_KEY,
+    url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!key || !url) throw Error("Missing account storage");
+  const r = await fetch(url + path, {
+    headers: { apikey: key, ...(key.startsWith("eyJ") ? { Authorization: "Bearer " + key } : {}) },
+    redirect: "error",
+    cache: "no-store",
+    signal: AbortSignal.timeout(9000),
+  });
+  if (!r.ok) throw Error("Could not load accounts");
+  return r;
+}
+async function logins() {
+  const users: Login[] = [];
+  for (let page = 1; ; page++) {
+    const response = await request("/auth/v1/admin/users?page=" + page + "&per_page=200");
+    const data = await response.json();
+    if (!Array.isArray(data.users)) throw Error("Invalid user list");
+    users.push(...data.users);
+    const total = Number(response.headers.get("x-total-count"));
+    if (!data.users.length || (total ? users.length >= total : data.users.length < 200))
+      return users;
+  }
+}
+async function rows<T>(query: string) {
+  const all: T[] = [];
+  for (;;) {
+    const response = await request("/rest/v1/" + query + "&limit=500&offset=" + all.length);
+    const items = await response.json();
+    if (!Array.isArray(items)) throw Error("Invalid account records");
+    all.push(...items);
+    if (items.length < 500) return all;
+  }
+}
+async function sources(): Promise<[Login[], HotelAccount[], Profile[], Listing[], PlanOwner[]]> {
+  if (process.env.NODE_ENV === "production")
+    return Promise.all([
+      logins(),
+      rows<HotelAccount>("ayaale_hotel_accounts?select=id,email,approved,created_at&order=id"),
+      rows<Profile>(
+        "ayaale_hotel_profiles?select=owner,name:profile->>name,city:profile->>city,district:profile->>district,logo:profile->>logo&order=owner",
+      ),
+      rows<Listing>(
+        "ayaale_offer_store?select=accountId:payload->>accountId,sample:payload->sample&order=id",
+      ),
+      rows<PlanOwner>("ayaale_trips?select=user_id,collaborators&order=user_id"),
+    ]);
+  const files = existsSync(".stayday") ? readdirSync(".stayday") : [];
+  const profiles = files.flatMap((file) => {
+    const owner = /^profile-([a-zA-Z0-9_-]+)\.json$/.exec(file)?.[1];
+    if (!owner) return [];
+    const { name, city, district, logo } = JSON.parse(readFileSync(".stayday/" + file, "utf8"));
+    return [{ owner, name, city, district, logo }];
+  });
+  const trips: PlanOwner[] = [];
+  if (existsSync(".stayday/trips"))
+    for (const file of readdirSync(".stayday/trips")) {
+      const id = file.slice(0, -5);
+      if (!file.endsWith(".json") || !uuid(id)) continue;
+      const { collaborators } = JSON.parse(readFileSync(".stayday/trips/" + file, "utf8"));
+      trips.push({ user_id: id, collaborators });
+    }
+  const users = localLogins();
+  const test = "058ea343-293c-492a-9426-43c4532333f5";
+  if (localTesting && !users.some((u) => u.id === test))
+    users.push({ id: test, user_metadata: { name: "Test traveller" } });
+  return [users, await hotelAccounts(), profiles, await read(), trips];
+}
+
+export async function directory() {
+  const [users, hotels, profiles, listings, trips] = await sources();
+  const byId = new Map<string, Account>();
+  function account(id: string) {
+    let user = byId.get(id);
+    if (!user) {
+      user = {
+        id,
+        name: "",
+        email: "",
+        location: "",
+        offers: 0,
+        hotel: false,
+        traveller: false,
+        admin: false,
+      };
+      byId.set(id, user);
+    }
+    return user;
+  }
+  for (const u of users) {
+    const name = u.user_metadata?.full_name || u.user_metadata?.name;
+    Object.assign(account(u.id), {
+      name: typeof name === "string" ? name.slice(0, 120) : "",
+      email: u.email || "",
+      joined: u.created_at,
+      lastSeen: u.last_sign_in_at,
+      confirmed: u.email ? !!u.email_confirmed_at : undefined,
+    });
+  }
+  for (const h of hotels) {
+    const row = account(h.id);
+    row.hotel = true;
+    row.approved = h.approved;
+    row.email ||= h.email || "";
+    row.joined ||= h.created_at;
+  }
+  for (const p of profiles) {
+    const row = account(p.owner);
+    row.hotel = true;
+    row.name = p.name || row.name;
+    row.location = [p.city, p.district].filter(Boolean).join(" · ");
+    if (p.logo?.startsWith("data:image/webp;base64,")) row.logo = p.logo;
+  }
+  for (const offer of listings) {
+    const row = account(offer.accountId || originalHotel);
+    row.hotel = true;
+    if (!offer.sample) row.offers++;
+  }
+  if (process.env.AYAALE_OWNER || localTesting || byId.has(originalHotel)) {
+    const original = account(originalHotel);
+    original.hotel = true;
+    original.approved = true;
+    original.name ||= "Original hotel login";
+  }
+  for (const trip of trips) {
+    account(trip.user_id).traveller = true;
+    for (const id of trip.collaborators ?? []) if (byId.has(id)) account(id).traveller = true;
+  }
+  for (const row of byId.values()) {
+    if (!row.hotel) row.traveller = true;
+    row.name ||= row.hotel ? "Unnamed hotel" : "Traveller";
+  }
+  const admin = account("site-super-admin");
+  admin.admin = true;
+  admin.name = "Super Admin";
+  return Array.from(byId.values()).sort(
+    (a, b) => (b.joined || "").localeCompare(a.joined || "") || a.name.localeCompare(b.name),
+  );
+}

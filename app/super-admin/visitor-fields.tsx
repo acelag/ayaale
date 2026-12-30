@@ -1,3 +1,4 @@
+import DatePicker from "../calendar/date-picker";
 import { useState } from "react";
 import { cities } from "../trips/sri-lanka";
 import { days, feeLabels } from "../map/visit";
@@ -70,11 +71,11 @@ export default function VisitorFields({ place }: { place: Partial<Place> }) {
         </label>
         <label>
           Closed from
-          <input type="date" name="closedFrom" defaultValue={v.closedFrom} />
+          <DatePicker label="Closed from" name="closedFrom" defaultValue={v.closedFrom} />
         </label>
         <label>
           Closed through
-          <input type="date" name="closedTo" defaultValue={v.closedTo} />
+          <DatePicker label="Closed through" name="closedTo" defaultValue={v.closedTo} />
         </label>
         {(
           [
@@ -166,11 +167,11 @@ export default function VisitorFields({ place }: { place: Partial<Place> }) {
       <div className="place-fields">
         <label>
           Last checked
-          <input type="date" name="checked" defaultValue={v.checked} />
+          <DatePicker label="Last checked" name="checked" defaultValue={v.checked} />
         </label>
         <label>
           Next review
-          <input type="date" name="review" defaultValue={v.review} />
+          <DatePicker label="Next review" name="review" defaultValue={v.review} />
         </label>
       </div>
       <label className="place-check">

@@ -1,4 +1,6 @@
 "use client";
+import HotelLogo from "../hotel-logo";
+import DatePicker from "../calendar/date-picker";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { quote } from "../offer-terms";
@@ -135,7 +137,10 @@ export default function AddToTrip({
       <h2 id="trip-add-title" ref={heading} tabIndex={-1}>
         {added ? "Added to your trip" : "Add to trip"}
       </h2>
-      <p className="trip-add-name">{title}</p>
+      <p className="trip-add-name">
+        <HotelLogo logo={addition.offer?.logo} />
+        {title}
+      </p>
       {added ? (
         <>
           <p>
@@ -213,12 +218,12 @@ export default function AddToTrip({
               </label>
               <label className="wide">
                 Start date
-                <input
+                <DatePicker
                   required
-                  type="date"
+                  label="Start date"
                   min={today}
                   value={fresh.start}
-                  onChange={(e) => change({ start: e.target.value })}
+                  onChange={(iso) => change({ start: iso })}
                 />
               </label>
               <label>

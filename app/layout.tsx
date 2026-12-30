@@ -1,4 +1,4 @@
-import { localTesting } from "./local-testing";
+import { localTesting, skipLocalPin } from "./local-testing";
 import { session } from "./gate";
 import "leaflet/dist/leaflet.css";
 import "./globals.css";
@@ -23,11 +23,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <a href="/account">Traveller</a>
             <a href="/admin">Hotel Admin</a>
             <a href="/super-admin">Super Admin</a>
-            <form action="/access" method="post">
-              <button className="underline" name="action" value="lock-site">
-                Lock site
-              </button>
-            </form>
+            {!skipLocalPin && (
+              <form action="/access" method="post">
+                <button className="underline" name="action" value="lock-site">
+                  Lock site
+                </button>
+              </form>
+            )}
           </div>
         )}
         {children}

@@ -1,4 +1,6 @@
 "use client";
+import HotelLogo from "../hotel-logo";
+import { matchesVenue, type Profile } from "../hotel-profile";
 import { useState } from "react";
 import { money, price, unit, type Hotel } from "../card";
 import { offerStatus } from "../offer-status";
@@ -27,6 +29,7 @@ function dates(h: Hotel, status: Status, now: number) {
 }
 export default function OfferList({
   hotels,
+  profile,
   now,
   waiting,
   busy,
@@ -37,6 +40,7 @@ export default function OfferList({
   onDelete,
 }: {
   hotels: Hotel[];
+  profile?: Profile | null;
   now: number;
   waiting: boolean;
   busy: boolean;
@@ -142,6 +146,9 @@ export default function OfferList({
                   {h.room} · {h.meal}
                 </h2>
                 <p>
+                  <HotelLogo
+                    logo={profile && matchesVenue(profile, h) ? profile.logo : undefined}
+                  />
                   {h.name}, {h.city}
                 </p>
                 <p className="ha-price">

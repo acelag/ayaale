@@ -1,9 +1,7 @@
 import { termsError } from "../../offer-terms";
-import { automatic, slideStatus, validBanners } from "../../banners";
+import { homepage } from "./homepage";
 import { venuePoint } from "../../venue-point";
-import { matchesVenue } from "../../hotel-profile";
-import { hotelProfiles } from "../hotel-profile/store";
-import { originalHotel } from "../hotels/store";
+import { withProfiles } from "./profiles";
 import { districts } from "../../offer-locations";
 import { recordView, inventory, coverBytes, persist } from "./database";
 import { compressCover } from "./compress";
@@ -51,20 +49,6 @@ async function view(id: string) {
   }
   return new Response(null, { status: 204 });
 }
-/** Fills in the pin from the hotel profile when an offer has none of its own. */
-async function withPins(offers: Awaited<ReturnType<typeof publicOffers>>) {
-  const owner = (h: (typeof offers)[number]) => h.accountId ?? originalHotel;
-  const missing = offers.filter((h) => !venuePoint(h.coordinates));
-  if (!missing.length) return offers;
-  // Without profiles, offers still appear at their approximate town.
-  const profiles = await hotelProfiles([...new Set(missing.map(owner))]).catch(() => null);
-  return offers.map((h) => {
-    const profile = venuePoint(h.coordinates) ? undefined : profiles?.get(owner(h));
-    return profile && venuePoint(profile.coordinates) && matchesVenue(profile, h)
-      ? { ...h, coordinates: profile.coordinates }
-      : h;
-  });
-}
 export async function GET(req: Request) {
   const cover = new URL(req.url).searchParams.get("cover");
   if (cover !== null) {
@@ -97,36 +81,11 @@ export async function GET(req: Request) {
   const site = manage ? null : await settings();
   if (!(manage ? await session("hotel") : await allowed(site)))
     return new Response(null, { status: 401, headers: { "Cache-Control": "no-store" } });
-  const homepage = !manage && new URL(req.url).searchParams.has("homepage");
+  if (!manage && new URL(req.url).searchParams.has("homepage"))
+    return Response.json(await homepage(site), { headers: { "Cache-Control": "no-store" } });
   const offers = manage
     ? await managedOffers()
-    : (homepage ? await publicOffers() : await withPins(await publicOffers())).map((h) => ({
-        ...h,
-        accountId: undefined,
-      }));
-  if (homepage) {
-    const config = validBanners(site?.banners) ? site.banners : automatic;
-    const banners = {
-      style: config.style,
-      seconds: config.seconds,
-      slides: config.slides
-        .filter((s) => offers.some((h) => h.id === s.id))
-        .map((s) =>
-          slideStatus(s, Date.now()) === "Live"
-            ? s
-            : {
-                id: s.id,
-                enabled: false,
-                headline: "",
-                accent: "",
-                description: "",
-                start: "",
-                end: "",
-              },
-        ),
-    };
-    return Response.json({ offers, banners }, { headers: { "Cache-Control": "no-store" } });
-  }
+    : (await withProfiles(await publicOffers())).map((h) => ({ ...h, accountId: undefined }));
   return Response.json(offers, { headers: { "Cache-Control": "no-store" } });
 }
 export async function POST(req: Request) {
