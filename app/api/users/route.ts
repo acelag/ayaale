@@ -6,7 +6,7 @@ export async function GET() {
   if (!(await session("super"))) return new Response(null, { status: 403, headers });
   try {
     return Response.json(
-      { users: await directory(), local: process.env.NODE_ENV !== "production" },
+      { ...(await directory()), local: process.env.NODE_ENV !== "production" },
       { headers },
     );
   } catch {

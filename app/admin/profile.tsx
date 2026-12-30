@@ -1,7 +1,8 @@
 "use client";
 import HotelLogo from "../hotel-logo";
 import { useState, useEffect, useRef } from "react";
-import { cleanProfile, facilities, type Profile } from "../hotel-profile";
+import { cleanProfile, facilities, matchesVenue, type Profile } from "../hotel-profile";
+import type { Hotel } from "../card";
 import { districts, citiesFor } from "../offer-locations";
 import LocationPicker from "../map/location-picker";
 import { Glyph, Group, useUnsaved } from "./parts";
@@ -16,8 +17,10 @@ const blank: Profile = {
 };
 export default function ProfilePanel({
   saved,
+  offers,
   onSave,
 }: {
+  offers?: Hotel[];
   saved: Profile | null | undefined;
   onSave: (p: Profile) => void;
 }) {
@@ -31,6 +34,8 @@ export default function ProfilePanel({
     [upload],
   );
   const logo = upload === undefined ? saved?.logo : upload?.url;
+  // Offers for another venue don't carry this hotel's logo.
+  const others = logo ? (offers ?? []).filter((h) => !matchesVenue(draft, h)).length : 0;
   const [notice, notify] = useState("");
   const [busy, saving] = useState(false);
   function change(patch: Partial<Profile>) {
@@ -95,8 +100,15 @@ export default function ProfilePanel({
             <div>
               <strong>Hotel logo</strong>
               <small className="block">
-                Shown next to your hotel name on matching offers. JPG, PNG or WebP up to 5 MB.
+                Shown on offers with the same hotel name, town and district as this profile. JPG,
+                PNG or WebP up to 5 MB.
               </small>
+              {others > 0 && (
+                <small className="block ha-logo-gap" role="status">
+                  {others === 1 ? "1 offer won’t" : others + " offers won’t"} show this logo,
+                  because the hotel name, town or district is different.
+                </small>
+              )}
               <input
                 hidden
                 ref={input}

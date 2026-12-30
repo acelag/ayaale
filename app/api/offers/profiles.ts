@@ -1,5 +1,6 @@
 import { matchesVenue } from "../../hotel-profile";
 import { venuePoint } from "../../venue-point";
+import { logoAddress } from "../hotel-logo/logos";
 import { hotelProfiles } from "../hotel-profile/store";
 import { originalHotel } from "../hotels/store";
 import type { Hotel } from "../../card";
@@ -14,7 +15,7 @@ export async function withProfiles(offers: Row[]) {
     if (!profile || !matchesVenue(profile, h)) return h;
     return {
       ...h,
-      ...(profile.logo && { logo: profile.logo }),
+      ...(profile.logo && { logo: logoAddress(profile.logo) }),
       ...(!venuePoint(h.coordinates) &&
         venuePoint(profile.coordinates) && { coordinates: profile.coordinates }),
     };

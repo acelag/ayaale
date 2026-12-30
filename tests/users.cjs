@@ -72,6 +72,21 @@ test("account directory protects data and includes later pages, hotels without o
   assert.equal(users.find((u) => u.id === "0").approved, false);
   assert(users.find((u) => u.id === "200").traveller);
   assert(users.find((u) => u.id === "profile-only").hotel);
+  const working = global.fetch;
+  const failing = (part) => {
+    global.fetch = async (url) =>
+      url.includes(part) ? new Response(null, { status: 404 }) : working(url);
+    return GET().then((r) => r.json());
+  };
+  // One missing part leaves the rest in place, and says what is missing.
+  const partial = await failing("ayaale_trips");
+  assert.deepEqual(partial.missing, ["trips"]);
+  assert.equal(partial.users.length, users.length);
+  const guess = await failing("ayaale_hotel_accounts");
+  assert.deepEqual(guess.missing, ["hotel approvals"]);
+  assert.equal(guess.users.find((u) => u.id === "0").traveller, false, "never guesses a role");
+  assert(guess.users.find((u) => u.id === "1").hotel);
+  assert.deepEqual((await failing("/auth/")).missing, ["sign-ins"]);
   global.fetch = async () => new Response(null, { status: 503 });
   assert.equal((await GET()).status, 503);
 });

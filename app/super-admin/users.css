@@ -142,3 +142,10 @@
     margin-left: 0;
   }
 }
+.sa-directory .directory-missing {
+  padding: 10px 14px;
+  border: 1px solid #e6cf9a;
+  border-radius: 12px;
+  background: #fff8e6;
+  color: #6b4a05;
+}

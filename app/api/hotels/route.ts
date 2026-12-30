@@ -1,3 +1,4 @@
+import { logoAddress } from "../hotel-logo/logos";
 import { hotelProfiles } from "../hotel-profile/store";
 import { matchesVenue } from "../../hotel-profile";
 import { session } from "../../gate";
@@ -26,7 +27,7 @@ async function overview() {
       approved: a.approved,
       joined: a.created_at,
       name: profiles.get(a.id)?.name ?? "",
-      logo: profiles.get(a.id)?.logo,
+      logo: logoAddress(profiles.get(a.id)?.logo),
       offers: offers.filter((h) => h.accountId === a.id).length,
     })),
     offers: offers.map((h) => {
@@ -36,7 +37,7 @@ async function overview() {
       return {
         id: h.id,
         name: h.name,
-        logo: profile && matchesVenue(profile, h) ? profile.logo : undefined,
+        logo: profile && matchesVenue(profile, h) ? logoAddress(profile.logo) : undefined,
         city: h.city,
         kind: h.kind ?? "Stays",
         room: h.room,

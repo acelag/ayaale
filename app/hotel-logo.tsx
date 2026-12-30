@@ -1,6 +1,6 @@
 import Image from "next/image";
 
-/** Decorative because the adjacent text always names the venue. */
+/** Wide logos may take up to twice the width, so they stay readable. Decorative because the adjacent text always names the venue. */
 export default function HotelLogo({ logo, size = 24 }: { logo?: string; size?: number }) {
   if (!logo) return null;
   return (
@@ -13,7 +13,9 @@ export default function HotelLogo({ logo, size = 24 }: { logo?: string; size?: n
       style={{
         display: "inline-block",
         verticalAlign: "middle",
-        width: size,
+        width: "auto",
+        minWidth: size,
+        maxWidth: size * 2,
         height: size,
         objectFit: "contain",
         padding: 2,

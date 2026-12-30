@@ -121,7 +121,8 @@ button.date-picker-trigger[aria-haspopup] {
   padding: 8px 10px;
   margin: 10px 0;
 }
-.date-picker input[type="time"] {
+.date-picker input[type="time"],
+.date-picker input[type="date"] {
   width: 148px;
   margin: 0;
   height: 42px;
@@ -149,11 +150,22 @@ dialog.date-picker {
   color: white;
   font-weight: 700;
 }
-.date-picker input[type="time"] {
+.date-picker input[type="time"],
+.date-picker input[type="date"] {
   border: 1px solid #8fa39a;
   border-radius: 12px;
   font-size: 16px;
   font-weight: 400;
+}
+/* The calendar above already does this job. */
+.date-picker input[type="date"]::-webkit-calendar-picker-indicator {
+  display: none;
+}
+/* Touch screens would open a second calendar instead of a keyboard. */
+@media (pointer: coarse) {
+  .date-picker .date-typed {
+    display: none;
+  }
 }
 .date-picker button:focus-visible,
 button.date-picker-trigger:focus-visible {

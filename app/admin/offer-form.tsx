@@ -289,6 +289,15 @@ export default function OfferForm({
                     {profile.name}
                   </button>
                 )}
+                {profile?.logo &&
+                  draft.name.trim() &&
+                  draft.city &&
+                  !matchesVenue(profile, draft) && (
+                    <small className="wide ha-logo-gap" role="status">
+                      Your logo won’t show on this offer, because the venue name, town or district
+                      differs from your hotel profile.
+                    </small>
+                  )}
                 <label className="wide">
                   Venue name
                   <input

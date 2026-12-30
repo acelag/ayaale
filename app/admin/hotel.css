@@ -1045,3 +1045,13 @@
 .hotel-logo-field input[hidden] {
   display: none;
 }
+.hotel-logo-preview img {
+  max-width: 120px !important;
+}
+.hotel-logo-preview:has(img) {
+  width: auto;
+  min-width: 80px;
+}
+.ha-logo-gap {
+  color: #7c4b08 !important;
+}

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import type { Account } from "../api/users/directory";
+import type { Account, Part } from "../api/users/directory";
 import HotelLogo from "../hotel-logo";
 import "./users.css";
 
@@ -13,6 +13,10 @@ const filters = [
 ] as const;
 type Filter = (typeof filters)[number];
 const pageSize = 25;
+/** What is being looked at. The dashboard keeps it while other sections are open. */
+export type DirectoryView = { filter: Filter; search: string; page: number };
+export const wholeDirectory: DirectoryView = { filter: "All accounts", search: "", page: 0 };
+type Directory = { users: Account[]; missing: Part[]; local: boolean };
 function matches(u: Account, filter: Filter) {
   switch (filter) {
     case "Hotels":
@@ -36,13 +40,17 @@ const date = new Intl.DateTimeFormat("en-GB", {
 function showDate(value?: string) {
   return value && Number.isFinite(Date.parse(value)) ? date.format(new Date(value)) : "—";
 }
-export default function Users() {
-  const [data, setData] = useState<{ users: Account[]; local: boolean }>();
+export default function Users({
+  view,
+  setView,
+}: {
+  view: DirectoryView;
+  setView: (view: DirectoryView) => void;
+}) {
+  const { filter, search, page } = view;
+  const [data, setData] = useState<Directory>();
   const [revision, reload] = useState(0);
   const [error, fail] = useState(false);
-  const [filter, setFilter] = useState<Filter>("All accounts");
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/users", { cache: "no-store", signal: controller.signal })
@@ -58,7 +66,7 @@ export default function Users() {
   }, [revision]);
   const refresh = () => {
     fail(false);
-    setPage(0);
+    setView({ ...view, page: 0 });
     setData(undefined);
     reload((n) => n + 1);
   };
@@ -72,13 +80,19 @@ export default function Users() {
       </div>
     );
   if (!data) return <p role="status">Loading accounts…</p>;
+  const without = (part: Part) => data.missing.includes(part);
   const query = search.trim().toLowerCase();
   const results = data.users.filter(
     (u) =>
       matches(u, filter) &&
+      !(filter === "Pending hotels" && without("hotel approvals")) &&
       [u.name, u.email, u.location, u.id].some((v) => v.toLowerCase().includes(query)),
   );
-  const from = page * pageSize;
+  // Accounts may have gone since this page was last open.
+  const from = Math.min(page, Math.max(0, Math.ceil(results.length / pageSize) - 1)) * pageSize;
+  // An unknown approval must not look like a hotel that is waiting.
+  const approval = (u: Account) =>
+    u.approved ? "Approved" : without("hotel approvals") ? "Approval unknown" : "Pending approval";
   return (
     <section className="sa-directory" aria-label="Account directory">
       <div className="directory-filters" role="group" aria-label="Filter accounts">
@@ -86,12 +100,14 @@ export default function Users() {
           <button
             key={f}
             aria-pressed={filter === f}
-            onClick={() => {
-              setFilter(f);
-              setPage(0);
-            }}
+            onClick={() => setView({ ...view, filter: f, page: 0 })}
           >
-            {f} <b>{data.users.filter((u) => matches(u, f)).length}</b>
+            {f}{" "}
+            <b>
+              {f === "Pending hotels" && without("hotel approvals")
+                ? "–"
+                : data.users.filter((u) => matches(u, f)).length}
+            </b>
           </button>
         ))}
       </div>
@@ -99,16 +115,22 @@ export default function Users() {
         <input
           type="search"
           value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setPage(0);
-          }}
+          onChange={(e) => setView({ ...view, search: e.target.value, page: 0 })}
           aria-label="Search accounts"
           placeholder="Search name, email, location or ID"
         />
         <button onClick={refresh}>Refresh</button>
         <a href="#hotels">Manage hotels →</a>
       </div>
+      {data.missing.length > 0 && (
+        <p role="alert" className="directory-missing">
+          Couldn’t load {new Intl.ListFormat("en-GB").format(data.missing)}. Some accounts or
+          details may be missing.{" "}
+          <button className="underline" onClick={refresh}>
+            Try again
+          </button>
+        </p>
+      )}
       {data.local && (
         <p>
           Local accounts and test logins only. Production registrations appear on the live site.
@@ -150,16 +172,19 @@ export default function Users() {
               <div>
                 {u.hotel && (
                   <span>
-                    Hotel · {u.offers} {u.offers === 1 ? "offer" : "offers"}
+                    Hotel
+                    {!without("offers") &&
+                      " · " + u.offers + (u.offers === 1 ? " offer" : " offers")}
                   </span>
                 )}
                 {u.traveller && <span>Traveller</span>}
                 {u.admin && <span>Super Admin</span>}
+                {!u.hotel && !u.traveller && !u.admin && <span>Role unknown</span>}
               </div>
               <div>
                 {u.hotel && (
                   <span className="directory-tag" data-pending={!u.approved}>
-                    {u.approved ? "Approved" : "Pending approval"}
+                    {approval(u)}
                   </span>
                 )}
                 {u.confirmed !== undefined && (
@@ -190,10 +215,16 @@ export default function Users() {
         </span>
         {results.length > pageSize && (
           <>
-            <button disabled={!page} onClick={() => setPage(page - 1)}>
+            <button
+              disabled={!from}
+              onClick={() => setView({ ...view, page: from / pageSize - 1 })}
+            >
               Previous
             </button>
-            <button disabled={from + pageSize >= results.length} onClick={() => setPage(page + 1)}>
+            <button
+              disabled={from + pageSize >= results.length}
+              onClick={() => setView({ ...view, page: from / pageSize + 1 })}
+            >
               Next
             </button>
           </>

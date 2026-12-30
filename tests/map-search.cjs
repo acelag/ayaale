@@ -105,3 +105,41 @@ assert.deepEqual(
     [7.28, 80.65],
   ],
 );
+
+const { clusterPins } = require("../app/map/clusters.ts");
+const at = (id, x, y, label) => ({ id, name: id, lat: y, lng: x, label });
+const spot = (p) => ({ x: p.lng, y: p.lat });
+const stack = [at("a", 0, 0, "Rs. 1"), at("b", 0, 0, "Rs. 2"), at("c", 0, 0, "Rs. 3")];
+const far = at("d", 200, 0, "Rs. 4"),
+  close = at("e", 30, 10, "Rs. 5");
+let clusters = clusterPins([...stack, far, close], spot, 8);
+assert.deepEqual(
+  clusters.map((g) => [g.p.id, g.members.length, g.stacked]),
+  [
+    ["a", 4, false],
+    ["d", 1, true],
+  ],
+);
+// Zoomed right in, only offers at the very same point stay together.
+clusters = clusterPins([...stack, close], spot, 18);
+assert.deepEqual(
+  clusters.map((g) => [g.p.id, g.members.length, g.stacked]),
+  [
+    ["a", 3, true],
+    ["e", 1, true],
+  ],
+);
+// A picked offer leads its own point and never disappears into a neighbour's.
+clusters = clusterPins([...stack, close], spot, 8, stack[2]);
+assert.deepEqual(
+  clusters.map((g) => [g.p.id, g.members.length]),
+  [
+    ["c", 3],
+    ["e", 1],
+  ],
+);
+const mixed = [at("p", 0, 0), at("q", 5, 5), at("r", 0, 0, "Rs. 1")];
+assert.deepEqual(
+  clusterPins(mixed, spot, 8).map((g) => g.members.length),
+  [2, 1],
+);

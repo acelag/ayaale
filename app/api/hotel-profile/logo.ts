@@ -10,7 +10,8 @@ export async function compressLogo(file: File) {
     const bytes = await image
       .clone()
       .rotate()
-      .resize(size, size, { fit: "inside", withoutEnlargement: true })
+      // Wide logos are shown up to twice as wide as they are tall.
+      .resize(size * 2, size, { fit: "inside", withoutEnlargement: true })
       .webp({ quality: 84 })
       .toBuffer();
     if (bytes.length <= 8192) return "data:image/webp;base64," + bytes.toString("base64");

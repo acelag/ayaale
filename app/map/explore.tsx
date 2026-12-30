@@ -85,7 +85,11 @@ export default function Explore({
     () => offerPins(current.filter((h) => mode === "Offers" || (h.kind ?? "Stays") === mode)),
     [current, mode],
   );
-  const live = useMemo(() => individualPins(venues), [venues]);
+  // Cheapest first, so the lowest price leads where offers share a spot on the map.
+  const live = useMemo(
+    () => individualPins(venues).sort((a, b) => price(a.deals[0]) - price(b.deals[0])),
+    [venues],
+  );
   const everyPin = useMemo(() => offerPins(current), [current]);
   function find(result: Result) {
     if (result.kind === "Place") setMode("Places");

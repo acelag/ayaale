@@ -2,6 +2,7 @@ import HotelLogo from "../../hotel-logo";
 import { weekdayNames } from "../../offer-terms";
 import LocationMap from "../../map/location-map";
 import { hotelProfile } from "../../api/hotel-profile/store";
+import { logoAddress } from "../../api/hotel-logo/logos";
 import { matchesVenue } from "../../hotel-profile";
 import { venuePoint } from "../../venue-point";
 import { districtFor } from "../../offer-locations";
@@ -92,7 +93,7 @@ export default async function Offer({ params, searchParams }: Props) {
               {h.sample && " · Sample offer"} · {h.city}, Sri Lanka
             </div>
             <h1 className="my-3 text-3xl font-bold tracking-tight md:text-4xl">
-              <HotelLogo logo={profile?.logo} size={48} />
+              <HotelLogo logo={logoAddress(profile?.logo)} size={48} />
               {h.name}
             </h1>
             <div>

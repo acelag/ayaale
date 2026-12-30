@@ -135,26 +135,47 @@ async function test() {
   assert.match(original, /^data:image\/webp;base64,/);
   const bytes = Buffer.from(original.split(",")[1], "base64");
   assert(bytes.length <= 8192);
-  assert.equal((await sharp(bytes).metadata()).width, 144);
+  // Wide logos keep up to twice their height in width.
+  const saved = await sharp(bytes).metadata();
+  assert.equal(saved.height, 144);
+  assert(saved.width > 144 && saved.width <= 288);
   const { createElement } = require("react");
   const { renderToStaticMarkup } = require("react-dom/server");
   const { Card } = require("../app/card.tsx");
   const card = (hotel) =>
     renderToStaticMarkup(createElement(Card, { h: hotel, now, details: true }));
+  // Pages get the logo's address. The image itself is fetched once and kept.
+  const logos = require("../app/api/hotel-logo/logos.ts");
+  const logoRoute = require("../app/api/hotel-logo/route.ts");
+  const image = (address) => logoRoute.GET(new Request("http://localhost" + address));
+  const address = logos.logoAddress(original);
+  assert.match(address, /^\/api\/hotel-logo\?id=[a-f0-9]{32}$/);
+  const sent = await image(address);
+  assert.equal(sent.headers.get("content-type"), "image/webp");
+  assert.match(sent.headers.get("cache-control"), /immutable/);
+  assert(Buffer.from(await sent.arrayBuffer()).equals(bytes));
+  // After a restart nothing is in memory, so it comes from the saved profile.
+  delete require.cache[require.resolve("../app/api/hotel-logo/logos.ts")];
+  const restarted = require("../app/api/hotel-logo/logos.ts");
+  const id = address.split("=")[1];
+  const [first, second] = await Promise.all([restarted.logoBytes(id), restarted.logoBytes(id)]);
+  assert(first.equals(bytes) && second.equals(bytes));
+  assert.equal((await image("/api/hotel-logo?id=" + "0".repeat(32))).status, 404);
+  assert.equal((await image("/api/hotel-logo?id=../x")).status, 404);
   const branded = card((await list())[0]);
-  assert(branded.includes('src="' + original + '"'));
+  assert(branded.includes('src="' + address + '"'));
   assert(!branded.includes("deal-monogram"));
   assert.match(card(h), /deal-monogram[^>]*>TI</);
-  assert.equal((await list())[0].logo, original);
+  assert.equal((await list())[0].logo, address);
   assert.equal(
     (await req(offers.GET, "GET", undefined, 200, "?homepage=1")).offers[0].logo,
-    original,
+    address,
   );
   assert.equal((await read())[0].logo, undefined);
   await uploadLogo("not an image", 400);
   assert.equal((await req(profiles.GET)).logo, original);
-  const replacement = await uploadLogo(await swatch("#BB4400"));
-  assert.notEqual(replacement, original);
+  const replacement = logos.logoAddress(await uploadLogo(await swatch("#BB4400")));
+  assert.notEqual(replacement, address);
   await req(profiles.PUT, "PUT", profile);
   assert.equal((await list())[0].logo, replacement);
   admin = true;

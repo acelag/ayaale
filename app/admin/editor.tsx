@@ -391,7 +391,7 @@ export default function Editor({
               <p>Fill this in once and new offers start with your name, town and map pin.</p>
             </div>
           </div>
-          <ProfilePanel saved={profile} onSave={setProfile} />
+          <ProfilePanel saved={profile} offers={hotels} onSave={setProfile} />
         </div>
       </main>
 
