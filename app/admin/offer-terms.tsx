@@ -22,10 +22,19 @@ export default function OfferTerms({
     </label>
   );
   return (
-    <details className="wide offer-terms">
-      <summary>Trip planner · dates, group size and charges</summary>
-      <p>Optional. Leave unknown details blank. Times are in Sri Lanka.</p>
-      <div>
+    <details
+      className="ha-card ha-terms"
+      // A closed section would hide the field the browser is asking about.
+      onInvalidCapture={(e) => (e.currentTarget.open = true)}
+    >
+      <summary>
+        <strong>Extra details</strong>
+        <span>Optional: group size, extra charges and days you’re closed</span>
+      </summary>
+      <p className="ha-hint">
+        These help the trip planner match your offer. Leave anything you’re unsure about blank.
+      </p>
+      <div className="ha-fields">
         {number("min", "Minimum guests")}
         {number("max", "Maximum guests")}
         {stay ? (
