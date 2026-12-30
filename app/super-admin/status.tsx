@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { branch, repository } from "./repository";
 
 const services = [
   {
@@ -17,8 +18,8 @@ const services = [
   {
     id: "github",
     name: "GitHub",
-    resource: "acelag/ayaale",
-    link: "https://github.com/acelag/ayaale/tree/codex/ayaale-v1-preview",
+    resource: repository + " · " + branch,
+    link: `https://github.com/${repository}/tree/${branch}`,
   },
 ] as const;
 type Result = { label: string; detail: string; checked: number; ms?: number };
@@ -93,8 +94,7 @@ export default function Status() {
                 <span data-state={result?.label}>{result?.label ?? "Checking…"}</span>
               </div>
               <a href={link} target="_blank" rel="noreferrer">
-                {resource}
-                {id === "github" ? " · codex/ayaale-v1-preview" : ""} ↗
+                {resource} ↗
               </a>
               <p>
                 {result?.detail ?? "Waiting for response"}

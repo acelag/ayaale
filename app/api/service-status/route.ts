@@ -1,11 +1,12 @@
 import { session } from "../../gate";
+import { branch, repository } from "../../super-admin/repository";
 
 async function github() {
   const signal = AbortSignal.timeout(12000);
   const start = Date.now();
   try {
     const response = await fetch(
-      "https://api.github.com/repos/acelag/ayaale/commits/codex%2Fayaale-v1-preview",
+      `https://api.github.com/repos/${repository}/commits/${encodeURIComponent(branch)}`,
       {
         headers: { "User-Agent": "Ayaale-service-monitor", Accept: "application/vnd.github+json" },
         signal,
