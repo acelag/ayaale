@@ -11,12 +11,23 @@ import "./legal.css";
 
 export type Section = { id: string; title: string; body: ReactNode };
 
-const names = { owner: "your name or business", email: "contact email", address: "postal address" };
+const names = { owner: "your name or business", email: "contact email" };
 /** One of the owner's details, or a marked gap in a draft. */
-export function Detail({ of }: { of: keyof typeof details }) {
+export function Detail({ of }: { of: keyof typeof names }) {
   const value = details[of];
   if (!value) return <mark>[{names[of]}]</mark>;
   return of === "email" ? <a href={"mailto:" + value}>{value}</a> : <>{value}</>;
+}
+
+/** Who is behind the site. Only names someone when it isn't just the site's own name. */
+export function RunBy() {
+  const from = [details.address, "Sri Lanka"].filter(Boolean).join(", ");
+  if (details.owner === "Ayaale") return <>Ayaale is run from {from}.</>;
+  return (
+    <>
+      Ayaale is run by <Detail of="owner" />, {from}.
+    </>
+  );
 }
 
 export async function legalMeta(path: string, title: string): Promise<Metadata> {

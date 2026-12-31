@@ -1,5 +1,5 @@
 import Link from "next/link";
-import LegalPage, { Detail, legalMeta, type Section } from "../legal/page-frame";
+import LegalPage, { Detail, RunBy, legalMeta, type Section } from "../legal/page-frame";
 
 export const dynamic = "force-dynamic";
 export const generateMetadata = () => legalMeta("/terms", "Terms | Ayaale");
@@ -10,9 +10,8 @@ const sections: Section[] = [
     title: "About these terms",
     body: (
       <p>
-        Ayaale is run by <Detail of="owner" />, <Detail of="address" />, Sri Lanka. By using the
-        site you agree to these terms. If you don’t agree, please don’t use it. Our{" "}
-        <Link href="/privacy">privacy page</Link> explains how we handle your information.
+        <RunBy /> By using the site you agree to these terms. If you don’t agree, please don’t use
+        it. Our <Link href="/privacy">privacy page</Link> explains how we handle your information.
       </p>
     ),
   },
