@@ -169,6 +169,71 @@ test("on this computer: trips, shared trips, hotel and offers all go", async () 
   }
 });
 
+test("a Super Admin can delete an account the same way, but not a tester's or a login", async () => {
+  const cwd = process.cwd();
+  const tmp = fs.mkdtempSync(require("node:os").tmpdir() + "/ayaale-delete-");
+  process.chdir(tmp);
+  try {
+    load("test");
+    let admin = false;
+    mock("../app/gate.ts", {
+      session: async (role) => role === "super" && admin,
+      settings: async () => ({ locked: true }),
+    });
+    const { GET, POST } = require("../app/api/users/route.ts");
+    const write = (file, value) => fs.writeFileSync(".stayday/" + file, JSON.stringify(value));
+    const read = (file) => JSON.parse(fs.readFileSync(".stayday/" + file, "utf8"));
+    const post = async (body, origin = "https://ayaale.com") => {
+      const res = await POST(
+        new Request("https://ayaale.com/api/users", {
+          method: "POST",
+          headers: { origin, host: "ayaale.com", "content-type": "application/json" },
+          body: JSON.stringify(body),
+        }),
+      );
+      return [res.status, await res.json()];
+    };
+    fs.mkdirSync(".stayday/trips", { recursive: true });
+    write("local-logins.json", [{ id: me, email: "kamal@example.com" }, { id: friend }]);
+    write("trips/" + me + ".json", { plans: [{ id: "x" }], teams: [], revision: "r" });
+    write("trips/" + friend + ".json", joined());
+    write("offers.json", [
+      { id: "1", accountId: me },
+      { id: "2", accountId: friend },
+    ]);
+    write("hotels.json", [
+      { id: me, approved: true },
+      { id: other, email: "inn-1234@testers.ayaale.com", approved: true },
+    ]);
+    write("testers.json", [{ id: other, name: "Inn", role: "hotel", username: "inn-1234" }]);
+    const gone = { action: "delete", id: me, confirm: "delete" };
+    assert.equal((await post(gone))[0], 403);
+    admin = true;
+    assert.equal((await post(gone, "https://evil.example"))[0], 403);
+    assert.equal((await post({ ...gone, confirm: "" }))[0], 400);
+    assert.equal((await post({ ...gone, id: "original-hotel" }))[0], 400);
+    assert.equal((await post({ ...gone, id: other }))[0], 409);
+    assert.equal(read("offers.json").length, 2, "nothing has gone yet");
+    const { users } = await (await GET()).json();
+    const row = (id) => users.find((u) => u.id === id);
+    assert(row(me).deletable && !row(other).deletable && row(other).tester);
+    assert(!row("site-super-admin").deletable);
+    const [, holds] = await post({ action: "summary", id: me });
+    assert.deepEqual([holds.trips, holds.joined, holds.offers], [1, 1, 1]);
+    assert.equal((await post(gone))[0], 200);
+    assert.deepEqual(read("local-logins.json"), [{ id: friend }]);
+    assert.deepEqual(
+      read("offers.json").map((h) => h.id),
+      ["2"],
+    );
+    assert(!fs.existsSync(".stayday/trips/" + me + ".json"));
+    assert(!JSON.stringify(read("trips/" + friend + ".json")).includes("Kamal"));
+  } finally {
+    process.chdir(cwd);
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
 test("on the live site: the login goes last, and a busy trip is tried again", async () => {
   const { session, route } = load("production");
   let refuse = "ayaale_hotel_profiles",

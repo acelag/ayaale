@@ -9,6 +9,7 @@ import {
 import { declinedHotels, hotelAccounts, originalHotel, type HotelAccount } from "../hotels/store";
 import { logoAddress } from "../hotel-logo/logos";
 import { read } from "../offers/store";
+import { isTesterEmail } from "../testers/store";
 import { uuid } from "../trips/store";
 import { localTesting } from "../../local-testing";
 
@@ -38,6 +39,9 @@ export type Account = {
   lastSeen?: string;
   confirmed?: boolean;
   offers: number;
+  /** Whether it can be deleted here. Test logins are removed under Testers. */
+  deletable: boolean;
+  tester: boolean;
 };
 const localFile = ".stayday/local-logins.json";
 function localLogins(): Login[] {
@@ -165,6 +169,8 @@ export async function directory() {
         hotel: false,
         traveller: false,
         admin: false,
+        deletable: uuid(id),
+        tester: false,
       };
       byId.set(id, user);
     }
@@ -212,6 +218,8 @@ export async function directory() {
   }
   for (const row of byId.values()) {
     if (!row.hotel && allHotels) row.traveller = true;
+    row.tester = isTesterEmail(row.email);
+    if (row.tester) row.deletable = false;
     row.name ||= row.hotel ? "Unnamed hotel" : row.traveller ? "Traveller" : "Unnamed account";
   }
   const admin = account("site-super-admin");
