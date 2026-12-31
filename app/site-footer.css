@@ -122,6 +122,19 @@ body:has(> .foot-full) {
   padding: 19px 0;
   font-size: 13px;
 }
+.foot-legal {
+  display: flex;
+  gap: 18px;
+}
+.foot-legal a {
+  padding: 10px 0;
+  color: white;
+}
+.foot-legal a:hover {
+  color: #ffda94;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .foot-content + .foot-base {
   border-top: 1px solid #ffffff30;
   padding: 16px 0;
@@ -199,7 +212,7 @@ body:has(> .foot-full) {
     padding: 12px 0;
   }
   .foot-top {
-    grid-area: 1 / 2 / 3 / 3;
+    grid-area: 1 / 2 / 4 / 3;
     align-self: center;
   }
 }
