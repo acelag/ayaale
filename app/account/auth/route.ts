@@ -68,6 +68,86 @@ async function finish(role: Role, user?: User) {
   res.cookies.set(accountCookie, sign(accountCookie, role, id, ttl), { ...options, maxAge: ttl });
   return res;
 }
+/**
+ * With these, people go straight from Ayaale to Google and back, so Google names ayaale.com.
+ * Without them, sign-in goes through Supabase, whose address Google then shows instead.
+ */
+function googleClient() {
+  const id = process.env.GOOGLE_CLIENT_ID?.trim(),
+    secret = process.env.GOOGLE_CLIENT_SECRET?.trim();
+  return id && secret ? { id, secret } : null;
+}
+/** Where Google sends people back. It must be listed, letter for letter, in Google's settings. */
+const googleReturn = (req: Request) =>
+  (process.env.NODE_ENV === "production"
+    ? "https://ayaale.com"
+    : "http://" + req.headers.get("host")) + "/account/auth";
+/** Values only the browser that started can match, made from the secret in its cookie. */
+const proof = (kind: "state" | "nonce", verifier: string) =>
+  createHash("sha256")
+    .update(kind + ":" + verifier)
+    .digest("base64url");
+function askGoogle(client: { id: string }, req: Request, verifier: string, challenge: string) {
+  const params = new URLSearchParams({
+    client_id: client.id,
+    redirect_uri: googleReturn(req),
+    response_type: "code",
+    scope: "openid email profile",
+    state: proof("state", verifier),
+    // Google gets a coded form. Supabase checks it against the original.
+    nonce: createHash("sha256").update(proof("nonce", verifier)).digest("hex"),
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+    prompt: "select_account",
+  });
+  return redirect("https://accounts.google.com/o/oauth2/v2/auth?" + params);
+}
+/** Google's answer: swaps its code for proof of who this is, which Supabase then checks. */
+async function finishGoogle(req: Request, answer: URLSearchParams) {
+  const flow = await startedFlow();
+  if (!flow) return redirect("/account?status=elsewhere");
+  const client = googleClient();
+  if (!client) return fail(flow.role, "google");
+  if (answer.get("state") !== proof("state", flow.verifier)) return fail(flow.role, "expired");
+  // They pressed Cancel, so there is nothing to explain.
+  if (answer.get("error") === "access_denied") return redirect("/account?role=" + flow.role);
+  const code = answer.get("code");
+  if (!code || code.length > 2048) return fail(flow.role, "expired");
+  try {
+    const swap = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      body: new URLSearchParams({
+        client_id: client.id,
+        client_secret: client.secret,
+        code,
+        code_verifier: flow.verifier,
+        grant_type: "authorization_code",
+        redirect_uri: googleReturn(req),
+      }),
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(15000),
+    });
+    const tokens = await swap.json();
+    if (!swap.ok || typeof tokens.id_token !== "string") {
+      console.error("Google sign-in refused", swap.status, String(tokens.error ?? "").slice(0, 60));
+      return fail(flow.role, tokens.error === "invalid_grant" ? "expired" : "offline");
+    }
+    const response = await auth("/token?grant_type=id_token", {
+      provider: "google",
+      id_token: tokens.id_token,
+      access_token: tokens.access_token,
+      nonce: proof("nonce", flow.verifier),
+    });
+    if (!response.ok) {
+      console.error("Google sign-in not accepted by Supabase", response.status);
+      return fail(flow.role, "offline");
+    }
+    return await finish(flow.role, (await response.json()).user);
+  } catch {
+    return fail(flow.role, "offline");
+  }
+}
 /** Signs in someone testing the site, with the username and password from Super Admin. */
 async function signInTester(username: string, password: string, ip: string) {
   const back = (status: string) => redirect("/account?test=1&status=" + status);
@@ -139,7 +219,9 @@ export async function POST(req: Request) {
   });
   let res;
   let sentTo = "";
-  if (provider === "google") {
+  const client = provider === "google" ? googleClient() : null;
+  if (client) res = askGoogle(client, req, verifier, challenge);
+  else if (provider === "google") {
     params.set("provider", "google");
     try {
       const response = await fetch(base + "/settings", {
@@ -178,8 +260,11 @@ export async function POST(req: Request) {
   return res;
 }
 export async function GET(req: Request) {
+  const answer = new URL(req.url).searchParams;
+  // Only Google's own answer has a state. The rest come from Supabase or an emailed link.
+  if (answer.has("state")) return finishGoogle(req, answer);
   const flow = await startedFlow();
-  const code = new URL(req.url).searchParams.get("code");
+  const code = answer.get("code");
   // Often the mail app's own browser, which knows nothing of the sign-in or who asked.
   if (!flow) return redirect("/account?status=elsewhere");
   if (!code || code.length > 1024) return fail(flow.role, "expired");
