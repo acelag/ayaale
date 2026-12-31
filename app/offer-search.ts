@@ -2,7 +2,7 @@ import type { Hotel } from "./card";
 import { stayPlan } from "./meal-badge";
 import { knownPlaces } from "./offer-locations";
 import { plain } from "./plain";
-import { soldLabel } from "./offer-sold";
+import { soldLabel, suits } from "./offer-sold";
 
 // Words that say nothing about which offer is wanted.
 const filler = new Set(
@@ -135,17 +135,31 @@ function details(h: Hotel) {
   ].join("|");
 }
 
+/** Takes the size of a group out of a search, as in "villa for 8" or "10 pax". */
+export function party(text: string) {
+  const size =
+    /\b(\d{1,3})\s*(?:pax|guests?|people|persons?|adults?|travell?ers?|friends)\b|\b(?:for|group of)\s+(\d{1,3})\b(?!\s*(?:days?|nights?))/i;
+  const found = size.exec(text);
+  return {
+    guests: Number(found?.[1] ?? found?.[2] ?? 0),
+    // "People" may still follow, as in "for 8 friends", and says nothing more.
+    rest: found ? text.replace(found[0], " ") : text,
+  };
+}
+
 /**
  * Finds the offers that fit every word typed, or null when there is nothing to search for.
  * Spelling is only corrected for words that match no offer and are not a real place, so
  * Matara never turns into Matale.
  */
 export function searchOffers(text: string, offers: Hotel[]): Set<string> | null {
-  const words = plain(text.replace(/\b(b\s*&\s*b|bnb)\b/gi, "bed breakfast"))
+  const { guests, rest } = party(text);
+  const words = plain(rest.replace(/\b(b\s*&\s*b|bnb)\b/gi, "bed breakfast"))
     .split(" ")
     .filter((word) => word && !filler.has(word));
-  if (!words.length) return null;
-  const rows = offers.map((h) => ({ id: h.id, text: details(h) }));
+  if (!words.length && !guests) return null;
+  const rows = offers.filter((h) => suits(h, guests)).map((h) => ({ id: h.id, text: details(h) }));
+  if (!words.length) return new Set(rows.map((row) => row.id));
   // Short words and names must start a word, so Galle skips Kegalle and "eat" skips "retreat".
   const starts = (row: string, word: string) =>
     row.includes("|" + word) || row.includes(" " + word);

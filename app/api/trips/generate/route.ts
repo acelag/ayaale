@@ -3,7 +3,7 @@ import { buildCatalogue } from "../../../map/catalogue";
 import { createHash } from "node:crypto";
 import { member } from "../../../account/session";
 import { allowed, settings } from "../../../gate";
-import { guideOK, interests, isCity } from "../../../trips/sri-lanka";
+import { guideOK, inReach, interests, isCity } from "../../../trips/sri-lanka";
 import { categories } from "../../../trips/model";
 const recent: { account: string; at: number }[] = [];
 async function reserve(id: string) {
@@ -101,8 +101,8 @@ export async function POST(req: Request) {
   if (!spots) return fail(503);
   const catalogue = spots.filter((s) =>
     day === null
-      ? stops.includes(s.area)
-      : s.area === stops[Math.floor((day * stops.length) / days)],
+      ? stops.some((stop: string) => inReach(stop, s))
+      : inReach(stops[Math.floor((day * stops.length) / days)], s),
   );
   if (!catalogue.length) return fail(400);
   const context = schedule.map(

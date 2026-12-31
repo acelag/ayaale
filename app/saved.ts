@@ -1,7 +1,12 @@
-import { useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 
-const key = "ayaale.saved";
-const endedKey = key + ".ended";
+const guestKey = "ayaale.saved";
+// Signed-in people have their own list here, so two people can share a phone.
+let account = "";
+const key = () => guestKey + (account && "." + account);
+const endedKey = () => key() + ".ended";
+/** Set while the account hasn't got the latest list, such as without a connection. */
+const waitingKey = () => key() + ".waiting";
 const changed = "ayaale:saved";
 // Used when the browser blocks storage, so saving still works until the page closes.
 const memory = new Map<string, string>();
@@ -34,16 +39,58 @@ export function parse(raw: string): string[] {
   } catch {}
   return [];
 }
-export const savedIds = () => parse(read(key));
+export const savedIds = () => parse(read(key()));
 export function toggleSaved(id: string) {
   const ids = savedIds();
-  write(key, ids.includes(id) ? ids.filter((n) => n !== id) : [...ids, id]);
+  write(key(), ids.includes(id) ? ids.filter((n) => n !== id) : [...ids, id]);
+  if (account) send();
+}
+let timer: ReturnType<typeof setTimeout> | undefined;
+/** Sends the list to the account, once a run of presses is over. */
+function send() {
+  const owner = account;
+  write(waitingKey(), ["yes"]);
+  clearTimeout(timer);
+  timer = setTimeout(async () => {
+    if (owner !== account) return;
+    // The newest are kept if there are ever too many.
+    const ids = savedIds().slice(-200);
+    try {
+      const r = await fetch("/api/saved", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ account: owner, ids }),
+        keepalive: true,
+      });
+      if (r.ok && owner === account && JSON.stringify(ids) === JSON.stringify(savedIds()))
+        write(waitingKey(), []);
+    } catch {}
+  }, 400);
+}
+/** Shows the list of whoever is signed in, and adds what was saved before signing in. */
+export async function openSaved(id: string) {
+  if (id === account) return;
+  account = id;
+  window.dispatchEvent(new Event(changed));
+  if (!id) return;
+  try {
+    const r = await fetch("/api/saved", { cache: "no-store" });
+    if (!r.ok) return;
+    const data: { account: string; ids: string[] } = await r.json();
+    if (data.account !== id || id !== account) return;
+    const waiting = parse(read(waitingKey())).length > 0;
+    const guest = parse(read(guestKey));
+    const ids = [...new Set([...(waiting ? savedIds() : data.ids), ...guest])];
+    write(key(), ids);
+    if (guest.length) write(guestKey, []);
+    if (waiting || guest.some((n) => !data.ids.includes(n))) send();
+  } catch {}
 }
 /** Notes which saved offers are over, so the menu count matches the Saved page. */
 export function noteEnded(live: string[]) {
   const current = new Set(live);
   write(
-    endedKey,
+    endedKey(),
     savedIds().filter((id) => !current.has(id)),
   );
 }
@@ -56,10 +103,10 @@ function subscribe(update: () => void) {
     window.removeEventListener("storage", update);
   };
 }
-function useIds(name: string) {
+function useIds(name: () => string) {
   const raw = useSyncExternalStore(
     subscribe,
-    () => read(name),
+    () => read(name()),
     () => "[]",
   );
   return useMemo(() => parse(raw), [raw]);
@@ -69,4 +116,7 @@ export function useSavedCount() {
   const saved = useIds(key);
   const ended = useIds(endedKey);
   return saved.filter((id) => !ended.includes(id)).length;
+}
+export function useSavedAccount(id = "") {
+  useEffect(() => void openSaved(id), [id]);
 }

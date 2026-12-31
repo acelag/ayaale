@@ -21,6 +21,12 @@ function Place({ title, select }: { title: string; select: (id: string) => void 
         {title}
         <input
           value={query}
+          // Typed but not chosen, a town would otherwise be left out without a word.
+          ref={(box) =>
+            box?.setCustomValidity(
+              query.trim() ? "Choose a town from the list, or clear this box." : "",
+            )
+          }
           autoComplete="off"
           placeholder="Kandy, මහනුවර, கண்டி…"
           onChange={(e) => set(e.target.value)}
@@ -40,7 +46,9 @@ function Place({ title, select }: { title: string; select: (id: string) => void 
               {c.name} · {c.si} · {c.ta}
             </button>
           ))}
-          {!matches.length && <small>No match in our Sri Lanka catalogue.</small>}
+          {!matches.length && (
+            <small>We don’t know this town yet. Try the nearest larger one.</small>
+          )}
         </div>
       )}
     </div>

@@ -89,7 +89,19 @@ for (const c of cities)
     assert.deepEqual(late(trip), [], c.name + " by " + mode);
     assert(trip.items.every((i) => Number(i.time.slice(0, 2)) < 24));
   }
-console.log("Passed catalogue, 45 route scenarios, spending and day isolation");
+// Beach towns use the sights within a day trip, and other towns keep to their own.
+const { inReach } = require("../app/trips/sri-lanka.ts");
+const reached = (id) => spots.filter((x) => inReach(id, x)).map((x) => x.area);
+assert(reached("unawatuna").includes("galle") && !reached("unawatuna").includes("ella"));
+assert.deepEqual([...new Set(reached("galle"))], ["galle"]);
+assert.equal(reached("jaffna").length, 0);
+const quiet = foundation({ ...guide, stops: ["jaffna"] }, "2027-01-10", 2, 2, 0, []);
+assert(
+  generateDay(quiet, 1, "", undefined, [], true).some((i) => i.title === "Free time in Jaffna"),
+);
+console.log(
+  "Passed catalogue, " + cities.length * 5 + " route scenarios, spending and day isolation",
+);
 let user = null,
   order = [];
 const loader = Module._load;

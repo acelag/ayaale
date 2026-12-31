@@ -13,6 +13,7 @@ function contents(s: Summary) {
     s.joined && "Your place in " + count(s.joined, "trip") + " shared by other people",
     s.hotel && "Your hotel’s profile, logo and photos",
     s.offers && count(s.offers, "offer") + ", which guests will no longer see",
+    "Your saved offers",
     "Your sign-in" + (s.email && ", " + s.email),
   ].filter(Boolean);
 }

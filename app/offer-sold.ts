@@ -29,6 +29,9 @@ export function soldLabel(h: Offer) {
     count(h.sold.guests, "guest")
   );
 }
+/** What is on offer, for lists that show several from one place. */
+export const offerLine = (h: Offer & { room: string }) =>
+  [h.room, soldLabel(h)].filter(Boolean).join(" · ");
 /** The price's choice, tidied, or null if it can't be right. */
 export function cleanSold(kind: string | undefined, value: unknown): Sold | undefined | null {
   if (value === undefined || value === null) return undefined;
@@ -40,4 +43,11 @@ export function cleanSold(kind: string | undefined, value: unknown): Sold | unde
   if (by !== "package") return null;
   if (!stays({ kind })) return { by, guests };
   return whole(nights, mostNights) ? { by, guests, nights } : null;
+}
+/** Whether a group of this size can take the offer. Rooms can be booked together. */
+export function suits(h: Offer & { terms?: { min?: number; max?: number } }, guests: number) {
+  if (!guests) return true;
+  if (h.terms?.min && guests < h.terms.min) return false;
+  if (h.terms?.max && guests > h.terms.max) return false;
+  return !h.sold || guests <= h.sold.guests;
 }

@@ -95,6 +95,75 @@ export const cities = (
       [7.25, 80.346],
       "https://kegalle.mc.gov.lk/about-us/",
     ],
+    // Towns without sights of their own in our list. Days there use what is within reach.
+    ["unawatuna", "Unawatuna", "උණවටුන", "உனவட்டுன", "unawatune unavatuna", [6.0174, 80.2489], ""],
+    ["mirissa", "Mirissa", "මිරිස්ස", "மிரிஸ்ஸ", "mirisa", [5.9483, 80.4716], ""],
+    ["hikkaduwa", "Hikkaduwa", "හික්කඩුව", "ஹிக்கடுவ", "hikkaduva hikaduwa", [6.1395, 80.1063], ""],
+    ["bentota", "Bentota", "බෙන්තොට", "பெந்தோட்டை", "benthota bentotta", [6.4189, 80.006], ""],
+    ["weligama", "Weligama", "වැලිගම", "வெலிகம", "weligame", [5.973, 80.4228], ""],
+    ["tangalle", "Tangalle", "තංගල්ල", "தங்காலை", "tangalla thangalle", [6.0243, 80.7941], ""],
+    ["matara", "Matara", "මාතර", "மாத்தறை", "mathara", [5.9495, 80.5304], ""],
+    ["negombo", "Negombo", "මීගමුව", "நீர்கொழும்பு", "migamuwa meegamuwa", [7.1955, 79.8573], ""],
+    ["kalutara", "Kalutara", "කළුතර", "களுத்துறை", "kaluthara", [6.5854, 79.9607], ""],
+    ["wadduwa", "Wadduwa", "වාද්දුව", "வாத்துவ", "waduwa", [6.6363, 79.9528], ""],
+    ["kitulgala", "Kitulgala", "කිතුල්ගල", "கித்துல்கல", "kithulgala", [6.9898, 80.4271], ""],
+    ["haputale", "Haputale", "හපුතලේ", "ஹப்புத்தளை", "haputhale", [6.7654, 80.9526], ""],
+    ["badulla", "Badulla", "බදුල්ල", "பதுளை", "badula", [6.9934, 81.055], ""],
+    [
+      "trincomalee",
+      "Trincomalee",
+      "ත්‍රිකුණාමලය",
+      "திருகோணமலை",
+      "trinco trikunamalaya",
+      [8.5874, 81.2152],
+      "",
+    ],
+    [
+      "arugam-bay",
+      "Arugam Bay",
+      "ආරුගම්බේ",
+      "அறுகம்பை",
+      "arugambay pottuvil",
+      [6.8404, 81.8368],
+      "",
+    ],
+    [
+      "batticaloa",
+      "Batticaloa",
+      "මඩකලපුව",
+      "மட்டக்களப்பு",
+      "madakalapuwa batti",
+      [7.731, 81.6747],
+      "",
+    ],
+    ["jaffna", "Jaffna", "යාපනය", "யாழ்ப்பாணம்", "yapanaya yalpanam", [9.669, 80.027], ""],
+    [
+      "polonnaruwa",
+      "Polonnaruwa",
+      "පොළොන්නරුව",
+      "பொலன்னறுவை",
+      "polonnaruva",
+      [7.9619, 80.9952],
+      "",
+    ],
+    [
+      "tissamaharama",
+      "Tissamaharama",
+      "තිස්සමහාරාමය",
+      "திஸ்ஸமகாராம",
+      "tissa yala",
+      [6.2792, 81.2877],
+      "",
+    ],
+    [
+      "hambantota",
+      "Hambantota",
+      "හම්බන්තොට",
+      "அம்பாந்தோட்டை",
+      "hambanthota",
+      [6.1429, 81.1212],
+      "",
+    ],
   ] as Entry[]
 ).map(([id, name, si, ta, aliases, pin, url]) => ({
   id,
@@ -202,6 +271,12 @@ export const spots = (
   id: area + "-" + title.toLowerCase().replace(/[^a-z]+/g, "-"),
 }));
 export const km = (a: Point, b: Point) => Math.hypot(111 * (a[0] - b[0]), 110 * (a[1] - b[1]));
+const ownSights = new Set(spots.map((s) => s.area));
+/** How far a day trip goes, in km, from a town that has no sights listed for it. */
+const reach = 30;
+/** Whether a sight belongs in a town's days. */
+export const inReach = (area: string, s: { area: string; pin: Point }) =>
+  s.area === area || (!ownSights.has(area) && km(city(area).pin, s.pin) <= reach);
 
 // Optional venue leads only. Never used for package prices or route coordinates.
 export const restaurants: Record<string, [string, string]> = {

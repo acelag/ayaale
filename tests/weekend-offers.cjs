@@ -45,6 +45,18 @@ assert.deepEqual(
   ]),
   ["friday"],
 );
+// Days a hotel leaves out: no Fridays or Saturdays, or a listed date.
+const long2 = "2027-02-01T00:00";
+assert.deepEqual(
+  find([
+    offer("weekdays", "Stays", long2, { terms: { weekdays: [5, 6] } }),
+    offer("closed", "Stays", long2, { terms: { excluded: "2027-01-16" } }),
+    offer("sunday-ok", "Day Outs", long2, { terms: { weekdays: [5, 6] } }),
+    offer("one-night", "Stays", long2, { sold: { by: "package", guests: 2, nights: 1 } }),
+    offer("week", "Stays", long2, { sold: { by: "package", guests: 2, nights: 7 } }),
+  ]),
+  ["one-night", "sunday-ok"],
+);
 // Sri Lanka dates, not UTC: 00:30 on Friday there is still Thursday in UTC.
 assert.deepEqual(find([offer("early", "Day Outs", "2027-01-15T00:30")]), ["early"]);
 // Start dates

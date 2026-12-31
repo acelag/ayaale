@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { useSavedCount } from "./saved";
+import { useSavedAccount, useSavedCount } from "./saved";
 import "./navigation.css";
 
 const paths = {
@@ -49,11 +49,15 @@ let logoSettled = false;
 
 export default function Navigation({
   role,
+  account,
   preview,
 }: {
   role: "guest" | "hotel" | "super" | "traveller";
+  /** Whose saved offers to show, if anyone is signed in. */
+  account?: string;
   preview: boolean;
 }) {
+  useSavedAccount(account);
   const [settling] = useState(() => !logoSettled);
   useEffect(() => {
     logoSettled = true;

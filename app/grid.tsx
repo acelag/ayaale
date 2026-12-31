@@ -85,7 +85,9 @@ export default function Grid({ onlySaved, first }: { onlySaved: boolean; first?:
     q,
     show,
     dates: when,
+    guests: party,
   } = readFilters(params);
+  const guests = Number(party);
   const shown = Number(show);
   function change(changes: Parameters<typeof withFilters>[1]) {
     window.history.replaceState(null, "", withFilters(window.location.href, changes));
@@ -164,11 +166,12 @@ export default function Grid({ onlySaved, first }: { onlySaved: boolean; first?:
     area: category,
     district: selected,
     dates,
+    guests,
     found: searchOffers(query, everything),
   };
   const local = matching(
     everything,
-    { ...wanted, found: null, dates: null },
+    { ...wanted, found: null, dates: null, guests: 0 },
     "type",
     "meal",
     "area",
@@ -191,6 +194,7 @@ export default function Grid({ onlySaved, first }: { onlySaved: boolean; first?:
           area: { area: "All offers" },
           district: { district: [] },
           dates: { dates: "" },
+          guests: { guests: "" },
         }[part],
       );
   }
@@ -222,7 +226,7 @@ export default function Grid({ onlySaved, first }: { onlySaved: boolean; first?:
           <Featured
             browse={() => {
               clearQuery();
-              change({ type: "All", meal: "", area: "All offers", dates: "" });
+              change({ type: "All", meal: "", area: "All offers", dates: "", guests: "" });
             }}
             banners={banners}
             offers={featured}
@@ -368,7 +372,9 @@ export default function Grid({ onlySaved, first }: { onlySaved: boolean; first?:
               value={when}
               dates={dates}
               today={today}
+              guests={guests}
               change={(value) => change({ dates: value })}
+              changeGuests={(n) => change({ guests: n ? String(n) : "" })}
               close={closeDates}
             />
             <details
@@ -517,7 +523,14 @@ export default function Grid({ onlySaved, first }: { onlySaved: boolean; first?:
               onClick={() => {
                 if (onlySaved) return router.push("/");
                 clearQuery();
-                change({ type: "All", meal: "", area: "All offers", dates: "", district: [] });
+                change({
+                  type: "All",
+                  meal: "",
+                  area: "All offers",
+                  dates: "",
+                  guests: "",
+                  district: [],
+                });
               }}
             >
               Browse all offers

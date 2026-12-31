@@ -4,6 +4,7 @@ import Link from "next/link";
 import AboutPrice from "../about-price";
 import { useState } from "react";
 import { money, offerPath, price, unit, validity, type Hotel } from "../card";
+import { offerLine } from "../offer-sold";
 import { useOffers } from "../use-offers";
 import { breakKey, rangeLabel, type LongWeekend } from "./long-weekends";
 import { currentOffers, shortList, weekendOffers } from "./weekend-offers";
@@ -19,12 +20,13 @@ function Offer({ h, now }: { h: Hotel; now: number }) {
         <span className="cal-offer-info">
           <small>
             {h.kind ?? "Stays"}
-            {h.sample ? " · Sample" : ""} · {h.city}
+            {h.sample ? " · Sample" : h.test ? " · Test" : ""} · {h.city}
           </small>
           <strong>
             <HotelLogo logo={h.logo} size={24} />
             {h.name}
           </strong>
+          <small>{offerLine(h)}</small>
           <span>
             <b>LKR {money(price(h))}</b> / {unit(h)} · {h.discount}% off
             <AboutPrice lkr={price(h)} />

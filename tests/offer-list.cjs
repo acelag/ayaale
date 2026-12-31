@@ -26,7 +26,15 @@ const offers = [
   offer("c", "Dining", "City", "Colombo"),
   offer("d", "Day Outs", "Beach", "Galle"),
 ];
-const all = { type: "All", meal: "", area: "All offers", district: [], dates: null, found: null };
+const all = {
+  type: "All",
+  meal: "",
+  area: "All offers",
+  district: [],
+  dates: null,
+  guests: 0,
+  found: null,
+};
 const ids = (wanted, ...without) =>
   matching(offers, { ...all, ...wanted }, ...without).map((h) => h.id);
 
@@ -139,4 +147,31 @@ const search = (q) => [
 ];
 assert.deepEqual(search("villa for 10 pax"), ["v"]);
 assert.deepEqual(search("2 days package"), ["p"]);
+// A group of eight fits a villa for ten. Twelve don't.
+const { party } = require("../app/offer-search.ts");
+assert.deepEqual(
+  [search("villa for 8 people"), search("villa for 12"), search("8 pax")],
+  [["v"], [], ["v", "p", "t"]],
+);
+assert.deepEqual(
+  [party("villa for 8 people").guests, party("for 2 days").guests, party("Ella").guests],
+  [8, 0, 0],
+);
+const sizes = [
+  named("v", villa),
+  named("min", { kind: "Dining", terms: { min: 6 } }),
+  named("room", { kind: "Stays" }),
+];
+const fits = (guests) => matching(sizes, { ...all, guests }).map((h) => h.id);
+assert.deepEqual(
+  [fits(0), fits(2), fits(12)],
+  [
+    ["v", "min", "room"],
+    ["v", "room"],
+    ["min", "room"],
+  ],
+);
+const twelve = { ...all, type: "Stays", guests: 12, found: new Set(["v"]) };
+assert.equal(noMatches(twelve, "villa"), "No stays for 12 guests match “villa”.");
+assert.equal(rescue(sizes, twelve).part, "guests");
 console.log("Offer list checks passed");

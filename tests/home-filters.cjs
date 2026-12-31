@@ -25,6 +25,7 @@ const plain = {
   sort: "Ending soon",
   q: "",
   dates: "",
+  guests: "",
   show: "12",
 };
 
@@ -43,6 +44,7 @@ const picked = {
   sort: "Lowest price",
   q: "tea & view",
   dates: "2027-01-15_2027-01-17",
+  guests: "8",
   show: "24",
 };
 assert.deepEqual(readFilters(new URL(withFilters(home, picked)).searchParams), picked);
@@ -52,6 +54,8 @@ assert.equal(withFilters(withFilters(home, picked), plain), home);
 assert.equal(read("dates=weekend").dates, "weekend");
 for (const bad of ["x", "2027-02-30_2027-03-01", "2027-01-17_2027-01-15", "2027-01-01_2027-12-31"])
   assert.equal(read("dates=" + bad).dates, "");
+
+for (const bad of ["0", "-2", "1000", "x", "2.5"]) assert.equal(read("guests=" + bad).guests, "");
 
 // "Show more" survives Back, and any other change starts the list again.
 for (const bad of ["0", "-5", "1e3", "99999", "x"]) assert.equal(read("show=" + bad).show, "12");
@@ -104,4 +108,53 @@ localStorage.setItem = () => {
 };
 toggleSaved("2");
 assert.deepEqual(savedIds(), ["2"]);
-console.log("home filters and saved offers ok");
+
+// Signed in, people have a list of their own, kept with the account.
+const { openSaved } = require("../app/saved.ts");
+(async () => {
+  global.localStorage = store();
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const account = { kamal: ["1", "2"], sara: [] };
+  let signedIn = "kamal",
+    online = true;
+  global.fetch = async (_, { method, body } = {}) => {
+    if (!online) throw Error("offline");
+    if (method === "PUT") {
+      const data = JSON.parse(body);
+      if (data.account !== signedIn) return new Response(null, { status: 409 });
+      account[signedIn] = data.ids;
+    }
+    return Response.json({ account: signedIn, ids: account[signedIn] });
+  };
+  toggleSaved("9");
+  await openSaved("kamal");
+  assert.deepEqual(savedIds().sort(), ["1", "2", "9"], "what a guest saved comes along");
+  await wait(500);
+  assert.deepEqual(
+    account.kamal,
+    ["1", "2", "9"].filter((n) => savedIds().includes(n)),
+  );
+  signedIn = "sara";
+  await openSaved("sara");
+  assert.deepEqual(savedIds(), [], "someone else on this phone starts with their own");
+  toggleSaved("7");
+  await wait(500);
+  assert.deepEqual([account.sara, account.kamal.length], [["7"], 3]);
+  // Removed on another device.
+  await openSaved("");
+  assert.deepEqual(savedIds(), []);
+  account.sara = [];
+  await openSaved("sara");
+  assert.deepEqual(savedIds(), []);
+  // Saved without a connection, and sent later.
+  online = false;
+  toggleSaved("5");
+  await wait(500);
+  await openSaved("");
+  online = true;
+  await openSaved("sara");
+  assert.deepEqual(savedIds(), ["5"]);
+  await wait(500);
+  assert.deepEqual(account.sara, ["5"]);
+  console.log("home filters and saved offers ok");
+})();
