@@ -42,8 +42,11 @@ let known = false,
   brevoWorks = true;
 const mail = [],
   checks = [];
+const swaps = [],
+  handed = [];
+let googleSays = [{ id_token: "who", access_token: "pass" }];
 global.fetch = async (url, { body } = {}) => {
-  const data = body && JSON.parse(body);
+  const data = typeof body === "string" ? JSON.parse(body) : undefined;
   if (url.includes("/otp")) return Response.json({});
   if (url.includes("/verify")) {
     checks.push(data);
@@ -51,6 +54,15 @@ global.fetch = async (url, { body } = {}) => {
       ? Response.json({ user })
       : Response.json({ msg: "expired" }, { status: 403 });
   }
+  if (url === "https://oauth2.googleapis.com/token") {
+    swaps.push(Object.fromEntries(body));
+    return Response.json(...googleSays);
+  }
+  if (url.includes("/token?grant_type=id_token")) {
+    handed.push(data);
+    return Response.json({ user });
+  }
+  if (url.includes("/settings")) return Response.json({ external: { google: true } });
   if (url.includes("/token")) return Response.json({ user });
   if (url.includes("ayaale_hotel_accounts")) {
     const rows = known ? [] : [data];
@@ -74,8 +86,8 @@ const post = async (fields) =>
       }),
     )
   ).headers.get("location");
-const open = async () =>
-  (await GET(new Request("https://ayaale.com/account/auth?code=abc"))).headers.get("location");
+const open = async (answer = "code=abc") =>
+  (await GET(new Request("https://ayaale.com/account/auth?" + answer))).headers.get("location");
 
 test("sign-in works with a code or a link, and new hotels are announced once", async () => {
   assert.equal(await open(), "/account?status=elsewhere", "a link opened in another browser");
@@ -110,6 +122,56 @@ test("sign-in works with a code or a link, and new hotels are announced once", a
   for (let i = 0; i < 12; i++) last = await post({ provider: "code", code: "000000" });
   assert.equal(last, "/account?role=hotel&status=tries");
   assert(checks.length - before < 9, "guessing is cut off");
+});
+
+test("Google sign-in goes straight through ayaale.com once it is set up", async () => {
+  const { createHash } = require("node:crypto");
+  const hex = (text) => createHash("sha256").update(text).digest("hex");
+  // Until then it goes through Supabase, as before.
+  assert.match(
+    await post({ provider: "google" }),
+    /^https:\/\/auth\.invalid\/auth\/v1\/authorize\?/,
+  );
+  process.env.GOOGLE_CLIENT_ID = "client.example";
+  process.env.GOOGLE_CLIENT_SECRET = "hush";
+  const start = async () => new URL(await post({ provider: "google" }));
+  let asked = await start();
+  assert.equal(asked.origin + asked.pathname, "https://accounts.google.com/o/oauth2/v2/auth");
+  assert.equal(asked.searchParams.get("redirect_uri"), "https://ayaale.com/account/auth");
+  assert(!asked.href.includes("hush"), "the secret stays on the server");
+  const answer = (extra = "code=xyz") =>
+    open("state=" + encodeURIComponent(asked.searchParams.get("state")) + "&" + extra);
+  assert.equal(await answer(), "/admin");
+  const { code, code_verifier, client_secret, redirect_uri } = swaps.at(-1);
+  assert.equal(code + client_secret + redirect_uri, "xyzhushhttps://ayaale.com/account/auth");
+  const challenge = createHash("sha256").update(code_verifier).digest("base64url");
+  assert.equal(challenge, asked.searchParams.get("code_challenge"));
+  assert.equal(handed.at(-1).id_token, "who");
+  assert.equal(hex(handed.at(-1).nonce), asked.searchParams.get("nonce"));
+  assert(jar.has("ayaale-member") && !jar.has("ayaale-verification"));
+
+  // An answer that this browser didn't ask for goes no further.
+  const count = swaps.length;
+  assert.equal(await answer(), "/account?status=elsewhere", "used twice");
+  const old = asked;
+  asked = await start();
+  assert.notEqual(old.searchParams.get("state"), asked.searchParams.get("state"));
+  assert.equal(await open("state=guess&code=xyz"), "/account?role=hotel&status=expired");
+  assert.equal(await answer("error=access_denied"), "/account?role=hotel", "pressed Cancel");
+  assert.equal(await answer("error=other"), "/account?role=hotel&status=expired");
+  assert.equal(swaps.length, count);
+
+  const complain = console.error;
+  console.error = () => {};
+  googleSays = [{ error: "invalid_grant" }, { status: 400 }];
+  assert.equal(await answer(), "/account?role=hotel&status=expired");
+  googleSays = [{ error: "invalid_client" }, { status: 401 }];
+  assert.equal(await answer(), "/account?role=hotel&status=offline");
+  console.error = complain;
+  // An emailed link still works alongside it.
+  await post({ provider: "email", email });
+  assert.equal(await open(), "/admin");
+  delete process.env.GOOGLE_CLIENT_ID;
 });
 
 test("the approval email is safe and never gets in the way", async () => {
