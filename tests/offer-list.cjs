@@ -12,14 +12,21 @@ require.extensions[".ts"] = require.extensions[".tsx"] = (m, f) =>
     f,
   );
 const { matching, noMatches, rescue } = require("../app/offer-list.ts");
-const offer = (id, kind, category, district, meal = "") => ({ id, kind, category, district, meal });
+const offer = (id, kind, category, district, meal = "") => ({
+  id,
+  kind,
+  category,
+  district,
+  meal,
+  expires: Date.parse("2027-01-02T23:59+05:30"),
+});
 const offers = [
   offer("a", "Stays", "Hill country", "Kandy", "Half board"),
   offer("b", undefined, "Beach", "Galle", "Breakfast included"),
   offer("c", "Dining", "City", "Colombo"),
   offer("d", "Day Outs", "Beach", "Galle"),
 ];
-const all = { type: "All", meal: "", area: "All offers", district: [], found: null };
+const all = { type: "All", meal: "", area: "All offers", district: [], dates: null, found: null };
 const ids = (wanted, ...without) =>
   matching(offers, { ...all, ...wanted }, ...without).map((h) => h.id);
 
@@ -45,4 +52,42 @@ assert.equal(
 );
 // Nothing to suggest when no single filter is to blame.
 assert.equal(rescue(offers, { ...cityDayOuts, found: new Set() }), undefined);
+
+// Dates: a stay needs every night, and leaves on the last day. The rest need one of the days.
+const { datesLabel, datesValue, onDates, readDates } = require("../app/offer-dates.ts");
+const sriLanka = (s) => Date.parse(s + "+05:30");
+const on = (from, to, kind, extra) =>
+  onDates({ kind, expires: sriLanka("2027-01-02T23:59"), ...extra }, { from, to });
+assert(on("2027-01-01", "2027-01-03"), "Friday and Saturday night");
+assert(!on("2027-01-01", "2027-01-04"), "Sunday night is too late");
+assert(on("2027-01-02", "2027-01-02") && !on("2027-01-03", "2027-01-03"), "one day is one night");
+assert(on("2027-01-02", "2027-01-09", "Dining") && !on("2027-01-03", "2027-01-09", "Day Outs"));
+const later = { starts: sriLanka("2027-01-02T09:00") };
+assert(
+  !on("2027-01-01", "2027-01-03", "Stays", later) &&
+    on("2027-01-01", "2027-01-03", "Dining", later),
+);
+// Days the hotel leaves out: Saturdays, or a listed date.
+for (const terms of [{ weekdays: [6] }, { excluded: "2027-01-02" }]) {
+  assert(!on("2027-01-01", "2027-01-03", "Stays", { terms }));
+  assert(on("2027-01-01", "2027-01-02", "Stays", { terms }));
+  assert(!on("2027-01-02", "2027-01-03", "Day Outs", { terms }));
+}
+// This weekend, seen from each kind of day.
+const weekendFrom = (today) => Object.values(readDates("weekend", today)).join(" ");
+assert.equal(weekendFrom("2026-12-31"), "2027-01-02 2027-01-03");
+assert.equal(weekendFrom("2027-01-02"), "2027-01-02 2027-01-03");
+assert.equal(weekendFrom("2027-01-03"), "2027-01-03 2027-01-03");
+assert.equal(weekendFrom("2027-01-04"), "2027-01-09 2027-01-10");
+// Days that have passed are dropped, and an old link shows everything.
+assert.equal(readDates("2027-01-01_2027-01-05", "2027-01-03").from, "2027-01-03");
+assert.equal(readDates("2027-01-01_2027-01-05", "2027-01-06"), null);
+assert.equal(datesValue("2027-01-09", "2027-01-05"), "2027-01-09_2027-01-09");
+assert.equal(datesValue("", "2027-01-05"), "");
+assert.equal(datesLabel({ from: "2027-01-02", to: "2027-01-03" }), "2–3 Jan");
+assert.equal(datesLabel({ from: "2027-01-30", to: "2027-02-02" }), "30 Jan – 2 Feb");
+const tooLate = { ...all, type: "Stays", dates: { from: "2027-01-09", to: "2027-01-10" } };
+assert.deepEqual(ids(tooLate), []);
+assert.equal(noMatches(tooLate, ""), "No stays for 9–10 Jan.");
+assert.deepEqual(rescue(offers, tooLate), { part: "dates", label: "Any dates", count: 2 });
 console.log("Offer list checks passed");

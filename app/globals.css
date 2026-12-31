@@ -1241,14 +1241,21 @@ button:disabled {
   .offer-selects { width: 100%; display:grid; grid-template-columns: 1.15fr minmax(202px, 1fr); }
   .sort-picker { width: 100%; }
 }
+/* The dates get a row of their own where three would be a squeeze. */
+@media (max-width: 720px) {
+  .offer-selects .date-filter { grid-column: 1 / -1; grid-row: 1; }
+}
+@media (min-width: 721px) and (max-width: 850px) {
+  .offer-selects { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @media (max-width: 480px) {
   .offer-selects { grid-template-columns: 1fr; }
 }
-:is(.district-picker, .sort-picker) {position:relative;min-width:0}
-:is(.district-picker, .sort-picker) summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;background:white;border:1px solid #d5ded6;border-radius:10px;padding:0 12px;min-height:44px;height:100%;min-width:185px;font-weight:600;font-size:14px}
-:is(.district-picker, .sort-picker) summary::-webkit-details-marker{display:none}
-:is(.district-picker, .sort-picker) summary svg:last-child,.district-options span{margin-left:auto}
-:is(.district-picker, .sort-picker)[open] summary svg:last-child{transform:rotate(180deg)}
+:is(.district-picker, .date-filter, .sort-picker) {position:relative;min-width:0}
+:is(.district-picker, .date-filter, .sort-picker) summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;background:white;border:1px solid #d5ded6;border-radius:10px;padding:0 12px;min-height:44px;height:100%;min-width:185px;font-weight:600;font-size:14px}
+:is(.district-picker, .date-filter, .sort-picker) summary::-webkit-details-marker{display:none}
+:is(.district-picker, .date-filter, .sort-picker) summary svg:last-child,.district-options span{margin-left:auto}
+:is(.district-picker, .date-filter, .sort-picker)[open] summary svg:last-child{transform:rotate(180deg)}
 .sort-picker[open] summary {
   border-color: var(--green);
   color: var(--green);
@@ -1284,6 +1291,80 @@ button:disabled {
   font-weight: 700;
 }
 .district-picker[open] summary,.district-picker summary:has(+ .district-panel input:checked){border-color:var(--green);color:var(--green);background:#eef8f4}
+.date-filter:is([open], [data-chosen]) summary {
+  border-color: var(--green);
+  color: var(--green);
+  background: #eef8f4;
+}
+.date-filter summary:focus-visible,
+.date-panel button:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+.date-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 20;
+  width: min(340px, 90vw);
+  padding: 10px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 10px 35px #10392d21;
+}
+.date-quick button {
+  width: 100%;
+  min-height: 44px;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-weight: 500;
+}
+.date-quick button:hover {
+  background: #f4f7f6;
+}
+.date-quick button[aria-pressed="true"] {
+  color: var(--green);
+  background: #e8f5ef;
+  font-weight: 700;
+}
+.date-quick span {
+  font-size: 13px;
+  font-weight: 500;
+}
+.date-own {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+  padding: 12px 4px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 600;
+}
+.date-own .date-picker-trigger {
+  margin-top: 5px;
+}
+.date-own .date-picker-trigger:disabled {
+  opacity: 0.55;
+}
+.date-panel p {
+  margin: 10px 4px 2px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.date-panel .date-done {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 10px;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--green);
+  color: white;
+  font-weight: 600;
+}
 .district-panel{position:absolute;top:calc(100% + 6px);left:0;z-index:20;width:min(280px,90vw);background:white;border:1px solid var(--line);box-shadow:0 10px 35px #10392d21;border-radius:16px;padding:8px}
 .district-options{max-height:min(320px,40dvh);overflow:auto;overscroll-behavior:contain}
 .district-options label{display:flex;align-items:center;gap:10px;padding:8px 10px;border:0;cursor:pointer;font-size:14px}
@@ -1470,9 +1551,9 @@ dialog.call-dialog {
     flex-wrap: wrap;
     margin-top: 18px;
   }
-  /* Wide enough that only the two pickers fit beside it. */
+  /* Wide enough that only the three pickers fit beside it. */
   .offer-search {
-    flex: 1 1 calc(100% - 440px);
+    flex: 1 1 calc(100% - 640px);
     margin-right: 10px;
   }
   .offer-search input {
@@ -1494,6 +1575,23 @@ dialog.call-dialog {
   .stay-plans {
     width: 100%;
     margin-top: 16px;
+  }
+}
+@media (min-width: 851px) and (max-width: 1050px) {
+  .offer-search {
+    flex-basis: calc(100% - 560px);
+  }
+  .offer-selects {
+    gap: 8px;
+  }
+  .offer-selects summary {
+    min-width: 162px;
+  }
+  .sort-picker {
+    width: 186px;
+  }
+  .sort-picker summary svg:first-child {
+    display: none;
   }
 }
 @media (max-width: 850px) {
@@ -1600,6 +1698,9 @@ dialog.call-dialog {
   /* The open list uses the full width, not just its own half. */
   .offer-selects :is(.district-picker, .sort-picker) {
     position: static;
+  }
+  .date-panel {
+    width: 100%;
   }
   .offer-selects summary {
     min-width: 0;

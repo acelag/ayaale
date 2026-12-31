@@ -16,6 +16,9 @@ import { noteEnded, toggleSaved, useSaved } from "./saved";
 import { searchOffers } from "./offer-search";
 import { matching, noMatches, rescue, type Part, type Wanted } from "./offer-list";
 import { useOffers, type First } from "./use-offers";
+import DateFilter from "./date-filter";
+import { datesLabel, readDates } from "./offer-dates";
+import { localDate } from "./offer-terms";
 /** Says hello in each language once when it comes into view, then rests on Sinhala. */
 function Welcome() {
   const words = useRef<HTMLDivElement>(null);
@@ -49,6 +52,12 @@ export default function Grid({ onlySaved, first }: { onlySaved: boolean; first?:
     sortPicker.current.open = false;
     sortPicker.current.querySelector("summary")?.focus();
   }
+  const datePicker = useRef<HTMLDetailsElement>(null);
+  function closeDates() {
+    if (!datePicker.current) return;
+    datePicker.current.open = false;
+    datePicker.current.querySelector("summary")?.focus();
+  }
   function closePicker() {
     if (!picker.current) return;
     picker.current.open = false;
@@ -56,7 +65,9 @@ export default function Grid({ onlySaved, first }: { onlySaved: boolean; first?:
   }
   useEffect(() => {
     function outside(e: PointerEvent) {
-      for (const el of [picker.current, sortPicker.current]) {
+      // The calendar for choosing dates opens on top of the page.
+      if ((e.target as Element).closest("dialog")) return;
+      for (const el of [picker.current, datePicker.current, sortPicker.current]) {
         if (el?.open && !el.contains(e.target as Node)) el.open = false;
       }
     }
@@ -66,7 +77,15 @@ export default function Grid({ onlySaved, first }: { onlySaved: boolean; first?:
   function changeDistrict(values: string[]) {
     change({ district: values });
   }
-  const { type: kind, meal: plan, area: category, sort, q, show } = readFilters(params);
+  const {
+    type: kind,
+    meal: plan,
+    area: category,
+    sort,
+    q,
+    show,
+    dates: when,
+  } = readFilters(params);
   const shown = Number(show);
   function change(changes: Parameters<typeof withFilters>[1]) {
     window.history.replaceState(null, "", withFilters(window.location.href, changes));
@@ -131,6 +150,8 @@ export default function Grid({ onlySaved, first }: { onlySaved: boolean; first?:
   useEffect(() => {
     if (hotels) noteEnded(hotels.map((h) => h.id));
   }, [hotels, saved]);
+  const today = localDate(now);
+  const dates = readDates(when, today);
   const active = (hotels ?? []).filter((h) => h.expires > now);
   const everything = active.map((h) => ({
     ...h,
@@ -142,9 +163,16 @@ export default function Grid({ onlySaved, first }: { onlySaved: boolean; first?:
     meal: plan,
     area: category,
     district: selected,
+    dates,
     found: searchOffers(query, everything),
   };
-  const local = matching(everything, { ...wanted, found: null }, "type", "meal", "area");
+  const local = matching(
+    everything,
+    { ...wanted, found: null, dates: null },
+    "type",
+    "meal",
+    "area",
+  );
   // A district without offers keeps the banner, so the page doesn't jump.
   const nearby = featuredOffers(local, banners, now);
   const featured = nearby.length ? nearby : featuredOffers(everything, banners, now);
@@ -162,6 +190,7 @@ export default function Grid({ onlySaved, first }: { onlySaved: boolean; first?:
           meal: { meal: "" },
           area: { area: "All offers" },
           district: { district: [] },
+          dates: { dates: "" },
         }[part],
       );
   }
@@ -193,7 +222,7 @@ export default function Grid({ onlySaved, first }: { onlySaved: boolean; first?:
           <Featured
             browse={() => {
               clearQuery();
-              change({ type: "All", meal: "", area: "All offers" });
+              change({ type: "All", meal: "", area: "All offers", dates: "" });
             }}
             banners={banners}
             offers={featured}
@@ -217,7 +246,7 @@ export default function Grid({ onlySaved, first }: { onlySaved: boolean; first?:
                   : selected.length
                     ? ` in ${selected[0]}`
                     : ""
-              }`}
+              }${dates ? ` for ${datesLabel(dates)}` : ""}`}
           </p>
         </div>
         {/* In the order seen on computers. Smaller screens reorder it in globals.css. */}
@@ -334,6 +363,14 @@ export default function Grid({ onlySaved, first }: { onlySaved: boolean; first?:
                 </div>
               </div>
             </details>
+            <DateFilter
+              box={datePicker}
+              value={when}
+              dates={dates}
+              today={today}
+              change={(value) => change({ dates: value })}
+              close={closeDates}
+            />
             <details
               className="sort-picker"
               ref={sortPicker}
@@ -480,7 +517,7 @@ export default function Grid({ onlySaved, first }: { onlySaved: boolean; first?:
               onClick={() => {
                 if (onlySaved) return router.push("/");
                 clearQuery();
-                change({ type: "All", meal: "", area: "All offers", district: [] });
+                change({ type: "All", meal: "", area: "All offers", dates: "", district: [] });
               }}
             >
               Browse all offers
