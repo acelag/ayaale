@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { Account, Part } from "../api/users/directory";
+import type { Summary } from "../api/account/store";
+import { Dialog } from "../admin/parts";
 import HotelLogo from "../hotel-logo";
 import "./users.css";
 
@@ -51,6 +53,8 @@ export default function Users({
   const [data, setData] = useState<Directory>();
   const [revision, reload] = useState(0);
   const [error, fail] = useState(false);
+  const [deleting, setDeleting] = useState<Account>();
+  const [notice, setNotice] = useState("");
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/users", { cache: "no-store", signal: controller.signal })
@@ -66,6 +70,7 @@ export default function Users({
   }, [revision]);
   const refresh = () => {
     fail(false);
+    setNotice("");
     setView({ ...view, page: 0 });
     setData(undefined);
     reload((n) => n + 1);
@@ -128,6 +133,9 @@ export default function Users({
         <button onClick={refresh}>Refresh</button>
         <a href="#hotels">Manage hotels →</a>
       </div>
+      <p role="status" className="directory-notice">
+        {notice}
+      </p>
       {data.missing.length > 0 && (
         <p role="alert" className="directory-missing">
           Couldn’t load {new Intl.ListFormat("en-GB").format(data.missing)}. Some accounts or
@@ -149,6 +157,7 @@ export default function Users({
           <span>Status</span>
           <span>Joined</span>
           <span>Last sign-in</span>
+          <span />
         </div>
         <ul>
           {results.slice(from, from + pageSize).map((u) => (
@@ -208,6 +217,18 @@ export default function Users({
                 <small className="directory-mobile">Last sign-in</small>
                 {showDate(u.lastSeen)}
               </div>
+              <div>
+                {u.deletable && (
+                  <button
+                    className="directory-delete"
+                    aria-label={"Delete account: " + (u.email || u.name)}
+                    onClick={() => setDeleting(u)}
+                  >
+                    Delete
+                  </button>
+                )}
+                {u.tester && <a href="#testers">Testers</a>}
+              </div>
             </li>
           ))}
         </ul>
@@ -240,6 +261,128 @@ export default function Users({
         Accounts with both roles appear in both filters. Offer counts exclude samples. Dates use Sri
         Lanka time.
       </p>
+      {deleting && (
+        <DeleteAccount
+          account={deleting}
+          close={() => setDeleting(undefined)}
+          done={() => {
+            setDeleting(undefined);
+            setNotice((deleting.email || deleting.name) + " has been deleted.");
+            reload((n) => n + 1);
+          }}
+        />
+      )}
     </section>
+  );
+}
+
+const count = (n: number, one: string) => n + " " + one + (n === 1 ? "" : "s");
+async function ask(body: object) {
+  const res = await fetch("/api/users", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const value = await res.json();
+  if (!res.ok) throw Error(value.message);
+  return value;
+}
+/** Says exactly what will go, and waits for the word to be typed. */
+function DeleteAccount({
+  account,
+  close,
+  done,
+}: {
+  account: Account;
+  close: () => void;
+  done: () => void;
+}) {
+  const { id } = account;
+  const [holds, setHolds] = useState<Summary>();
+  const [typed, type] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  useEffect(() => {
+    let open = true;
+    ask({ action: "summary", id })
+      .then((value) => open && setHolds(value))
+      .catch((e: Error) => open && setProblem(e.message));
+    return () => {
+      open = false;
+    };
+  }, [id]);
+  async function remove() {
+    setBusy(true);
+    setProblem("");
+    try {
+      await ask({ action: "delete", id, confirm: typed });
+      done();
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : "Could not delete the account. Try again.");
+      setBusy(false);
+    }
+  }
+  return (
+    <Dialog title="Delete this account?" close={() => !busy && close()}>
+      <form
+        className="directory-dialog"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void remove();
+        }}
+      >
+        <p>
+          <strong>{account.email || account.name}</strong>
+        </p>
+        {holds ? (
+          <>
+            <p>This deletes, for good:</p>
+            <ul>
+              <li>their sign-in and saved offers</li>
+              {holds.trips > 0 && (
+                <li>
+                  {count(holds.trips, "trip")}
+                  {holds.shared > 0 && ", " + holds.shared + " shared with other people"}
+                </li>
+              )}
+              {holds.joined > 0 && (
+                <li>their place in {count(holds.joined, "trip")} shared by others</li>
+              )}
+              {holds.hotel && (
+                <li>
+                  their hotel’s profile
+                  {holds.offers > 0 && " and " + count(holds.offers, "offer")}
+                </li>
+              )}
+            </ul>
+            <p>It can’t be undone. They aren’t emailed, and the newsletter is separate.</p>
+            <label>
+              Type “delete” to confirm
+              <input
+                value={typed}
+                onChange={(e) => type(e.target.value)}
+                autoComplete="off"
+                autoCapitalize="none"
+                disabled={busy}
+              />
+            </label>
+          </>
+        ) : (
+          !problem && <p role="status">Checking what it holds…</p>
+        )}
+        {problem && <p role="alert">{problem}</p>}
+        <div className="ha-choices">
+          <button type="button" disabled={busy} onClick={close}>
+            Cancel
+          </button>
+          <button
+            className="danger"
+            disabled={busy || !holds || typed.trim().toLowerCase() !== "delete"}
+          >
+            {busy ? "Deleting…" : "Delete account"}
+          </button>
+        </div>
+      </form>
+    </Dialog>
   );
 }
