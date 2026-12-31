@@ -2,6 +2,7 @@ import BackToTop from "./back-to-top";
 import FooterBeach from "./footer-beach";
 import { Signup } from "./newsletter";
 import Link from "next/link";
+import { showLegal } from "./legal/details";
 import "./site-footer.css";
 
 export default function SiteFooter({ compact = false }: { compact?: boolean }) {
@@ -58,6 +59,12 @@ export default function SiteFooter({ compact = false }: { compact?: boolean }) {
         <div className="foot-base">
           <span>© {year} Ayaale</span>
           <span>Made in Sri Lanka</span>
+          {showLegal && (
+            <span className="foot-legal">
+              <Link href="/privacy">Privacy</Link>
+              <Link href="/terms">Terms</Link>
+            </span>
+          )}
           {!compact && <BackToTop />}
         </div>
       </div>

@@ -1,12 +1,17 @@
 import TestLogin from "../test-login";
 import Link from "next/link";
+import { startedFlow } from "./session";
 import "./account.css";
 const messages: Record<string, string> = {
-  sent: "Check your inbox. Open the link in this browser within one hour to finish signing in.",
+  sent: "",
+  wrong: "That code didn’t work. Check it, or ask for a new email below.",
+  tries: "Too many tries. Wait ten minutes, then ask for a new email.",
+  elsewhere:
+    "That link only works in the browser that asked for it, and only once. Ask for a new email here and finish in this browser.",
   google: "Google sign-in is not enabled yet. Continue with email instead.",
   delivery: "We couldn’t send a link. Check the address or try again later.",
   limit: "Too many requests. Wait a few minutes before requesting a new link.",
-  expired: "This sign-in link is invalid or expired. Start again in this browser.",
+  expired: "This sign-in has expired. Ask for a new email below.",
   email: "Enter a valid email address.",
   offline: "Sign-in is temporarily unavailable. Please try again.",
 };
@@ -18,6 +23,9 @@ export default async function Account({
 }) {
   const { role, status } = await searchParams;
   const hotel = role === "hotel";
+  const flow = ["sent", "wrong"].includes(status ?? "") ? await startedFlow() : null;
+  const email = flow?.email;
+  const roleField = <input type="hidden" name="role" value={hotel ? "hotel" : "traveller"} />;
   return (
     <main className="member">
       <Link className="wordmark" href="/">
@@ -33,13 +41,49 @@ export default async function Account({
             ? "Each account manages its own hotel offers."
             : "Access your private plans across devices. Guest trips stay in this browser until you import them."}
         </p>
-        {status && Object.hasOwn(messages, status) && (
+        {status && Object.hasOwn(messages, status) && messages[status] && (
           <div className="message" role="status">
             {messages[status]}
+            {status === "elsewhere" && !hotel && (
+              <>
+                {" "}
+                <Link href="/account?role=hotel&status=elsewhere">I’m a hotel owner</Link>
+              </>
+            )}
           </div>
         )}
+        {status === "sent" && !email && (
+          <div className="message" role="status">
+            Check your inbox for the email, or ask for a new one below.
+          </div>
+        )}
+        {email && (
+          <form method="post" action="/account/auth" className="code">
+            {roleField}
+            <label htmlFor="code">Code from the email</label>
+            <input
+              id="code"
+              name="code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9 \-]{6,14}"
+              title="The numbers from the email"
+              maxLength={14}
+              autoFocus
+              required
+            />
+            <button className="email" name="provider" value="code">
+              Sign in
+            </button>
+            <p>
+              Sent to <strong>{email}</strong>. It works for one hour. No code in the email? Open
+              its link in this browser instead.
+            </p>
+          </form>
+        )}
+        {email && <div className="divider">or start again</div>}
         <form method="post" action="/account/auth">
-          <input type="hidden" name="role" value={hotel ? "hotel" : "traveller"} />
+          {roleField}
           <button name="provider" value="google" formNoValidate>
             <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -61,7 +105,7 @@ export default async function Account({
         </form>
         <div className="divider">or</div>
         <form method="post" action="/account/auth">
-          <input type="hidden" name="role" value={hotel ? "hotel" : "traveller"} />
+          {roleField}
           <label htmlFor="address">Email address</label>
           <input
             id="address"
@@ -73,7 +117,7 @@ export default async function Account({
             required
           />
           <button className="email" name="provider" value="email">
-            Email me a sign-in link
+            {email ? "Send a new email" : "Email me a sign-in code"}
           </button>
         </form>
         <p>No password needed. New accounts are created when you verify your email.</p>

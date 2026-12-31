@@ -4,6 +4,8 @@ export type HotelAccount = {
   email: string | null;
   approved: boolean;
   created_at: string;
+  /** Only on this computer. The live site asks declinedHotels. */
+  declined?: boolean;
 };
 // The password login belongs to the site owner, so it never waits for approval.
 export const originalHotel = "original-hotel";
@@ -48,18 +50,20 @@ const blank = (id: string) => ({
   approved: false,
   created_at: new Date().toISOString(),
 });
-/** Records a hotel at sign-in. A known hotel keeps its approval. */
+/** Records a hotel at sign-in, and says if it is new. A known hotel keeps its approval. */
 export async function registerHotel(id: string, email: string) {
   if (production) {
-    await db(
+    const added = await db(
       "ayaale_hotel_accounts?on_conflict=id",
       { id, email },
       "resolution=ignore-duplicates,",
     );
-    return;
+    return Array.isArray(added) && added.length > 0;
   }
   const rows = await hotelAccounts();
-  if (!rows.some((r) => r.id === id)) saveLocal([{ ...blank(id), email }, ...rows]);
+  if (rows.some((r) => r.id === id)) return false;
+  saveLocal([{ ...blank(id), email }, ...rows]);
+  return true;
 }
 export async function setApproval(id: string, approved: boolean) {
   if (production) {
@@ -74,6 +78,35 @@ export async function setApproval(id: string, approved: boolean) {
   const row = rows.find((r) => r.id === id);
   if (row) row.approved = approved;
   else rows.unshift({ ...blank(id), approved });
+  saveLocal(rows);
+}
+/**
+ * Registrations that were turned down, or null until the database has the column for it.
+ * It is asked for separately, so approvals keep working without it.
+ */
+export async function declinedHotels(): Promise<Set<string> | null> {
+  try {
+    const rows: { id: string }[] = production
+      ? await db("ayaale_hotel_accounts?select=id&declined=is.true")
+      : (await hotelAccounts()).filter((r) => r.declined);
+    return new Set(rows.map((r) => r.id));
+  } catch {
+    return null;
+  }
+}
+export async function setDeclined(id: string, declined: boolean) {
+  if (production) {
+    await db(
+      "ayaale_hotel_accounts?on_conflict=id",
+      { id, declined },
+      "resolution=merge-duplicates,",
+    );
+    return;
+  }
+  const rows = await hotelAccounts();
+  const row = rows.find((r) => r.id === id);
+  if (row) row.declined = declined;
+  else rows.unshift({ ...blank(id), declined });
   saveLocal(rows);
 }
 export async function approvedHotels() {

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { Settings } from "./gate";
+import { complete } from "./legal/details";
 
 export const base = "https://ayaale.com";
 export type SeoConfig = {
@@ -43,8 +44,21 @@ export const builtins = {
       "Compare one amount in multiple currencies, including USD, LKR, MYR, THB, AUD and VND. Choose currencies and see daily exchange rates for your trip.",
   },
 };
+const legal = {
+  "/privacy": {
+    title: "Privacy | Ayaale",
+    description:
+      "What Ayaale collects when you browse, plan a trip or list a hotel, who handles it, and how to see or delete it.",
+  },
+  "/terms": {
+    title: "Terms | Ayaale",
+    description:
+      "The rules for using Ayaale: how offers and prices work, what the planning tools are for, and what we ask of hotels.",
+  },
+};
 export const routes = [
   ...Object.keys(builtins),
+  ...(complete ? Object.keys(legal) : []),
   ...(JSON.parse(process.env.AYAALE_PUBLIC_ROUTES || "[]") as string[]),
 ];
 export function copy(path: string, seo: SeoConfig, locked: boolean) {
@@ -56,6 +70,7 @@ export function copy(path: string, seo: SeoConfig, locked: boolean) {
         : seo.description || builtins["/"].description,
     };
   if (Object.hasOwn(builtins, path)) return builtins[path as keyof typeof builtins];
+  if (Object.hasOwn(legal, path)) return legal[path as keyof typeof legal];
   const name = path
     .split("/")
     .filter(Boolean)

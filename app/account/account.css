@@ -28,7 +28,7 @@
   background: #edf5eb;
   border-radius: 12px;
 }
-.member :is(button, input[type="email"]) {
+.member :is(button, input:not([type="hidden"])) {
   width: 100%;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -60,4 +60,12 @@
   font-size: 14px;
   font-weight: 600;
   text-decoration: underline;
+}
+.member .code input {
+  font-size: 22px;
+  letter-spacing: 0.2em;
+}
+.member .code p {
+  overflow-wrap: anywhere;
+  margin-bottom: 0;
 }

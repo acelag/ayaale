@@ -1,3 +1,22 @@
+.venue-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 18px;
+  margin-bottom: 18px;
+  padding: 8px 18px;
+  border-radius: 14px;
+  background: #fff2cf;
+  color: #6b430a;
+}
+.venue-preview a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: underline;
+}
 .venue-offer {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

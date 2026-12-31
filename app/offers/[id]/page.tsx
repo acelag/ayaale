@@ -2,6 +2,7 @@ import HotelLogo from "../../hotel-logo";
 import { weekdayNames } from "../../offer-terms";
 import LocationMap from "../../map/location-map";
 import { hotelProfile } from "../../api/hotel-profile/store";
+import { logoAddress } from "../../api/hotel-logo/logos";
 import { matchesVenue } from "../../hotel-profile";
 import { venuePoint } from "../../venue-point";
 import { districtFor } from "../../offer-locations";
@@ -15,22 +16,42 @@ import { GoogleAnalytics } from "../../google";
 import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { allowed, session, settings } from "../../gate";
+import Link from "next/link";
+import { allowed, hotelAccount, session, settings } from "../../gate";
 import ComingSoon from "../../coming-soon";
-import { publicOffers } from "../../api/offers/store";
+import { ownOffer, publicOffers } from "../../api/offers/store";
 import { money, price, unit, offerPath } from "../../card";
 import { AboutPriceLink } from "../../about-price";
 import Actions from "./actions";
 import BackLink from "./back-link";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> };
+/** What a hotel is told about its own offer when guests can't see it. */
+const reasons = {
+  Published: "Guests will see it once your hotel is approved.",
+  Scheduled: "Guests will see it from its start date.",
+  Paused: "This offer is paused, so guests can’t see it.",
+  Expired: "This offer has ended, so guests can’t see it.",
+};
 const lookup = cache(async (id: string) => {
   if (!/^[a-zA-Z0-9_-]{1,80}$/.test(id)) return null;
   const s = await settings();
-  if (!(await allowed(s))) return { locked: true as const, offline: !s, snowfall: s?.snowfall };
-  const h = (await publicOffers()).find((row) => row.id === id);
+  const now = Date.now();
+  const open = await allowed(s);
+  // A hotel can look at its own offer before anyone else can.
+  const own = await ownOffer(id, await hotelAccount(), now);
+  if (own && (own.hidden || !open)) {
+    const preview = !own.hidden
+      ? "Guests will see it when Ayaale opens."
+      : own.hidden === "Scheduled" && !own.approved
+        ? "Guests will see it from its start date, once your hotel is approved."
+        : reasons[own.hidden];
+    return { locked: false as const, h: own.h, site: s, privateView: true, now, preview };
+  }
+  if (!open) return { locked: true as const, offline: !s, snowfall: s?.snowfall };
+  const h = own?.h ?? (await publicOffers(now)).find((row) => row.id === id);
   if (!h) return null;
-  return { locked: false as const, h, site: s, privateView: !s || s.locked, now: Date.now() };
+  return { locked: false as const, h, site: s, privateView: !s || s.locked, now, preview: "" };
 });
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const data = await lookup((await params).id);
@@ -54,7 +75,7 @@ export default async function Offer({ params, searchParams }: Props) {
         error={data.offline ? "offline" : (await searchParams).error}
       />
     );
-  const { h, now } = data;
+  const { h, now, preview } = data;
   const plan = stayPlan(h);
   const saved = await hotelProfile(h.accountId ?? "original-hotel").catch(() => null);
   const profile = saved && matchesVenue(saved, h) ? saved : null;
@@ -73,7 +94,16 @@ export default async function Offer({ params, searchParams }: Props) {
     <>
       <SiteHeader preview={data.privateView} />
       <main className="py-6 md:py-10">
-        <BackLink key={h.id} id={h.id} />
+        {preview ? (
+          <p className="venue-preview" role="status">
+            <span>
+              <strong>Preview.</strong> {preview}
+            </span>
+            <Link href="/admin">Back to Hotel Admin</Link>
+          </p>
+        ) : (
+          <BackLink key={h.id} id={h.id} />
+        )}
         <article className="venue-offer">
           <div
             className="venue-cover bg-cover bg-center"
@@ -92,7 +122,7 @@ export default async function Offer({ params, searchParams }: Props) {
               {h.sample && " · Sample offer"} · {h.city}, Sri Lanka
             </div>
             <h1 className="my-3 text-3xl font-bold tracking-tight md:text-4xl">
-              <HotelLogo logo={profile?.logo} size={48} />
+              <HotelLogo logo={logoAddress(profile?.logo)} size={48} />
               {h.name}
             </h1>
             <div>
@@ -171,6 +201,7 @@ export default async function Offer({ params, searchParams }: Props) {
               }}
               now={now}
               owner={!!owner}
+              preview={!!preview}
             />
           </section>
           <section className="venue-location" aria-label="Location">

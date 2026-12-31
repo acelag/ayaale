@@ -6,7 +6,8 @@ import {
   writeFileSync,
   renameSync,
 } from "node:fs";
-import { hotelAccounts, originalHotel, type HotelAccount } from "../hotels/store";
+import { declinedHotels, hotelAccounts, originalHotel, type HotelAccount } from "../hotels/store";
+import { logoAddress } from "../hotel-logo/logos";
 import { read } from "../offers/store";
 import { uuid } from "../trips/store";
 import { localTesting } from "../../local-testing";
@@ -32,6 +33,7 @@ export type Account = {
   traveller: boolean;
   admin: boolean;
   approved?: boolean;
+  declined?: boolean;
   joined?: string;
   lastSeen?: string;
   confirmed?: boolean;
@@ -87,9 +89,10 @@ async function rows<T>(query: string) {
     if (items.length < 500) return all;
   }
 }
-async function sources(): Promise<[Login[], HotelAccount[], Profile[], Listing[], PlanOwner[]]> {
+/** Each part is read on its own, so one failure doesn't hide the others. */
+async function sources() {
   if (process.env.NODE_ENV === "production")
-    return Promise.all([
+    return Promise.allSettled([
       logins(),
       rows<HotelAccount>("ayaale_hotel_accounts?select=id,email,approved,created_at&order=id"),
       rows<Profile>(
@@ -119,11 +122,29 @@ async function sources(): Promise<[Login[], HotelAccount[], Profile[], Listing[]
   const test = "058ea343-293c-492a-9426-43c4532333f5";
   if (localTesting && !users.some((u) => u.id === test))
     users.push({ id: test, user_metadata: { name: "Test traveller" } });
-  return [users, await hotelAccounts(), profiles, await read(), trips];
+  return Promise.allSettled([
+    Promise.resolve(users),
+    hotelAccounts(),
+    Promise.resolve(profiles),
+    read() as Promise<Listing[]>,
+    Promise.resolve(trips),
+  ]);
 }
+const parts = ["sign-ins", "hotel approvals", "hotel profiles", "offers", "trips"] as const;
+export type Part = (typeof parts)[number];
 
 export async function directory() {
-  const [users, hotels, profiles, listings, trips] = await sources();
+  const [results, declined] = await Promise.all([sources(), declinedHotels()]);
+  const missing = parts.filter((_, i) => results[i].status === "rejected");
+  if (missing.length === parts.length) throw Error("Could not load accounts");
+  const rowsOf = <T>(r: PromiseSettledResult<T[]>) => (r.status === "fulfilled" ? r.value : []);
+  const users = rowsOf(results[0]),
+    hotels = rowsOf(results[1]),
+    profiles = rowsOf(results[2]),
+    listings = rowsOf(results[3]),
+    trips = rowsOf(results[4]);
+  // Without the full list of hotels, an account that isn't one can't be called a traveller.
+  const allHotels = !missing.includes("hotel approvals") && !missing.includes("hotel profiles");
   const byId = new Map<string, Account>();
   function account(id: string) {
     let user = byId.get(id);
@@ -156,6 +177,7 @@ export async function directory() {
     const row = account(h.id);
     row.hotel = true;
     row.approved = h.approved;
+    row.declined = !h.approved && !!declined?.has(h.id);
     row.email ||= h.email || "";
     row.joined ||= h.created_at;
   }
@@ -164,7 +186,7 @@ export async function directory() {
     row.hotel = true;
     row.name = p.name || row.name;
     row.location = [p.city, p.district].filter(Boolean).join(" · ");
-    if (p.logo?.startsWith("data:image/webp;base64,")) row.logo = p.logo;
+    row.logo = logoAddress(p.logo);
   }
   for (const offer of listings) {
     const row = account(offer.accountId || originalHotel);
@@ -182,13 +204,14 @@ export async function directory() {
     for (const id of trip.collaborators ?? []) if (byId.has(id)) account(id).traveller = true;
   }
   for (const row of byId.values()) {
-    if (!row.hotel) row.traveller = true;
-    row.name ||= row.hotel ? "Unnamed hotel" : "Traveller";
+    if (!row.hotel && allHotels) row.traveller = true;
+    row.name ||= row.hotel ? "Unnamed hotel" : row.traveller ? "Traveller" : "Unnamed account";
   }
   const admin = account("site-super-admin");
   admin.admin = true;
   admin.name = "Super Admin";
-  return Array.from(byId.values()).sort(
+  const accounts = Array.from(byId.values()).sort(
     (a, b) => (b.joined || "").localeCompare(a.joined || "") || a.name.localeCompare(b.name),
   );
+  return { users: accounts, missing };
 }

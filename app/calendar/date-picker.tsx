@@ -8,6 +8,28 @@ import "./date-picker.css";
 
 const breaks = longWeekends(false);
 const pad = (n: number) => String(n).padStart(2, "0");
+const steps: Record<string, number> = {
+  ArrowLeft: -1,
+  ArrowRight: 1,
+  ArrowUp: -7,
+  ArrowDown: 7,
+};
+/** The day a key leads to, or nothing for other keys. */
+function moved(iso: string, key: string) {
+  const d = new Date(iso + "T00:00:00Z");
+  const weekday = (d.getUTCDay() + 6) % 7;
+  if (key in steps) d.setUTCDate(d.getUTCDate() + steps[key]);
+  else if (key === "Home") d.setUTCDate(d.getUTCDate() - weekday);
+  else if (key === "End") d.setUTCDate(d.getUTCDate() + 6 - weekday);
+  else if (key === "PageUp" || key === "PageDown") {
+    const day = d.getUTCDate();
+    d.setUTCDate(1);
+    d.setUTCMonth(d.getUTCMonth() + (key === "PageUp" ? -1 : 1));
+    const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+    d.setUTCDate(Math.min(day, last));
+  } else return;
+  return d.toISOString().slice(0, 10);
+}
 const format = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Colombo",
   day: "numeric",
@@ -89,6 +111,9 @@ export default function DatePicker(props: Props) {
         onChange={() => {}}
         onInvalid={(e) => {
           e.preventDefault();
+          // An empty box before this one is asked about first.
+          const first = e.currentTarget.form?.querySelector(":invalid:not(fieldset)");
+          if (first && first !== e.currentTarget) return;
           if (!document.querySelector("dialog.date-picker[open]")) {
             trigger.current?.focus();
             setOpen(true);
@@ -133,7 +158,15 @@ function PickerDialog({
   const initial = value.slice(0, 10) || today;
   const first = initial < lower ? lower : upper && initial > upper ? upper : initial;
   const [date, setDate] = useState(first);
-  const [time, setTime] = useState(value.slice(11) || (required ? "23:59" : now.slice(11)));
+  const [typed, setTyped] = useState(first);
+  const keyed = useRef(false);
+  useEffect(() => {
+    // After an arrow key, focus follows to the new day, which may be in another month.
+    if (!keyed.current) return;
+    keyed.current = false;
+    dialog.current?.querySelector<HTMLElement>(`[data-date="${date}"]`)?.focus();
+  }, [date]);
+  const [time, setTime] = useState(value.slice(11) || (required ? "23:59" : "00:00"));
   const [monthIndex, showMonth] = useState(
     Number(first.slice(0, 4)) * 12 + Number(first.slice(5, 7)) - 1,
   );
@@ -145,10 +178,13 @@ function PickerDialog({
   const day = date.startsWith(prefix) ? Number(date.slice(8)) : 0;
   const selected = events.filter((e) => e.day === day);
   const stamp = timed ? date + "T" + time : date;
-  const invalid = stamp < min || (!!max && stamp > max);
+  const early = stamp < min,
+    late = !!max && stamp > max;
+  const ready = !early && !late && !!day && typed === date && (!timed || !!time);
   function go(iso: string) {
     showMonth(Number(iso.slice(0, 4)) * 12 + Number(iso.slice(5, 7)) - 1);
     setDate(iso);
+    setTyped(iso);
   }
   function save(iso: string) {
     dialog.current?.close();
@@ -199,18 +235,31 @@ function PickerDialog({
         </button>
       </div>
       {monthIndex > 0 && (
-        <MonthGrid
-          picker
-          year={year}
-          month={month}
-          today={today}
-          list={events}
-          breaks={breaks}
-          minimum={lower}
-          maximum={upper}
-          selected={day}
-          select={(d) => setDate(prefix + pad(d))}
-        />
+        <div
+          onKeyDown={(e) => {
+            const from = (e.target as HTMLElement).dataset.date;
+            const next = from && moved(from, e.key);
+            if (!next) return;
+            e.preventDefault();
+            const to = next < lower ? lower : upper && next > upper ? upper : next;
+            if (to === date) return;
+            keyed.current = true;
+            go(to);
+          }}
+        >
+          <MonthGrid
+            picker
+            year={year}
+            month={month}
+            today={today}
+            list={events}
+            breaks={breaks}
+            minimum={lower}
+            maximum={upper}
+            selected={day}
+            select={(d) => go(prefix + pad(d))}
+          />
+        </div>
       )}
       {supported ? (
         <div className="cal-key">
@@ -235,9 +284,30 @@ function PickerDialog({
         <small>Holiday data unavailable for {year}.</small>
       )}
       <div className="date-summary" aria-live="polite">
-        {Number(date.slice(8))} {months[Number(date.slice(5, 7)) - 1]} {date.slice(0, 4)}
-        {selected.map((e) => " · " + e.name).join("")}
+        {typed !== date
+          ? "Finish typing the date"
+          : day
+            ? `${day} ${months[month]} ${year}` + selected.map((e) => " · " + e.name).join("")
+            : `Choose a day in ${months[month]} ${year}`}
       </div>
+      <label className="date-row date-typed">
+        Or type the date
+        <input
+          type="date"
+          value={typed === date && !day ? "" : typed}
+          onChange={(e) => {
+            const iso = e.target.value;
+            // While the year is being typed it passes through values such as 0002.
+            if (/^20\d\d-/.test(iso)) go(iso);
+            else setTyped(iso);
+          }}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter") return;
+            e.preventDefault();
+            if (ready) save(stamp);
+          }}
+        />
+      </label>
       {timed && (
         <label className="date-row">
           Sri Lanka time
@@ -249,8 +319,11 @@ function PickerDialog({
           />
         </label>
       )}
-      {invalid && timed && min && (
-        <small role="alert">Choose an end time on or after {display(min)}.</small>
+      {!!day && (early || late) && (
+        <small role="alert">
+          Choose {timed ? "a time" : "a date"} on or {early ? "after" : "before"}{" "}
+          {display(early ? min : max)}.
+        </small>
       )}
       <div className="date-row">
         {!required && value && (
@@ -261,12 +334,7 @@ function PickerDialog({
         <button type="button" className="ml-auto" onClick={() => dialog.current?.close()}>
           Cancel
         </button>
-        <button
-          className="date-apply"
-          type="button"
-          disabled={(timed && !time) || invalid || !day}
-          onClick={() => save(stamp)}
-        >
+        <button className="date-apply" type="button" disabled={!ready} onClick={() => save(stamp)}>
           Apply
         </button>
       </div>

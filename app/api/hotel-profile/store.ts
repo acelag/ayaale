@@ -1,4 +1,11 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+  renameSync,
+} from "node:fs";
 import { cleanProfile, type Profile } from "../../hotel-profile";
 export async function hotelProfile(owner: string, profile?: Profile): Promise<Profile | null> {
   if (!/^[a-zA-Z0-9_-]+$/.test(owner)) throw Error("Invalid owner");
@@ -61,4 +68,29 @@ export async function hotelProfiles(owners: string[]): Promise<Map<string, Profi
     if (profile) found.set(row.owner, profile);
   }
   return found;
+}
+/** Every hotel's logo, as saved. */
+export async function hotelLogos(): Promise<string[]> {
+  if (process.env.NODE_ENV !== "production")
+    return (existsSync(".stayday") ? readdirSync(".stayday") : [])
+      .filter((name) => /^profile-[a-zA-Z0-9_-]+\.json$/.test(name))
+      .map((name) => JSON.parse(readFileSync(".stayday/" + name, "utf8")).logo)
+      .filter(Boolean);
+  const key = process.env.SUPABASE_SECRET_KEY,
+    url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!key || !url) throw Error("Missing profile storage");
+  const response = await fetch(
+    url + "/rest/v1/ayaale_hotel_profiles?select=logo:profile->>logo&profile->>logo=not.is.null",
+    {
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(6000),
+      headers: {
+        apikey: key,
+        ...(key.startsWith("eyJ") ? { Authorization: "Bearer " + key } : {}),
+      },
+    },
+  );
+  if (!response.ok) throw Error("Profile storage unavailable");
+  return ((await response.json()) as { logo: string }[]).map((row) => row.logo);
 }

@@ -26,7 +26,7 @@ mock("../app/gate.ts", {
 });
 const offers = require("../app/api/offers/route.ts"),
   profiles = require("../app/api/hotel-profile/route.ts");
-const { save, read } = require("../app/api/offers/store.ts");
+const { save, read, ownOffer } = require("../app/api/offers/store.ts");
 const hotels = require("../app/api/hotels/route.ts"),
   accounts = require("../app/api/hotels/store.ts"),
   analytics = require("../app/api/analytics/route.ts");
@@ -64,6 +64,24 @@ async function test() {
   await req(profiles.PUT, "PUT", { ...profile, coordinates: "0,0" }, 400);
   await req(profiles.PUT, "PUT", { ...profile, facilities: ["unknown"] }, 400);
   assert(!matchesVenue(profile, { ...profile, city: "Galle" }));
+  // Phone numbers are optional, tidied when given, and refused when half filled in.
+  const phoned = (contact) => ({ ...profile, contact });
+  const kept = await req(
+    profiles.PUT,
+    "PUT",
+    phoned({ method: "both", phone: "071 234 5678", whatsapp: "0712345679" }),
+  );
+  assert.deepEqual(kept.contact, {
+    method: "both",
+    phone: "+94712345678",
+    whatsapp: "+94712345679",
+  });
+  assert.deepEqual((await req(profiles.GET)).contact, kept.contact);
+  const half = { method: "both", phone: "0712345678", whatsapp: "" };
+  await req(profiles.PUT, "PUT", phoned(half), 400);
+  await req(profiles.PUT, "PUT", phoned({ method: "phone", phone: "12", whatsapp: "" }), 400);
+  await req(profiles.PUT, "PUT", phoned({ method: "phone", phone: " ", whatsapp: "" }));
+  assert.deepEqual(await req(profiles.GET), profile);
   const now = Date.now(),
     h = {
       id: "test",
@@ -87,6 +105,11 @@ async function test() {
   await accounts.registerHotel(account, "inn@example.com");
   assert.equal((await list()).length, 0);
   assert.equal((await req(offers.GET, "GET", undefined, 200, "?manage=1")).length, 1);
+  // Its own hotel can preview it. Nobody else can.
+  assert.equal((await ownOffer(h.id, account)).hidden, "Published");
+  assert.equal(await ownOffer(h.id, "another-hotel"), null);
+  assert.equal(await ownOffer(h.id, "original-hotel"), null);
+  assert.equal(await ownOffer(h.id, null), null);
   account = null;
   const hit = { metric: "Offer", id: h.id, source: "Direct", device: "Small" };
   await req(analytics.POST, "POST", hit, 400);
@@ -103,6 +126,8 @@ async function test() {
   seen = await req(hotels.POST, "POST", approval(true));
   assert.equal(seen.offers[0].status, "Published");
   assert.equal((await list()).length, 1);
+  assert.equal((await ownOffer(h.id, account)).hidden, null);
+  assert.equal((await ownOffer(h.id, account, h.expires)).hidden, "Expired");
   await accounts.registerHotel(account, "inn@example.com");
   assert.equal((await list()).length, 1, "signing in again keeps approval");
   await req(hotels.POST, "POST", approval(false));
@@ -110,6 +135,24 @@ async function test() {
   await req(hotels.POST, "POST", approval(true));
   await req(hotels.POST, "POST", { ...approval(true), id: "../x" }, 400);
   await req(hotels.POST, "POST", { ...approval(false), id: "original-hotel" }, 400);
+  // An approved hotel can't be declined. A waiting one can, and can be moved back.
+  const decline = (declined) => ({ action: "decline", id: h.accountId, declined });
+  await req(hotels.POST, "POST", decline(true), 409);
+  seen = await req(hotels.POST, "POST", approval(false));
+  assert.equal(seen.hotels[0].review.profile.address, "Beach Road");
+  assert.equal(seen.hotels[0].review.offers[0].room, "Deluxe");
+  assert.equal(seen.canDecline, true);
+  seen = await req(hotels.POST, "POST", decline(true));
+  assert.equal(seen.hotels[0].declined, true);
+  assert.equal((await list()).length, 0);
+  assert.equal(await accounts.registerHotel(account, "inn@example.com"), false);
+  assert((await accounts.declinedHotels()).has(account), "signing in again doesn't undo it");
+  seen = await req(hotels.POST, "POST", decline(false));
+  assert.equal(seen.hotels[0].declined, false);
+  seen = await req(hotels.POST, "POST", approval(true));
+  assert.equal(seen.emailed, false, "nothing is emailed from this computer");
+  assert.equal((await req(hotels.POST, "POST", approval(true))).emailed, undefined);
+  assert.equal(seen.hotels[0].review, undefined);
   admin = false;
   assert.equal((await list()).length, 1);
   const uploadLogo = async (bytes, status = 200) => {
@@ -135,26 +178,47 @@ async function test() {
   assert.match(original, /^data:image\/webp;base64,/);
   const bytes = Buffer.from(original.split(",")[1], "base64");
   assert(bytes.length <= 8192);
-  assert.equal((await sharp(bytes).metadata()).width, 144);
+  // Wide logos keep up to twice their height in width.
+  const saved = await sharp(bytes).metadata();
+  assert.equal(saved.height, 144);
+  assert(saved.width > 144 && saved.width <= 288);
   const { createElement } = require("react");
   const { renderToStaticMarkup } = require("react-dom/server");
   const { Card } = require("../app/card.tsx");
   const card = (hotel) =>
     renderToStaticMarkup(createElement(Card, { h: hotel, now, details: true }));
+  // Pages get the logo's address. The image itself is fetched once and kept.
+  const logos = require("../app/api/hotel-logo/logos.ts");
+  const logoRoute = require("../app/api/hotel-logo/route.ts");
+  const image = (address) => logoRoute.GET(new Request("http://localhost" + address));
+  const address = logos.logoAddress(original);
+  assert.match(address, /^\/api\/hotel-logo\?id=[a-f0-9]{32}$/);
+  const sent = await image(address);
+  assert.equal(sent.headers.get("content-type"), "image/webp");
+  assert.match(sent.headers.get("cache-control"), /immutable/);
+  assert(Buffer.from(await sent.arrayBuffer()).equals(bytes));
+  // After a restart nothing is in memory, so it comes from the saved profile.
+  delete require.cache[require.resolve("../app/api/hotel-logo/logos.ts")];
+  const restarted = require("../app/api/hotel-logo/logos.ts");
+  const id = address.split("=")[1];
+  const [first, second] = await Promise.all([restarted.logoBytes(id), restarted.logoBytes(id)]);
+  assert(first.equals(bytes) && second.equals(bytes));
+  assert.equal((await image("/api/hotel-logo?id=" + "0".repeat(32))).status, 404);
+  assert.equal((await image("/api/hotel-logo?id=../x")).status, 404);
   const branded = card((await list())[0]);
-  assert(branded.includes('src="' + original + '"'));
+  assert(branded.includes('src="' + address + '"'));
   assert(!branded.includes("deal-monogram"));
   assert.match(card(h), /deal-monogram[^>]*>TI</);
-  assert.equal((await list())[0].logo, original);
+  assert.equal((await list())[0].logo, address);
   assert.equal(
     (await req(offers.GET, "GET", undefined, 200, "?homepage=1")).offers[0].logo,
-    original,
+    address,
   );
   assert.equal((await read())[0].logo, undefined);
   await uploadLogo("not an image", 400);
   assert.equal((await req(profiles.GET)).logo, original);
-  const replacement = await uploadLogo(await swatch("#BB4400"));
-  assert.notEqual(replacement, original);
+  const replacement = logos.logoAddress(await uploadLogo(await swatch("#BB4400")));
+  assert.notEqual(replacement, address);
   await req(profiles.PUT, "PUT", profile);
   assert.equal((await list())[0].logo, replacement);
   admin = true;

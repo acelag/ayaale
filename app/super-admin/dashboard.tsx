@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import Users from "./users";
+import Users, { wholeDirectory } from "./users";
 import Hotels from "./hotels";
 import { superMenu } from "../admin/menu";
 import { Glyph, MenuButton, useMenuSize } from "../admin/parts";
@@ -111,6 +111,7 @@ export default function Dashboard(props: Props) {
   const [opened, setOpened] = useState<Tab[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [waiting, setWaiting] = useState(0);
+  const [directory, setDirectory] = useState(wholeDirectory);
   const [active, setActive] = useState<Tab>(initial);
   useEffect(() => {
     function sync() {
@@ -129,8 +130,10 @@ export default function Dashboard(props: Props) {
     fetch("/api/hotels", { signal: controller.signal, cache: "no-store" })
       .then(async (res) => {
         if (!res.ok) return;
-        const { hotels } = (await res.json()) as { hotels: { approved: boolean }[] };
-        setWaiting(hotels.filter((h) => !h.approved).length);
+        const { hotels } = (await res.json()) as {
+          hotels: { approved: boolean; declined: boolean }[];
+        };
+        setWaiting(hotels.filter((h) => !h.approved && !h.declined).length);
       })
       // The Hotels page explains any problem.
       .catch(() => {});
@@ -240,7 +243,7 @@ export default function Dashboard(props: Props) {
             Their offers stay hidden until then. <span>Review now</span>
           </a>
         )}
-        {active === "users" && <Users />}
+        {active === "users" && <Users view={directory} setView={setDirectory} />}
         {active === "hotels" && <Hotels onWaiting={setWaiting} />}
         {sections.map(
           ({ id }) =>

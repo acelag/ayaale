@@ -2,7 +2,8 @@
 import HotelLogo from "../hotel-logo";
 import { useEffect, useState } from "react";
 import { Dialog } from "../admin/parts";
-import { money } from "../card";
+import { Card, money, type Hotel } from "../card";
+import type { Profile } from "../hotel-profile";
 import "./hotels.css";
 type HotelRow = {
   id: string;
@@ -10,6 +11,8 @@ type HotelRow = {
   name: string;
   logo?: string;
   approved: boolean;
+  declined: boolean;
+  review?: { profile?: Omit<Profile, "name" | "logo">; offers: Hotel[] };
   joined: string;
   offers: number;
 };
@@ -28,9 +31,16 @@ type OfferRow = {
   hotel: string;
   status: string;
 };
-type Data = { hotels: HotelRow[]; offers: OfferRow[] };
+type Data = {
+  hotels: HotelRow[];
+  offers: OfferRow[];
+  /** False until the database can record it. */
+  canDecline: boolean;
+  /** Whether a newly approved hotel was told by email. */
+  emailed?: boolean;
+};
 const joined = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Asia/Colombo" });
-type Asking = { hotel: HotelRow } | { offer: OfferRow };
+type Asking = { hotel: HotelRow } | { review: HotelRow } | { offer: OfferRow };
 /** The most pressing first. */
 const states = ["Awaiting approval", "Published", "Scheduled", "Paused", "Expired"];
 export default function Hotels({ onWaiting }: { onWaiting: (count: number) => void }) {
@@ -41,7 +51,7 @@ export default function Hotels({ onWaiting }: { onWaiting: (count: number) => vo
   const [state, setState] = useState("");
   const [asking, setAsking] = useState<Asking>();
   useEffect(() => {
-    if (data) onWaiting(data.hotels.filter((h) => !h.approved).length);
+    if (data) onWaiting(data.hotels.filter((h) => !h.approved && !h.declined).length);
   }, [data, onWaiting]);
   useEffect(() => {
     const c = new AbortController();
@@ -57,7 +67,7 @@ export default function Hotels({ onWaiting }: { onWaiting: (count: number) => vo
       });
     return () => c.abort();
   }, []);
-  async function send(body: object, done: string) {
+  async function send(body: object, done: string | ((value: Data) => string)) {
     setBusy(true);
     setNotice("");
     try {
@@ -68,7 +78,7 @@ export default function Hotels({ onWaiting }: { onWaiting: (count: number) => vo
       });
       const value = await r.json();
       if (r.ok) setData(value);
-      setNotice(r.ok ? done : value.message);
+      setNotice(!r.ok ? value.message : typeof done === "string" ? done : done(value));
     } catch {
       setNotice("Could not save the change. Check your connection and try again.");
     } finally {
@@ -78,9 +88,24 @@ export default function Hotels({ onWaiting }: { onWaiting: (count: number) => vo
   const label = (h: HotelRow) => h.name || h.email || "Unnamed hotel";
   function approve(h: HotelRow, approved: boolean) {
     setAsking(undefined);
+    void send({ action: "approval", id: h.id, approved }, ({ emailed }) =>
+      !approved
+        ? label(h) + " is waiting for approval again."
+        : label(h) +
+          " approved." +
+          (emailed === undefined
+            ? ""
+            : emailed
+              ? " We’ve emailed them."
+              : " No email was sent, so let them know yourself."),
+    );
+  }
+  function decline(h: HotelRow, declined: boolean) {
+    setAsking(undefined);
     void send(
-      { action: "approval", id: h.id, approved },
-      label(h) + (approved ? " approved." : " is waiting for approval again."),
+      { action: "decline", id: h.id, declined },
+      label(h) +
+        (declined ? " declined. They weren’t emailed." : " is waiting for approval again."),
     );
   }
   function remove(o: OfferRow) {
@@ -104,18 +129,39 @@ export default function Hotels({ onWaiting }: { onWaiting: (count: number) => vo
             .join(" · ")}
         </small>
       </div>
-      <button
-        type="button"
-        className={h.approved ? undefined : "approve"}
-        disabled={busy}
-        aria-label={(h.approved ? "Withdraw approval for " : "Approve ") + label(h)}
-        onClick={() => (h.approved ? setAsking({ hotel: h }) : approve(h, true))}
-      >
-        {h.approved ? "Withdraw approval" : "Approve"}
-      </button>
+      {h.approved ? (
+        <button
+          type="button"
+          disabled={busy}
+          aria-label={"Withdraw approval for " + label(h)}
+          onClick={() => setAsking({ hotel: h })}
+        >
+          Withdraw approval
+        </button>
+      ) : h.declined ? (
+        <button
+          type="button"
+          disabled={busy}
+          aria-label={"Move back to waiting: " + label(h)}
+          onClick={() => decline(h, false)}
+        >
+          Move back to waiting
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="approve"
+          disabled={busy}
+          aria-label={"Review " + label(h)}
+          onClick={() => setAsking({ review: h })}
+        >
+          Review
+        </button>
+      )}
     </li>
   );
-  const waiting = data?.hotels.filter((h) => !h.approved) ?? [];
+  const waiting = data?.hotels.filter((h) => !h.approved && !h.declined) ?? [];
+  const declined = data?.hotels.filter((h) => h.declined) ?? [];
   const approved = data?.hotels.filter((h) => h.approved) ?? [];
   const term = query.trim().toLowerCase();
   const all = data?.offers ?? [];
@@ -149,6 +195,14 @@ export default function Hotels({ onWaiting }: { onWaiting: (count: number) => vo
             <ul>{approved.map(row)}</ul>
           ) : (
             <p className="none">No approved hotels yet.</p>
+          )}
+          {declined.length > 0 && (
+            <>
+              <h2>
+                Declined <small>{declined.length}</small>
+              </h2>
+              <ul>{declined.map(row)}</ul>
+            </>
           )}
           <h2>
             Offers <small>{all.length}</small>
@@ -211,7 +265,16 @@ export default function Hotels({ onWaiting }: { onWaiting: (count: number) => vo
           </ul>
         </>
       )}
-      {asking && (
+      {asking && "review" in asking && (
+        <Review
+          hotel={asking.review}
+          name={label(asking.review)}
+          close={() => setAsking(undefined)}
+          approve={() => approve(asking.review, true)}
+          decline={data?.canDecline ? () => decline(asking.review, true) : undefined}
+        />
+      )}
+      {asking && !("review" in asking) && (
         <Dialog
           title={"hotel" in asking ? "Withdraw approval?" : "Remove this offer?"}
           close={() => setAsking(undefined)}
@@ -242,5 +305,94 @@ export default function Hotels({ onWaiting }: { onWaiting: (count: number) => vo
         </Dialog>
       )}
     </section>
+  );
+}
+
+/** Everything the hotel has filled in, as guests would see it. */
+function Review({
+  hotel,
+  name,
+  close,
+  approve,
+  decline,
+}: {
+  hotel: HotelRow;
+  name: string;
+  close: () => void;
+  approve: () => void;
+  decline?: () => void;
+}) {
+  const { profile, offers = [] } = hotel.review ?? {};
+  const [now] = useState(Date.now);
+  const phones = [
+    ...new Set(
+      [profile?.contact, ...offers.map((o) => o.contact)]
+        .flatMap((c) => [c?.phone, c?.whatsapp])
+        .filter(Boolean),
+    ),
+  ];
+  const facts = [
+    ["Email", hotel.email],
+    ["Town", profile && [profile.city, profile.district].filter(Boolean).join(", ")],
+    ["Address", profile?.address],
+    ["Facilities", profile?.facilities.join(", ")],
+    ["Guest numbers", phones.join(", ")],
+  ] as const;
+  return (
+    <Dialog wide title={name} close={close}>
+      <div className="review-hotel">
+        {!profile && <p>This hotel hasn’t filled in its profile yet.</p>}
+        <dl>
+          {facts.map(([title, value]) => (
+            <div key={title}>
+              <dt>{title}</dt>
+              <dd>{value || "Not given"}</dd>
+            </div>
+          ))}
+          <div>
+            <dt>Map pin</dt>
+            <dd>
+              {profile?.coordinates ? (
+                <a
+                  href={
+                    "https://www.google.com/maps/search/?api=1&query=" +
+                    encodeURIComponent(profile.coordinates)
+                  }
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Open in Google Maps
+                </a>
+              ) : (
+                "Not given"
+              )}
+            </dd>
+          </div>
+        </dl>
+        <h3>
+          {offers.length
+            ? "Offers, as guests will see them"
+            : "This hotel hasn’t added an offer yet."}
+        </h3>
+        <div className="review-offers">
+          {offers.map((o) => (
+            <Card key={o.id} h={o} now={now} />
+          ))}
+        </div>
+      </div>
+      <div className="ha-choices">
+        <button type="button" onClick={close}>
+          Close
+        </button>
+        {decline && (
+          <button type="button" className="danger" onClick={decline}>
+            Decline
+          </button>
+        )}
+        <button type="button" className="approve" onClick={approve}>
+          Approve
+        </button>
+      </div>
+    </Dialog>
   );
 }

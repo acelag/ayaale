@@ -1,0 +1,16 @@
+/* The menu button in Hotel Admin and Super Admin. On hover, it shows what a press will do. */
+.menu-size {
+  fill: currentColor;
+  transform-origin: 5.75px 12px;
+}
+:is([data-menu="small"] button, button:hover) > svg > .menu-size {
+  transform: scaleX(0.34);
+}
+[data-menu="small"] button:hover > svg > .menu-size {
+  transform: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .menu-size {
+    transition: transform 0.2s ease;
+  }
+}

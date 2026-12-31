@@ -1,5 +1,6 @@
 import TestLogin from "../test-login";
-import { approvedHotels } from "../api/hotels/store";
+import { emailsOn } from "../api/hotels/email";
+import { declinedHotels, hotelAccounts, originalHotel } from "../api/hotels/store";
 import { hotelProfile } from "../api/hotel-profile/store";
 import { hotelAccount } from "../gate";
 import Login from "../login";
@@ -39,15 +40,20 @@ export default async function Admin({
         </Link>
       </main>
     );
-  const [profile, approved, jar] = await Promise.all([
+  const [profile, accounts, declined, jar] = await Promise.all([
     hotelProfile(owner).catch(() => undefined),
-    approvedHotels().catch(() => null),
+    hotelAccounts().catch(() => null),
+    declinedHotels(),
     cookies(),
   ]);
+  const account = accounts?.find((a) => a.id === owner);
+  const waiting = !!accounts && owner !== originalHotel && !account?.approved;
   return (
     <Editor
       initialProfile={profile}
-      waiting={!!approved && !approved.has(owner)}
+      waiting={waiting}
+      declined={waiting && !!declined?.has(owner)}
+      emailed={emailsOn() ? account?.email : undefined}
       smallMenu={jar.get(hotelMenu.name)?.value === "small"}
     />
   );

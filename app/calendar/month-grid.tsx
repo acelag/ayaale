@@ -33,6 +33,9 @@ export function MonthGrid({
 }) {
   const offset = (new Date(year, m, 1).getDay() + 6) % 7;
   const days = new Date(year, m + 1, 0).getDate();
+  const month = year + "-" + String(m + 1).padStart(2, "0");
+  // In the date picker, Tab reaches one day and the arrow keys move between them.
+  const reached = selected || (minimum?.startsWith(month) ? Number(minimum.slice(8)) : 1);
   return (
     <div className="cal-grid">
       {weekdays.map((w) => (
@@ -56,6 +59,8 @@ export function MonthGrid({
           <button
             key={day}
             type="button"
+            data-date={picker ? date : undefined}
+            tabIndex={picker && day !== reached ? -1 : undefined}
             title={items.map((e) => e.name).join(" · ") || undefined}
             disabled={
               picker

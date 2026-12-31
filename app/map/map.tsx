@@ -3,15 +3,18 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import L from "leaflet";
 import type { View } from "./address";
-import { inBounds, type Place } from "./place";
-type Pin = Pick<Place, "name" | "id" | "lat" | "lng"> &
-  Partial<Pick<Place, "photo" | "revision">> & { label?: string };
+import { clusterPins, type Pin } from "./clusters";
+import { inBounds } from "./place";
 
 function markerChip(pin: Pin, count: number) {
   const chip = document.createElement("span");
   if (pin.label) {
     chip.className = "price-chip";
-    chip.textContent = pin.label;
+    if (count > 1) {
+      const badge = document.createElement("b");
+      badge.textContent = count + " offers";
+      chip.append(badge, "From " + pin.label);
+    } else chip.textContent = pin.label;
   } else {
     chip.className = "map-chip";
     chip.textContent = count > 1 ? String(count) : "●";
@@ -162,37 +165,34 @@ export default function PlaceMap({
       keepFocus();
       layer.clearLayers();
       drawn.clear();
-      const groups: { p: Pin; members: Pin[]; point: L.Point }[] = [];
-      items.forEach((p) => {
-        const point = m.latLngToLayerPoint([p.lat, p.lng]);
-        const near =
-          !p.label &&
-          m.getZoom() < 18 &&
-          p !== picked &&
-          groups.find(
-            (g) =>
-              !g.p.label &&
-              g.p !== picked &&
-              Math.abs(g.point.x - point.x) < 42 &&
-              Math.abs(g.point.y - point.y) < 46,
-          );
-        if (near) near.members.push(p);
-        else groups.push({ p, members: [p], point });
-      });
-      groups.forEach(({ p, members }) => {
-        const size = members.length;
-        const title = size > 1 ? size + " places · Zoom in" : p.name;
+      const groups = clusterPins(
+        items,
+        (p) => m.latLngToLayerPoint([p.lat, p.lng]),
+        m.getZoom(),
+        picked,
+      );
+      groups.forEach(({ p, members, stacked }, i) => {
+        // The picked offer shows its own price. Its card lists the others at that point.
+        const size = p === picked ? 1 : members.length;
+        const title =
+          size === 1
+            ? p.name
+            : !p.label
+              ? size + " places · Zoom in"
+              : size + " offers from " + p.label + (stacked ? "" : " · Zoom in");
+        const height = size > 1 ? 44 : 30;
         const marker = L.marker([p.lat, p.lng], {
           title,
           alt: title,
-          zIndexOffset: p === picked ? 1000 : 0,
+          // Cheaper offers come first, and stay above dearer ones they touch.
+          zIndexOffset: p.label ? (groups.length - i) * 2000 : p === picked ? 1000 : 0,
           icon: L.divIcon({
             className:
               (editing ? "place-pin" : p.label ? "photo-marker offer-marker" : "photo-marker") +
               (p === picked ? " picked" : ""),
             html: editing ? false : markerChip(p, size),
-            iconSize: editing ? [32, 40] : p.label ? [94, 30] : [36, 38],
-            iconAnchor: editing ? [16, 40] : p.label ? [47, 15] : [18, 38],
+            iconSize: editing ? [32, 40] : p.label ? [94, height] : [36, 38],
+            iconAnchor: editing ? [16, 40] : p.label ? [47, height / 2] : [18, 38],
           }),
         }).addTo(layer);
         const element = marker.getElement()!;
@@ -206,16 +206,17 @@ export default function PlaceMap({
         if (p !== picked)
           marker.bindTooltip(label, {
             direction: "top",
-            offset: [0, p.label ? -15 : editing ? -40 : -38],
+            offset: [0, p.label ? -height / 2 : editing ? -40 : -38],
           });
-        const open = size > 1 ? () => openGroup(members) : choose && (() => choose(p.id));
+        const zooms = size > 1 && !stacked;
+        const open = zooms ? () => openGroup(members) : choose && (() => choose(p.id));
         if (!open) return;
         marker.on("click", open);
         // The map library makes pins focusable, but leaves the keys to us.
         marker.on("keydown", ({ originalEvent: e }: L.LeafletKeyboardEvent) => {
           if ((e.key !== "Enter" && e.key !== " ") || e.repeat) return;
           e.preventDefault();
-          byKey.current = size === 1;
+          byKey.current = !zooms;
           open();
         });
       });

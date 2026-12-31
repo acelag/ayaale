@@ -1,5 +1,6 @@
 import { kinds } from "./card";
 import { stayPlans } from "./meal-badge";
+import { datesOK } from "./offer-dates";
 
 export const areas = ["All offers", "Beach", "Hill country", "City"];
 export const sorts = ["Recommended", "Ending soon", "Lowest price", "Biggest discount"];
@@ -17,6 +18,8 @@ const defaults = {
   area: "All offers",
   sort: "Ending soon",
   q: "",
+  /** "weekend", or the first and last day, such as 2027-01-15_2027-01-17. */
+  dates: "",
   show: String(pageSize),
 };
 export type Filters = typeof defaults;
@@ -29,12 +32,14 @@ export function readFilters(params: Pick<URLSearchParams, "get">): Filters {
   };
   const type = pick("type");
   const show = params.get("show") ?? "";
+  const dates = params.get("dates") ?? "";
   return {
     type,
     meal: type === "Stays" ? pick("meal") : "",
     area: pick("area"),
     sort: pick("sort"),
     q: (params.get("q") ?? "").slice(0, 100),
+    dates: datesOK(dates) ? dates : defaults.dates,
     show: /^[1-9]\d{0,3}$/.test(show) ? show : defaults.show,
   };
 }

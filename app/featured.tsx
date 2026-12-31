@@ -77,9 +77,12 @@ export default function Featured({
   }
   if (!hotel) return null;
   const scene = bannerStyle(banners) === "scene";
+  // Phones leave out the usual introduction. If any slide has its own words, all of them keep a
+  // description, so the page below doesn't jump between slides.
+  const described = banners.slides.some((s) => s.description.trim());
   const content = (
     <>
-      <div className="pitch">
+      <div className={described ? "pitch" : "pitch pitch-short"}>
         <div className="eyebrow">Explore Sri Lanka</div>
         <h1>
           {slide?.headline.trim() ||
@@ -219,7 +222,7 @@ export default function Featured({
   );
   return (
     <section
-      className={scene ? "beach-banner" : "spotlight"}
+      className={"featured-offers " + (scene ? "beach-banner" : "spotlight")}
       aria-label="Featured offers"
       aria-roledescription="carousel"
       onMouseEnter={() => setHover(true)}

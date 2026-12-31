@@ -18,7 +18,15 @@ require.cache[require.resolve("../app/card.tsx")] = {
 const { readFilters, withFilters } = require("../app/filters.ts");
 const read = (search) => readFilters(new URLSearchParams(search));
 const home = "https://ayaale.com/";
-const plain = { type: "All", meal: "", area: "All offers", sort: "Ending soon", q: "", show: "12" };
+const plain = {
+  type: "All",
+  meal: "",
+  area: "All offers",
+  sort: "Ending soon",
+  q: "",
+  dates: "",
+  show: "12",
+};
 
 // Unknown values are ignored, and meal plans only apply to stays.
 assert.deepEqual(read(""), plain);
@@ -34,10 +42,16 @@ const picked = {
   area: "Hill country",
   sort: "Lowest price",
   q: "tea & view",
+  dates: "2027-01-15_2027-01-17",
   show: "24",
 };
 assert.deepEqual(readFilters(new URL(withFilters(home, picked)).searchParams), picked);
 assert.equal(withFilters(withFilters(home, picked), plain), home);
+
+// Dates must be real, in order and not too far apart.
+assert.equal(read("dates=weekend").dates, "weekend");
+for (const bad of ["x", "2027-02-30_2027-03-01", "2027-01-17_2027-01-15", "2027-01-01_2027-12-31"])
+  assert.equal(read("dates=" + bad).dates, "");
 
 // "Show more" survives Back, and any other change starts the list again.
 for (const bad of ["0", "-5", "1e3", "99999", "x"]) assert.equal(read("show=" + bad).show, "12");

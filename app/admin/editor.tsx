@@ -26,12 +26,12 @@ const blank: Hotel = {
   expires: 0,
   image: "",
 };
-/** A new offer starts with the hotel's own place, and the numbers used on its last offer. */
+/** A new offer starts with the hotel's own place and numbers, or those on its last offer. */
 function fresh(profile?: Profile | null, hotels?: Hotel[]): Hotel {
   return {
     ...blank,
     ...(profile && { name: profile.name, city: profile.city, district: profile.district }),
-    contact: hotels?.find((h) => h.contact)?.contact,
+    contact: profile?.contact ?? hotels?.find((h) => h.contact)?.contact,
   };
 }
 function editable(h: Hotel, hotels: Hotel[], now: number): Hotel {
@@ -51,10 +51,16 @@ type Asking =
 export default function Editor({
   initialProfile,
   waiting,
+  declined,
+  emailed,
   smallMenu,
 }: {
   initialProfile?: Profile | null;
   waiting: boolean;
+  /** Turned down by a Super Admin. Its offers stay hidden, as when waiting. */
+  declined: boolean;
+  /** Where the news of its approval goes, if emails are set up. */
+  emailed?: string | null;
   smallMenu: boolean;
 }) {
   const { hotels, setHotels, now, error } = useOffers(true);
@@ -271,8 +277,18 @@ export default function Editor({
       <main>
         {waiting && (
           <p role="status" className="ha-note">
-            <strong>Waiting for Ayaale’s approval.</strong> You can set up your profile and offers
-            now. Guests will see them once your hotel is approved.
+            {declined ? (
+              <>
+                <strong>Your hotel hasn’t been approved.</strong> Guests can’t see your offers on
+                Ayaale.
+              </>
+            ) : (
+              <>
+                <strong>Waiting for Ayaale’s approval.</strong> You can set up your profile and
+                offers now. Guests will see them once your hotel is approved.
+                {emailed && " We’ll email " + emailed + " when it is."}
+              </>
+            )}
           </p>
         )}
         {error && (
@@ -339,6 +355,7 @@ export default function Editor({
               hotels={hotels}
               now={now}
               waiting={waiting}
+              declined={declined}
               busy={busy}
               onAdd={() => open()}
               onEdit={open}
@@ -388,10 +405,13 @@ export default function Editor({
           <div className="ha-top">
             <div>
               <h1>Hotel profile</h1>
-              <p>Fill this in once and new offers start with your name, town and map pin.</p>
+              <p>
+                Fill this in once and new offers start with your name, town, map pin and phone
+                numbers.
+              </p>
             </div>
           </div>
-          <ProfilePanel saved={profile} onSave={setProfile} />
+          <ProfilePanel saved={profile} offers={hotels} onSave={setProfile} />
         </div>
       </main>
 

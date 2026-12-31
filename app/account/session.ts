@@ -39,4 +39,13 @@ export async function verified(kind: string): Promise<{ role: Role; value: strin
   if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) return null;
   return { role, value };
 }
+/** A sign-in that has started: its proof, and the address a code was sent to. */
+export async function startedFlow() {
+  const flow = await verified(flowCookie);
+  if (!flow) return null;
+  const [verifier, address = ""] = flow.value.split("~");
+  return { role: flow.role, verifier, email: Buffer.from(address, "base64url").toString() };
+}
+export const flowValue = (verifier: string, email = "") =>
+  verifier + "~" + Buffer.from(email).toString("base64url");
 export const member = () => verified(accountCookie);

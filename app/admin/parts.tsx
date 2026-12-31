@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { MenuCookie } from "./menu";
+import "./menu.css";
 
 const paths = {
   offers: "M3 12V4h8l10 10-8 8zM7.5 8h.1",
@@ -14,8 +15,6 @@ const paths = {
   bin: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5",
   back: "M20 12H4M10 6l-6 6 6 6",
   tick: "M5 13l4 4L19 7",
-  collapse: "M4 4h16v16H4zM9 4v16M16 9l-3 3 3 3",
-  expand: "M4 4h16v16H4zM9 4v16M13 9l3 3-3 3",
   photo: "M3 5h18v14H3zM3 16l5-5 5 5 3-3 5 5M16 9h.1",
 };
 export function Glyph({ kind, size = 18 }: { kind: keyof typeof paths; size?: number }) {
@@ -57,7 +56,19 @@ export function MenuButton({
   const label = small ? "Expand menu" : "Collapse menu";
   return (
     <button type="button" className={className} aria-label={label} title={label} onClick={resize}>
-      <Glyph kind={small ? "expand" : "collapse"} size={20} />
+      {/* A window with its side menu: wide when open, a thin line when collapsed. */}
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none">
+        <rect
+          x="2.75"
+          y="4.25"
+          width="18.5"
+          height="15.5"
+          rx="4.5"
+          stroke="currentColor"
+          strokeWidth="1.5"
+        />
+        <rect className="menu-size" x="5.75" y="7.25" width="5" height="9.5" rx="1.75" />
+      </svg>
     </button>
   );
 }
@@ -84,8 +95,10 @@ export function Group({
 export function Dialog({
   title,
   close,
+  wide,
   children,
 }: {
+  wide?: boolean;
   title: string;
   close: () => void;
   children: ReactNode;
@@ -99,7 +112,7 @@ export function Dialog({
   return (
     <dialog
       ref={box}
-      className="ha-dialog"
+      className={wide ? "ha-dialog wide" : "ha-dialog"}
       aria-labelledby="ha-dialog-title"
       onCancel={(e) => {
         e.preventDefault();

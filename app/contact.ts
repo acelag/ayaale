@@ -1,5 +1,9 @@
 export type Contact = { method: "phone" | "whatsapp" | "both"; phone: string; whatsapp: string };
 export const initialContact: Contact = { method: "both", phone: "", whatsapp: "" };
+/** No number typed for any method that is switched on. */
+export const blankContact = ({ method, phone, whatsapp }: Contact) =>
+  !(method !== "whatsapp" && String(phone ?? "").trim()) &&
+  !(method !== "phone" && String(whatsapp ?? "").trim());
 export function normalize(value: unknown) {
   if (typeof value !== "string") return "";
   const digits = value.replace(/[\s()-]/g, "");

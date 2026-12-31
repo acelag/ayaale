@@ -1,14 +1,23 @@
 import type { Hotel } from "./card";
 import type { Filters } from "./filters";
 import { stayPlan, stayPlans } from "./meal-badge";
+import { datesLabel, onDates, type Dates } from "./offer-dates";
 
 export type Wanted = Pick<Filters, "type" | "meal" | "area"> & {
   district: string[];
+  dates: Dates | null;
   /** Offers the search found, or null when nothing is searched for. */
   found: Set<string> | null;
 };
 export type Part = keyof Wanted;
-const nothing: Wanted = { type: "All", meal: "", area: "All offers", district: [], found: null };
+const nothing: Wanted = {
+  type: "All",
+  meal: "",
+  area: "All offers",
+  district: [],
+  dates: null,
+  found: null,
+};
 
 /** The offers that pass every filter, apart from any left out. */
 export function matching(offers: Hotel[], wanted: Wanted, ...without: Part[]) {
@@ -20,7 +29,8 @@ export function matching(offers: Hotel[], wanted: Wanted, ...without: Part[]) {
       (!w.meal || stayPlan(h)?.value === w.meal) &&
       (w.area === "All offers" || w.area === h.category) &&
       (!w.district.length || w.district.includes(h.district ?? "")) &&
-      (!w.found || w.found.has(h.id)),
+      (!w.found || w.found.has(h.id)) &&
+      (!w.dates || onDates(h, w.dates)),
   );
 }
 
@@ -45,6 +55,7 @@ export function noMatches(wanted: Wanted, query: string, saved = false) {
       plan && "with " + plan,
       areas[wanted.area],
       first && "in " + (more.length ? `the ${more.length + 1} districts you chose` : first),
+      wanted.dates && "for " + datesLabel(wanted.dates),
       wanted.found && `match “${query.trim()}”`,
     ]
       .filter(Boolean)
@@ -52,6 +63,7 @@ export function noMatches(wanted: Wanted, query: string, saved = false) {
   );
 }
 const widen: [Part, string][] = [
+  ["dates", "Any dates"],
   ["meal", "Any meal plan"],
   ["area", "All areas"],
   ["district", "All districts"],

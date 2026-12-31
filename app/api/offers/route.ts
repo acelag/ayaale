@@ -59,6 +59,7 @@ export async function GET(req: Request) {
       !row ||
       !(
         assigned(row, await hotelAccount()) ||
+        (await session("super")) ||
         ((await publicOffers()).some((h) => h.id === row.id) && (await allowed(await settings())))
       )
     )
