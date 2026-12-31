@@ -3,13 +3,15 @@ import { hotelProfiles } from "../hotel-profile/store";
 import { matchesVenue, type Profile } from "../../hotel-profile";
 import { session } from "../../gate";
 import { offerStatus, published } from "../../offer-status";
-import { read, removeOffer } from "../offers/store";
+import { read, removeOffer, removeOffersOf } from "../offers/store";
+import { isTesterEmail } from "../testers/store";
 import { emailApproved } from "./email";
 import {
   declinedHotels,
   hotelAccounts,
   hotelIdOK,
   originalHotel,
+  removeHotel,
   setApproval,
   setDeclined,
 } from "./store";
@@ -49,6 +51,7 @@ async function overview() {
     hotels: accounts.map((a) => ({
       id: a.id,
       email: a.email,
+      tester: isTesterEmail(a.email ?? ""),
       approved: a.approved,
       declined: !a.approved && !!declined?.has(a.id),
       // What there is to look at before approving.
@@ -118,12 +121,20 @@ export async function POST(req: Request) {
       if ((await hotelAccounts()).find((a) => a.id === id)?.approved)
         return fail("This hotel is already approved. Refresh and try again.", 409);
       await setDeclined(id, declined);
+    } else if (action === "remove-hotel" && id !== originalHotel) {
+      const email = (await hotelAccounts()).find((a) => a.id === id)?.email;
+      if (isTesterEmail(email ?? "")) return fail("Remove this test hotel under Testers.", 409);
+      // Offers go first, so nothing is left on the site if a later step fails.
+      await removeOffersOf(id);
+      await removeHotel(id);
     } else if (action === "remove-offer") {
       if (!(await removeOffer(id)))
         return fail("This offer changed or no longer exists. Refresh and try again.", 409);
     } else return fail("Invalid request.", 400);
     return reply(await overview());
   } catch {
+    if (action === "remove-hotel")
+      return fail("Not everything could be removed. Refresh the page and try again.", 503);
     return fail("Could not save the change. Refresh and try again.", 503);
   }
 }
