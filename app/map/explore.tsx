@@ -1,5 +1,6 @@
 "use client";
 import HotelLogo from "../hotel-logo";
+import { offerLine } from "../offer-sold";
 import VisitorInfo from "./visitor-info";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type Ref } from "react";
@@ -316,11 +317,12 @@ function Deal({
         />
         <span>
           {h.kind ?? "Stays"}
-          {h.sample ? " · Sample" : ""} · {h.city}
+          {h.sample ? " · Sample" : h.test ? " · Test" : ""} · {h.city}
           <strong>
             <HotelLogo logo={h.logo} size={24} />
             {h.name}
           </strong>
+          <span className="deal-line">{offerLine(h)}</span>
           <b>
             LKR {money(price(h))} / {unit(h)} · {h.discount}% off
           </b>

@@ -20,6 +20,8 @@ const defaults = {
   q: "",
   /** "weekend", or the first and last day, such as 2027-01-15_2027-01-17. */
   dates: "",
+  /** How many people are going. */
+  guests: "",
   show: String(pageSize),
 };
 export type Filters = typeof defaults;
@@ -33,6 +35,7 @@ export function readFilters(params: Pick<URLSearchParams, "get">): Filters {
   const type = pick("type");
   const show = params.get("show") ?? "";
   const dates = params.get("dates") ?? "";
+  const guests = params.get("guests") ?? "";
   return {
     type,
     meal: type === "Stays" ? pick("meal") : "",
@@ -40,6 +43,7 @@ export function readFilters(params: Pick<URLSearchParams, "get">): Filters {
     sort: pick("sort"),
     q: (params.get("q") ?? "").slice(0, 100),
     dates: datesOK(dates) ? dates : defaults.dates,
+    guests: /^[1-9]\d{0,2}$/.test(guests) ? guests : defaults.guests,
     show: /^[1-9]\d{0,3}$/.test(show) ? show : defaults.show,
   };
 }

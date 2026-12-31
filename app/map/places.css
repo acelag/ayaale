@@ -418,6 +418,10 @@
 .offer-detail time {
   color: #a34315;
 }
+.deal-line {
+  display: block;
+  color: #17332c;
+}
 .deal-distance {
   display: block;
 }

@@ -883,7 +883,11 @@ export default function Planner({
                 <div className="journey-title">
                   <h1>{current.name}</h1>
                   <span className="trip-kicker">
-                    {current.sample ? "Sample itinerary" : "My itinerary"}
+                    {shared
+                      ? "Shared with me"
+                      : current.sample
+                        ? "Sample itinerary"
+                        : "My itinerary"}
                   </span>
                 </div>
                 <p className="journey-details">

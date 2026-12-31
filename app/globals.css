@@ -1349,6 +1349,52 @@ button:disabled {
 .date-own .date-picker-trigger:disabled {
   opacity: 0.55;
 }
+.date-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.date-guests {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+  padding: 12px 4px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 600;
+}
+.date-guests > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.date-guests button {
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #d5ded6;
+  border-radius: 50%;
+  color: var(--green);
+  font-size: 20px;
+}
+.date-guests button:disabled {
+  opacity: 0.4;
+}
+.date-guests input {
+  width: 66px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #8fa39a;
+  border-radius: 12px;
+  background: white;
+  font-size: 16px;
+  text-align: center;
+  appearance: textfield;
+}
+.date-guests input::-webkit-inner-spin-button {
+  display: none;
+}
 .date-panel p {
   margin: 10px 4px 2px;
   color: var(--muted);
@@ -1551,12 +1597,29 @@ dialog.call-dialog {
     flex-wrap: wrap;
     margin-top: 18px;
   }
-  /* Wide enough that only the three pickers fit beside it. */
+  /* Long dates are cut short, so the row keeps its shape. */
+  .offer-selects .date-filter {
+    max-width: 235px;
+  }
+  /* The search takes what the pickers leave, and the tabs always start a row of their own. */
+  section.offer-tools::before {
+    content: "";
+    flex: 0 0 100%;
+    order: 1;
+  }
+  .offer-tools > :is(.offer-types, .filters, .stay-plans) {
+    order: 2;
+  }
+  .offer-selects {
+    flex: none;
+  }
   .offer-search {
-    flex: 1 1 calc(100% - 640px);
+    flex: 1 1 200px;
+    min-width: 0;
     margin-right: 10px;
   }
   .offer-search input {
+    min-width: 0;
     height: 50px;
   }
   .offer-types {
@@ -1578,14 +1641,14 @@ dialog.call-dialog {
   }
 }
 @media (min-width: 851px) and (max-width: 1050px) {
-  .offer-search {
-    flex-basis: calc(100% - 560px);
-  }
   .offer-selects {
     gap: 8px;
   }
   .offer-selects summary {
     min-width: 162px;
+  }
+  .offer-selects .date-filter {
+    max-width: 190px;
   }
   .sort-picker {
     width: 186px;

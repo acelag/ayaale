@@ -1,5 +1,6 @@
 import { quote, restriction } from "../offer-terms";
 import { type Hotel } from "../card";
+import { packageNights } from "../offer-sold";
 import { nearbyOffers, type Nearby } from "../map/nearby";
 import { addItem, buildItem, nightsFrom, suggested } from "./additions";
 import { dayCity } from "./discovery";
@@ -32,7 +33,7 @@ export function openStays(trip: Trip, today: string): OpenStay[] {
   }
   return stays.sort((a, b) => a.day - b.day);
 }
-/** Hotel offers near the stop that are valid on every night. Nearest first, then cheapest. */
+/** Hotel offers near the stop, valid on every night they are for. Nearest first, then cheapest. */
 export function stayOffers(
   trip: Trip,
   stay: OpenStay,
@@ -51,19 +52,21 @@ export function stayOffers(
       (h) =>
         (h.kind ?? "Stays") === "Stays" &&
         h.expires > now &&
-        !restriction(h, trip.people, checkIn, stay.until - stay.day),
+        nightsOf(stay, h) <= stay.until - stay.day &&
+        !restriction(h, trip.people, checkIn, nightsOf(stay, h)),
     ),
   );
 }
+/** The nights an offer takes of a stay. A package has its own length, from the first night. */
+export const nightsOf = (stay: OpenStay, offer: Hotel) =>
+  packageNights(offer) || stay.until - stay.day;
 export const stayCost = (stay: OpenStay, offer: Hotel, people = 2) =>
-  quote(offer, people, stay.until - stay.day).total;
+  quote(offer, people, nightsOf(stay, offer)).total;
 /** Puts the offer in the trip for these nights, in place of any suggested hotel. */
 export function chooseOffer(trip: Trip, stay: OpenStay, offer: Hotel, checkIn?: string) {
-  const built = buildItem(
-    trip,
-    { offer },
-    { day: stay.day, nights: stay.until - stay.day, time: "" },
-  );
+  const nights = nightsOf(stay, offer);
+  const until = stay.day + nights;
+  const built = buildItem(trip, { offer }, { day: stay.day, nights, time: "" });
   // The suggestion already allows for arriving late and leaving early.
   const item: Item = {
     ...built,
@@ -71,9 +74,9 @@ export function chooseOffer(trip: Trip, stay: OpenStay, offer: Hotel, checkIn?: 
     fromPin: venuePoint(offer.coordinates) ?? locate(built.from) ?? built.fromPin,
     time: checkIn ?? (stay.item?.day === stay.day ? stay.item.time : built.time),
     end:
-      stay.item?.until === stay.until
+      stay.item?.until === until
         ? stay.item.end
-        : dayCity(trip, stay.until) === stay.area
+        : dayCity(trip, until) === stay.area
           ? built.end
           : "06:30",
   };

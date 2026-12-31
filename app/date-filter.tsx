@@ -10,19 +10,26 @@ export default function DateFilter({
   box,
   value,
   dates,
+  guests,
   today,
   change,
+  changeGuests,
   close,
 }: {
   box: RefObject<HTMLDetailsElement | null>;
   /** As kept in the address: empty, "weekend" or two dates. */
   value: string;
   dates: Dates | null;
+  /** How many people are going, or 0. */
+  guests: number;
   today: string;
   change: (value: string) => void;
+  changeGuests: (guests: number) => void;
   close: () => void;
 }) {
-  const label = !dates ? "Any dates" : value === weekend ? "This weekend" : datesLabel(dates);
+  const people = guests && guests + (guests === 1 ? " guest" : " guests");
+  const when = dates && (value === weekend ? "This weekend" : datesLabel(dates));
+  const label = [when, people].filter(Boolean).join(" · ") || "Dates and guests";
   const quick = [
     { value: "", label: "Any dates", note: "" },
     { value: weekend, label: "This weekend", note: datesLabel(thisWeekend(today)) },
@@ -31,7 +38,7 @@ export default function DateFilter({
     <details
       className="date-filter"
       ref={box}
-      data-chosen={!!dates || undefined}
+      data-chosen={!!dates || !!guests || undefined}
       onKeyDown={(e) => {
         if (e.key === "Escape") close();
       }}
@@ -42,9 +49,9 @@ export default function DateFilter({
           e.currentTarget.open = false;
       }}
     >
-      <summary aria-label={"Dates: " + label}>
+      <summary aria-label={when || people ? "Dates and guests: " + label : label}>
         <Icon kind="calendar" />
-        {label}
+        <span className="date-label">{label}</span>
         <svg
           width="16"
           height="16"
@@ -103,8 +110,41 @@ export default function DateFilter({
             />
           </div>
         </div>
+        <div className="date-guests">
+          <span id="guests-label">Guests</span>
+          <div role="group" aria-labelledby="guests-label">
+            <button
+              type="button"
+              aria-label="Fewer guests"
+              disabled={!guests}
+              onClick={() => changeGuests(guests - 1)}
+            >
+              −
+            </button>
+            <input
+              type="number"
+              inputMode="numeric"
+              min="1"
+              max="500"
+              placeholder="Any"
+              aria-labelledby="guests-label"
+              value={guests || ""}
+              onChange={(e) =>
+                changeGuests(Math.min(500, Math.max(0, Number(e.target.value) || 0)))
+              }
+            />
+            <button
+              type="button"
+              aria-label="More guests"
+              disabled={guests >= 500}
+              onClick={() => changeGuests(guests + 1)}
+            >
+              +
+            </button>
+          </div>
+        </div>
         <p>Stays are valid for every night. Meals and day outs for at least one day.</p>
-        {dates && (
+        {(dates || guests > 0) && (
           <button type="button" className="date-done" onClick={close}>
             Done
           </button>

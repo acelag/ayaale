@@ -6,7 +6,7 @@ import { Contacts, offerPath, price, type Hotel } from "../card";
 import { track } from "../metrics";
 import { basis, quote } from "../offer-terms";
 import { amount, display, shift, type Trip, type Item } from "./model";
-import type { OpenStay } from "./stay-offers";
+import { nightsOf, type OpenStay } from "./stay-offers";
 import type { LegTimes } from "./roads";
 import { hiddenKey, matches, planned, saveMatch, savedWarning } from "./matches";
 import "./offer-list.css";
@@ -75,7 +75,7 @@ export default function OfferList({
         <ul>
           {found.map((m) => {
             const h = m.offer;
-            const nights = m.stay ? m.stay.until - day : 1;
+            const nights = m.stay ? nightsOf(m.stay, h) : 1;
             const bill = quote(h, trip.people, nights);
             const balance = trip.budget - current - m.delta;
             const expanded = preview === h.id;
@@ -152,7 +152,7 @@ export default function OfferList({
                         ? "Check-in " +
                           m.time +
                           " · Check-out " +
-                          display(shift(trip.start, m.stay.until)) +
+                          display(shift(trip.start, m.stay.day + nights)) +
                           " at " +
                           m.end
                         : m.time + "–" + m.end}{" "}

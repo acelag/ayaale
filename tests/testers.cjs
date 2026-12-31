@@ -69,8 +69,10 @@ global.fetch = async (address, { method = "GET", body } = {}) => {
     if (!users.has(id)) return Response.json({}, { status: 404 });
     if (method === "DELETE") return (users.delete(id), Response.json({}));
     if (method === "PUT") {
-      const { ban_duration: ban, ...rest } = data;
+      // As the real service does, new account data is added to what is there.
+      const { ban_duration: ban, app_metadata: marks, ...rest } = data;
       Object.assign(users.get(id), rest);
+      if (marks) users.get(id).app_metadata = { ...users.get(id).app_metadata, ...marks };
       if (ban) users.get(id).banned_until = ban === "none" ? undefined : "2099-01-01T00:00:00Z";
     }
     return Response.json(shown(users.get(id)));
@@ -164,6 +166,26 @@ test("test logins open the locked site, and nothing else", async () => {
   assert.equal(await gate.session("super"), false);
   assert.equal(await signIn(hotel.username, hotel.password), "/admin");
   assert.equal(await gate.hotelAccount(), hotel.id);
+
+  // Saved offers live with the login, and leave everything else about it alone.
+  const saved = require("../app/api/saved/route.ts");
+  const save = (body) =>
+    saved.PUT(
+      new Request("https://ayaale.com/api/saved", {
+        method: "PUT",
+        headers: {
+          origin: "https://ayaale.com",
+          host: "ayaale.com",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify(body),
+      }),
+    );
+  assert.equal((await save({ account: hotel.id, ids: ["a", "b", "a"] })).status, 200);
+  assert.deepEqual((await (await saved.GET()).json()).ids, ["a", "b"]);
+  assert.equal((await save({ account: guest.id, ids: [] })).status, 409, "not someone else's");
+  assert.equal((await save({ account: hotel.id, ids: ["<x>"] })).status, 400);
+  assert.equal((await store.findTester(hotel.id)).role, "hotel");
 
   // Turning a login off ends its session too.
   await send({ action: "off", id: hotel.id });

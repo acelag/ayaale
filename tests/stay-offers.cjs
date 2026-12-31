@@ -116,4 +116,11 @@ assert.deepEqual(
 const [a, b] = openStays(make(4, true), early);
 assert.equal(chooseOffer(make(4, true), a, offer("x")).item.end, "06:30");
 assert.equal(chooseOffer(make(4, true), b, offer("x", { city: "Ella" })).item.end, "11:00");
+// A package takes its own nights, and the suggested hotel keeps the rest.
+const pack = (nights) => offer("Pack", { sold: { by: "package", guests: 10, nights } });
+assert.deepEqual([find([pack(1)]), find([pack(2)]), find([pack(3)])], [["Pack"], ["Pack"], []]);
+assert.equal(stayCost(kandy, pack(1)), 750);
+const packed = chooseOffer(trip, kandy, pack(1));
+assert.deepEqual([packed.item.day, packed.item.until, packed.item.cost], [0, 1, 750]);
+assert.deepEqual(brief(openStays(packed.trip, early))[0], ["kandy", 1, 2, true]);
 console.log("Stay offer tests passed");

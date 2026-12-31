@@ -1,7 +1,7 @@
 import { visitFits } from "../map/visit";
 import type { Catalogue, Destination } from "../map/catalogue";
 import { blank, empty, shift, type Item, type Trip } from "./model";
-import { city, km, spots, type Guide } from "./sri-lanka";
+import { city, inReach, km, spots, type Guide } from "./sri-lanka";
 import { hotelDay, locate, type Point } from "./route-points";
 export const spent = (t: Trip) => t.items.reduce((sum, i) => sum + (i.spent ?? 0), 0);
 export const protectedItem = (i: Item) =>
@@ -171,7 +171,8 @@ export function candidates(
   return catalogue
     .filter(
       (s) =>
-        s.area === area &&
+        !!area &&
+        inReach(area, s) &&
         visitFits(s.visit, shift(t.start, day)) &&
         !exclude.some((i) => i.spot === s.id || i.title === s.title) &&
         (!low || !/(peak|fortress|bridge|rock|cave|leap)/i.test(s.title)),
@@ -252,6 +253,13 @@ export function generateDay(
   // Time to reach a visit from the plan before it, and the plan after it from the visit.
   const reachable = (pin: Point, m: number, duration: number, spare: number) =>
     busy.every((i) => {
+      if (i.type === "Stay" && i.day === day && minutes(i.time) < m) {
+        // Checking in takes half an hour, and the sight may be in the next town.
+        const hotel = i.fromPin ?? locate(i.from);
+        const leg =
+          hotel && km(hotel, pin) > 0 ? transit(hotel, pin, t.guide!.mode, 1).duration : 0;
+        return m - minutes(i.time) - 30 >= leg;
+      }
       if (i.type === "Stay" || i.day !== i.until || !i.time) return true;
       const before = minutes(i.time) < m;
       const place = before && i.to ? (i.toPin ?? locate(i.to)) : (i.fromPin ?? locate(i.from));
