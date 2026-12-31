@@ -139,7 +139,7 @@ export default function Grid({ onlySaved, first }: { onlySaved: boolean; first?:
     firstNew.current = -1;
   }, [shown]);
 
-  const { hotels, now, error, banners } = useOffers(false, !onlySaved, true, first);
+  const { hotels, now, error, banners } = useOffers("", !onlySaved, true, first);
   const loaded = !!hotels;
   useEffect(() => {
     // A link to #offers from another page arrives before the offers do.

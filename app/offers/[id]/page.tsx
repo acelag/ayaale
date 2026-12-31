@@ -1,5 +1,5 @@
 import HotelLogo from "../../hotel-logo";
-import { weekdayNames } from "../../offer-terms";
+import { serviceHours, weekdayNames } from "../../offer-terms";
 import { soldLabel } from "../../offer-sold";
 import LocationMap from "../../map/location-map";
 import { hotelProfile } from "../../api/hotel-profile/store";
@@ -152,11 +152,7 @@ export default async function Offer({ params, searchParams }: Props) {
             {h.terms && (
               <section className="mt-5">
                 <h2 className="text-base">Offer conditions</h2>
-                {h.terms.opens && (
-                  <p>
-                    Service {h.terms.opens}–{h.terms.closes} · Sri Lanka time
-                  </p>
-                )}
+                {h.terms.opens && <p>Service {serviceHours(h.terms)} · Sri Lanka time</p>}
                 {h.terms.duration && <p>{h.terms.duration} minutes</p>}
                 {h.terms.min && <p>Minimum guests · {h.terms.min}</p>}
                 {h.terms.max && <p>Maximum guests · {h.terms.max}</p>}

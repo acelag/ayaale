@@ -17,6 +17,8 @@ export type Hotel = {
   test?: boolean;
   sold?: Sold;
   views?: number;
+  /** Which saved version this is. Only in a hotel's own list. */
+  version?: string;
   kind?: (typeof kinds)[number];
   contact?: Contact;
   id: string;

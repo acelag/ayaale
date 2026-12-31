@@ -955,6 +955,14 @@
   .ha-save {
     bottom: calc(76px + env(safe-area-inset-bottom));
   }
+  /* Longer messages get a row of their own above the buttons. */
+  .ha-save:has([role="alert"]) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .ha-save > div:has([role="alert"]) {
+    flex-basis: 100%;
+  }
   .ha-shell[data-view="offer"] .ha-save {
     bottom: 0;
     margin: 20px -16px -28px;
@@ -1078,4 +1086,9 @@
 }
 .ha-logo-gap {
   color: #7c4b08 !important;
+}
+.ha-shell [role="alert"] a {
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }

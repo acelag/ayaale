@@ -61,6 +61,7 @@ export default function OfferTerms({
                 value={t.closes ?? ""}
                 onChange={(e) => set({ closes: e.target.value || undefined })}
               />
+              <small>Can be after midnight.</small>
             </label>
           </>
         )}

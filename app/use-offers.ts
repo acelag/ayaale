@@ -7,7 +7,8 @@ export type First = { offers: Hotel[]; banners: Banners; at: number };
 // The offers list as last shown. Coming back to it draws the full page at once, so the
 // browser can return to the same place. Only set in the browser, after loading.
 const last = new Map<boolean, Loaded>();
-export function useOffers(manage = false, homepage = false, remember = false, first?: First) {
+/** With `manage`, a hotel account's own offers instead of the ones visitors see. */
+export function useOffers(manage = "", homepage = false, remember = false, first?: First) {
   const [shown] = useState<Loaded | undefined>(() => {
     const kept = remember ? last.get(homepage) : undefined;
     return first && !(kept && kept.at > first.at)
@@ -22,16 +23,27 @@ export function useOffers(manage = false, homepage = false, remember = false, fi
   const [hotels, setHotels] = useState<Hotel[] | undefined>(shown?.hotels);
   const [now, setNow] = useState(shown?.at ?? 0);
   const [error, setError] = useState("");
+  const [signedOut, setSignedOut] = useState(false);
+  const [asked, ask] = useState(0);
   useEffect(() => {
     let active = true;
     async function refresh() {
       try {
         const res = await fetch(
-          manage ? "/api/offers?manage=1" : homepage ? "/api/offers?homepage=1" : "/api/offers",
+          manage
+            ? "/api/offers?manage=1&account=" + encodeURIComponent(manage)
+            : homepage
+              ? "/api/offers?homepage=1"
+              : "/api/offers",
           {
             cache: "no-store",
           },
         );
+        // Reloading would lose an offer that is being written, so the hotel is told instead.
+        if (res.status === 401 && manage) {
+          if (active) setSignedOut(true);
+          return;
+        }
         if (res.status === 401) {
           window.location.reload();
           return;
@@ -48,6 +60,7 @@ export function useOffers(manage = false, homepage = false, remember = false, fi
               at: Date.now(),
             });
           setError("");
+          setSignedOut(false);
           setNow(Date.now());
         }
       } catch {
@@ -70,6 +83,7 @@ export function useOffers(manage = false, homepage = false, remember = false, fi
       clearInterval(poll);
       window.removeEventListener("focus", refresh);
     };
-  }, [manage, homepage, remember, fresh, shown]);
-  return { banners, hotels, setHotels, now, error };
+  }, [manage, homepage, remember, fresh, shown, asked]);
+  const reload = () => ask((n) => n + 1);
+  return { banners, hotels, setHotels, now, error, signedOut, setSignedOut, reload };
 }

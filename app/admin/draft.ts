@@ -11,7 +11,15 @@ export type Kept = {
 const week = 7 * 86400000;
 const key = (account: string) => "ayaale.offer." + account;
 /** Guest views change by themselves, so they don't count as a change. */
-export const face = (h: Hotel) => JSON.stringify({ ...h, views: undefined });
+export const face = (h: Hotel) => JSON.stringify({ ...h, views: undefined, version: undefined });
+
+/** The newest version of an offer, with only what was changed here since `before` put on top. */
+export function merge(draft: Hotel, before: Hotel, latest: Hotel): Hotel {
+  const changed = (k: keyof Hotel) => JSON.stringify(draft[k]) !== JSON.stringify(before[k]);
+  const keys = [...new Set(Object.keys({ ...before, ...draft }))] as (keyof Hotel)[];
+  const mine = keys.filter((k) => k !== "views" && k !== "version" && changed(k));
+  return { ...latest, ...Object.fromEntries(mine.map((k) => [k, draft[k]])) };
+}
 
 /** Says whether the browser could keep it. */
 export function keepDraft(account: string, kept: Omit<Kept, "at">) {
@@ -38,8 +46,9 @@ export function keptDraft(account: string): Kept | null {
 }
 /** A new offer like this one. Dates that have passed are left to be chosen again. */
 export function copyOf(h: Hotel, contact: Hotel["contact"], now: number): Hotel {
-  const { views, sample, test, ...rest } = h;
+  const { views, sample, test, version, ...rest } = h;
   void views;
+  void version;
   void test;
   return {
     ...rest,

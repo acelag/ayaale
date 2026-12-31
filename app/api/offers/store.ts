@@ -4,6 +4,8 @@ import { approvedHotels, originalHotel } from "../hotels/store";
 import { testingOpen } from "../testers/store";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, rmSync } from "node:fs";
 import type { Hotel } from "../../card";
+import { matchesVenue, type Profile } from "../../hotel-profile";
+import { createHash } from "node:crypto";
 import { seed } from "./seed";
 const production = process.env.NODE_ENV === "production";
 const file = ".stayday/offers.json";
@@ -11,6 +13,9 @@ const file = ".stayday/offers.json";
 type StoredOffer = Hotel & { accountId?: string };
 export const assigned = (h: StoredOffer, owner: string | null) =>
   (h.accountId ?? originalHotel) === owner;
+/** Changes whenever the offer does, so an old form can't undo a newer change. */
+export const versionOf = (h: StoredOffer) =>
+  createHash("sha256").update(JSON.stringify(h)).digest("hex").slice(0, 16);
 export function save(rows: StoredOffer[]) {
   mkdirSync(".stayday", { recursive: true });
   writeFileSync(file + ".tmp", JSON.stringify(rows));
@@ -67,6 +72,27 @@ export async function addOffers(offers: StoredOffer[]) {
   if (production) {
     for (const h of offers) if (!(await persist(h.id, undefined, h))) throw Error("Not saved");
   } else save([...offers, ...(await read())]);
+}
+/** Carries a hotel's new name and place to its offers. False if one was changed meanwhile. */
+export async function moveOffers(owner: string, from: Profile, to: Profile) {
+  const { name, city, district } = to;
+  const here = city === from.city && district === from.district;
+  const mine = (h: StoredOffer) => assigned(h, owner) && matchesVenue(from, h);
+  // A pin set for the old town would be wrong in the new one.
+  const moved = (h: StoredOffer) => ({
+    ...h,
+    name,
+    city,
+    district,
+    ...(!here && { coordinates: undefined }),
+  });
+  if (!production) {
+    save((await read()).map((h) => (mine(h) ? moved(h) : h)));
+    return true;
+  }
+  const rows = (await inventory()).filter((r) => mine(r.payload));
+  const saved = await Promise.all(rows.map((r) => persist(r.payload.id, r, moved(r.payload))));
+  return saved.every(Boolean);
 }
 export async function removeOffersOf(accountId: string) {
   const mine = (await read()).filter((h) => h.accountId === accountId);

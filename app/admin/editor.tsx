@@ -9,8 +9,8 @@ import { offerStatus } from "../offer-status";
 import { useOffers } from "../use-offers";
 import OfferForm, { type Photo } from "./offer-form";
 import OfferList from "./offer-list";
-import { Dialog, Glyph, MenuButton, useMenuSize } from "./parts";
-import { copyOf, face, forgetDraft, keepDraft, keptDraft } from "./draft";
+import { Dialog, Glyph, MenuButton, SignInAgain, useMenuSize } from "./parts";
+import { copyOf, face, forgetDraft, keepDraft, keptDraft, merge } from "./draft";
 import { hotelMenu } from "./menu";
 import ProfilePanel from "./profile";
 
@@ -70,7 +70,7 @@ export default function Editor({
   emailed?: string | null;
   smallMenu: boolean;
 }) {
-  const { hotels, setHotels, now, error } = useOffers(true);
+  const { hotels, setHotels, now, error, signedOut, setSignedOut, reload } = useOffers(account);
   const [profile, setProfile] = useState(initialProfile);
   const [small, resize] = useMenuSize(hotelMenu, smallMenu);
   const [route, setRoute] = useState("offers");
@@ -114,15 +114,16 @@ export default function Editor({
     const h = hotels.find((o) => o.id === kept.draft.id);
     if (kept.draft.id && !h) return false;
     const saved = h ? editable(h, hotels, now) : fresh(profile, hotels);
-    // Someone has changed the offer since, so the old version must not replace it.
-    if (h && face(saved) !== kept.before) return false;
+    // Someone may have changed the offer since, which must not be undone.
+    const changed = !!h && face(saved) !== kept.before;
     setEdit({ key: edit.key + 1, saved });
-    setDraft(kept.draft);
+    setDraft(h ? merge(kept.draft, JSON.parse(kept.before), saved) : kept.draft);
     if (view === "offer" && routeId !== kept.draft.id) setRoute("offers");
     setNotice({
       text:
         "We kept your unfinished " +
         (h ? "changes." : "offer.") +
+        (changed ? " The offer was also changed elsewhere, so check it before saving." : "") +
         (kept.photo ? " Please choose the photo again." : ""),
     });
     return true;
@@ -182,20 +183,28 @@ export default function Editor({
       body,
     });
     const data = await res.json();
-    return res.ok ? { data, res } : { problem: String(data.message) };
+    if (res.status === 401) setSignedOut(true);
+    return res.ok ? { data } : { problem: String(data.message), newest: data.offers as Hotel[] };
+  }
+  /** Puts the changes being made on top of the newest version of the offer. */
+  function catchUp(offers: Hotel[]) {
+    const h = draft.id && offers.find((o) => o.id === draft.id);
+    if (!h) return;
+    const saved = editable(h, offers, now);
+    setEdit({ ...edit, saved });
+    setDraft(merge(draft, edit.saved, saved));
   }
   async function toggle(h: Hotel) {
     const enabled = h.enabled === false;
     setBusy(true);
     setNotice(undefined);
     try {
-      const { data, problem } = await send(JSON.stringify({ action: "toggle", id: h.id, enabled }));
+      const { data, problem } = await send(
+        JSON.stringify({ action: "toggle", id: h.id, enabled, account }),
+      );
       if (problem) return setNotice({ text: problem, bad: true });
       setHotels(data);
-      if (draft.id === h.id) {
-        setDraft((d) => ({ ...d, enabled }));
-        setEdit((e) => ({ ...e, saved: { ...e.saved, enabled } }));
-      }
+      catchUp(data);
       setNotice({
         text: `${h.room} is ${enabled ? (waiting ? "on. Guests will see it once your hotel is approved." : "on.") : "paused. Guests can’t see it."}`,
       });
@@ -209,13 +218,20 @@ export default function Editor({
     setBusy(true);
     setFormError("");
     try {
-      const payload = JSON.stringify({ ...draft, remove: false });
+      const payload = JSON.stringify({ ...draft, remove: false, account });
       const form = new FormData();
       if (photo) {
         form.set("offer", payload);
         form.set("cover", photo.file);
       }
-      const { data, problem } = await send(photo ? form : payload);
+      const { data, problem, newest } = await send(photo ? form : payload);
+      if (newest) {
+        setHotels(newest);
+        catchUp(newest);
+        return setFormError(
+          "This offer was changed elsewhere while you were editing. We’ve added those changes to yours. Check it, then save again.",
+        );
+      }
       if (problem) return setFormError(problem);
       setHotels(data);
       const saved = fresh(profile, data);
@@ -247,7 +263,7 @@ export default function Editor({
     setBusy(true);
     setNotice(undefined);
     try {
-      const { data, problem } = await send(JSON.stringify({ ...h, remove: true }));
+      const { data, problem } = await send(JSON.stringify({ ...h, remove: true, account }));
       if (problem) return setNotice({ text: problem, bad: true });
       setHotels(data);
       if (h.id === draft.id) begin();
@@ -262,7 +278,7 @@ export default function Editor({
     setBusy(true);
     setNotice(undefined);
     try {
-      const { data, problem } = await send(JSON.stringify({ action: "invite", id: h.id }));
+      const { data, problem } = await send(JSON.stringify({ action: "invite", id: h.id, account }));
       if (problem) return setNotice({ text: problem, bad: true });
       setAsking({
         kind: "link",
@@ -274,6 +290,16 @@ export default function Editor({
     } finally {
       setBusy(false);
     }
+  }
+  function profileSaved(p: Profile) {
+    // An offer still being written moves with the hotel too.
+    if (!draft.id && profile && unsaved && matchesVenue(profile, draft)) {
+      const place = { name: p.name, city: p.city, district: p.district };
+      setEdit({ ...edit, saved: { ...edit.saved, ...place } });
+      setDraft({ ...draft, ...place });
+    }
+    setProfile(p);
+    reload();
   }
   const close = () => setAsking(undefined);
   const tabs = [
@@ -344,6 +370,11 @@ export default function Editor({
               </>
             )}
           </p>
+        )}
+        {signedOut && view === "offers" && (
+          <div className="ha-note" data-bad>
+            <SignInAgain />
+          </div>
         )}
         {error && (
           <p role="alert" className="ha-note" data-bad>
@@ -450,7 +481,7 @@ export default function Editor({
             waiting={waiting}
             busy={busy}
             unsaved={unsaved}
-            error={formError}
+            error={signedOut ? <SignInAgain /> : formError && <p role="alert">{formError}</p>}
             onSave={() => void save()}
             onCancel={() => (unsaved ? setAsking({ kind: "discard", leave: true }) : go("offers"))}
           />
@@ -466,7 +497,14 @@ export default function Editor({
               </p>
             </div>
           </div>
-          <ProfilePanel saved={profile} offers={hotels} onSave={setProfile} />
+          <ProfilePanel
+            account={account}
+            saved={profile}
+            offers={hotels}
+            signedOut={signedOut}
+            onSignedOut={() => setSignedOut(true)}
+            onSave={profileSaved}
+          />
           {account !== "original-hotel" && (
             <p className="ha-account">
               <Link href="/account">Your account</Link> has your sign-in details, and a way to
