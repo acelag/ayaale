@@ -9,7 +9,8 @@ import { offerStatus } from "../offer-status";
 import { useOffers } from "../use-offers";
 import OfferForm, { type Photo } from "./offer-form";
 import OfferList from "./offer-list";
-import { Dialog, Glyph, MenuButton, useMenuSize, useUnsaved } from "./parts";
+import { Dialog, Glyph, MenuButton, useMenuSize } from "./parts";
+import { copyOf, face, forgetDraft, keepDraft, keptDraft } from "./draft";
 import { hotelMenu } from "./menu";
 import ProfilePanel from "./profile";
 
@@ -22,7 +23,8 @@ const blank: Hotel = {
   room: "",
   meal: "Breakfast included",
   rate: 0,
-  discount: 20,
+  // Left for the hotel to fill in, so nobody publishes a discount they didn't choose.
+  discount: 0,
   expires: 0,
   image: "",
 };
@@ -48,16 +50,18 @@ function editable(h: Hotel, hotels: Hotel[], now: number): Hotel {
 }
 type Asking =
   | { kind: "delete"; offer: Hotel }
-  | { kind: "discard"; next?: Hotel; leave?: boolean }
+  | { kind: "discard"; next?: Hotel; copy?: boolean; leave?: boolean }
   | { kind: "link"; offer: Hotel; url: string; copied?: boolean };
 
 export default function Editor({
+  account,
   initialProfile,
   waiting,
   declined,
   emailed,
   smallMenu,
 }: {
+  account: string;
   initialProfile?: Profile | null;
   waiting: boolean;
   /** Turned down by a Super Admin. Its offers stay hidden, as when waiting. */
@@ -70,7 +74,6 @@ export default function Editor({
   const [profile, setProfile] = useState(initialProfile);
   const [small, resize] = useMenuSize(hotelMenu, smallMenu);
   const [route, setRoute] = useState("offers");
-  const [ready, setReady] = useState(false);
   const [edit, setEdit] = useState(() => ({ key: 0, saved: fresh(initialProfile) }));
   const [draft, setDraft] = useState(edit.saved);
   const [photo, setPhoto] = useState<Photo>();
@@ -79,7 +82,21 @@ export default function Editor({
   const [formError, setFormError] = useState("");
   const [asking, setAsking] = useState<Asking>();
   const unsaved = !!photo || JSON.stringify(draft) !== JSON.stringify(edit.saved);
-  useUnsaved(unsaved);
+  const written = JSON.stringify(draft) !== JSON.stringify(edit.saved);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!ready) return;
+    const keep = () => keepDraft(account, { draft, before: face(edit.saved), photo: !!photo });
+    if (written) keep();
+    else forgetDraft(account);
+    if (!unsaved) return;
+    // A photo can't be kept, so only then, or if the browser keeps nothing, is there a warning.
+    const warn = (e: BeforeUnloadEvent) => {
+      if (photo || !keep()) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [account, ready, written, unsaved, draft, edit.saved, photo]);
 
   const [page, routeId = ""] = route.split("=");
   const view = page === "offer" || page === "profile" ? page : "offers";
@@ -90,10 +107,40 @@ export default function Editor({
     setPhoto(undefined);
     setFormError("");
   }
+  /** Brings back an offer that was still being written, such as before a refresh. */
+  function resume() {
+    const kept = keptDraft(account);
+    if (!kept || !hotels) return false;
+    const h = hotels.find((o) => o.id === kept.draft.id);
+    if (kept.draft.id && !h) return false;
+    const saved = h ? editable(h, hotels, now) : fresh(profile, hotels);
+    // Someone has changed the offer since, so the old version must not replace it.
+    if (h && face(saved) !== kept.before) return false;
+    setEdit({ key: edit.key + 1, saved });
+    setDraft(kept.draft);
+    if (view === "offer" && routeId !== kept.draft.id) setRoute("offers");
+    setNotice({
+      text:
+        "We kept your unfinished " +
+        (h ? "changes." : "offer.") +
+        (kept.photo ? " Please choose the photo again." : ""),
+    });
+    return true;
+  }
+  /** Starts a new offer from an existing one. */
+  function startCopy(h: Hotel) {
+    const saved = fresh(profile, hotels);
+    setEdit({ key: edit.key + 1, saved });
+    setDraft(copyOf(h, saved.contact, now));
+    setPhoto(undefined);
+    setFormError("");
+    setNotice({ text: `Copied from ${h.room}. Change what’s different, then publish.` });
+    go("offer");
+  }
   // Opens the offer named in the address, such as after a refresh or the Back button.
   if (hotels && now && !ready) {
     setReady(true);
-    if (!unsaved && !routeId) begin();
+    if (!unsaved && !resume() && !routeId) begin();
   } else if (ready && hotels && view === "offer" && routeId !== draft.id && !unsaved) {
     const h = hotels.find((o) => o.id === routeId);
     if (h || !routeId) begin(h);
@@ -123,6 +170,10 @@ export default function Editor({
     if (unsaved && (h?.id ?? "") !== draft.id) return setAsking({ kind: "discard", next: h });
     if (!unsaved) begin(h);
     go(h ? "offer=" + h.id : "offer");
+  }
+  function copy(h: Hotel) {
+    if (unsaved) return setAsking({ kind: "discard", next: h, copy: true });
+    startCopy(h);
   }
   async function send(body: BodyInit) {
     const res = await fetch("/api/offers", {
@@ -362,6 +413,7 @@ export default function Editor({
               busy={busy}
               onAdd={() => open()}
               onEdit={open}
+              onCopy={copy}
               onToggle={(h) => void toggle(h)}
               onLink={(h) => void contactLink(h)}
               onDelete={(offer) => setAsking({ kind: "delete", offer })}
@@ -447,6 +499,8 @@ export default function Editor({
               className="ha-danger"
               onClick={() => {
                 close();
+                setNotice(undefined);
+                if (asking.copy && asking.next) return startCopy(asking.next);
                 begin(asking.leave ? undefined : asking.next);
                 go(asking.leave ? "offers" : asking.next ? "offer=" + asking.next.id : "offer");
               }}

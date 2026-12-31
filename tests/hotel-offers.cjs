@@ -296,6 +296,24 @@ async function test() {
   await req(offers.POST, "POST", h);
   assert.equal((await list())[0].test, true, "and the mark stays");
   save([h]);
+  // A copied offer gets its own photo. Nobody can copy another hotel's.
+  const coverId = "11111111-1111-4111-8111-111111111111";
+  const cover = "/api/offers?cover=" + coverId;
+  fs.mkdirSync(".stayday/covers", { recursive: true });
+  fs.writeFileSync(".stayday/covers/" + coverId + ".webp", "photo");
+  save([{ ...h, image: cover }]);
+  const [twin] = await req(offers.POST, "POST", { ...h, id: "", image: cover });
+  assert.match(twin.image, /^\/api\/offers\?cover=/);
+  assert.notEqual(twin.image, cover);
+  await req(offers.POST, "POST", { ...h, image: cover, remove: true });
+  assert.equal(
+    fs.readFileSync(".stayday/covers/" + twin.image.slice(18) + ".webp", "utf8"),
+    "photo",
+  );
+  account = "another-hotel";
+  await req(offers.POST, "POST", { ...h, id: "", image: twin.image }, 400);
+  account = h.accountId;
+  save([h]);
   save([...(await read()), { ...h, id: "unlisted", accountId: "unlisted-hotel" }]);
   const remove = { action: "remove-offer", id: h.id };
   await req(hotels.POST, "POST", remove, 403);

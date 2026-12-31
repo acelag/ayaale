@@ -1000,7 +1000,14 @@
     gap: 0;
   }
   .ha-links > * {
-    padding: 0 8px;
+    padding: 0 6px;
+  }
+  .ha-links .ha-more {
+    display: none;
+  }
+  .ha-shell .ha-links .ha-soft {
+    margin-right: 0;
+    padding: 0 13px;
   }
   .ha-links svg {
     display: none;

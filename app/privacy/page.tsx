@@ -177,8 +177,8 @@ const sections: Section[] = [
               <th scope="row">Your choices</th>
               <td>
                 Your browser remembers saved offers, trips made without an account, your currency
-                and your analytics choice until you clear them. Hotel accounts also have a cookie
-                for the menu size.
+                and your analytics choice until you clear them. For hotels, it also remembers the
+                menu size, and an unfinished offer for up to a week.
               </td>
             </tr>
             <tr>

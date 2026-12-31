@@ -37,6 +37,7 @@ export default function OfferList({
   busy,
   onAdd,
   onEdit,
+  onCopy,
   onToggle,
   onLink,
   onDelete,
@@ -49,6 +50,7 @@ export default function OfferList({
   busy: boolean;
   onAdd: () => void;
   onEdit: (h: Hotel) => void;
+  onCopy: (h: Hotel) => void;
   onToggle: (h: Hotel) => void;
   onLink: (h: Hotel) => void;
   onDelete: (h: Hotel) => void;
@@ -192,9 +194,16 @@ export default function OfferList({
                   {live && !waiting ? "View" : "Preview"}
                   <span className="sr-only">: {title}, opens in a new tab</span>
                 </a>
+                <button disabled={busy} onClick={() => onCopy(h)}>
+                  <Glyph kind="copy" />
+                  Copy
+                  <span className="sr-only">: {title}</span>
+                </button>
                 <button disabled={busy} onClick={() => onLink(h)}>
                   <Glyph kind="link" />
-                  Contact link
+                  <span>
+                    Contact<span className="ha-more"> link</span>
+                  </span>
                   <span className="sr-only">: {title}</span>
                 </button>
                 <button disabled={busy} className="ha-delete" onClick={() => onDelete(h)}>

@@ -1,6 +1,6 @@
 "use client";
 import HotelLogo from "../hotel-logo";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Card, kinds, money, price, unit, type Hotel } from "../card";
 import { ContactFields } from "../contact-fields";
 import { matchesVenue, type Profile } from "../hotel-profile";
@@ -60,6 +60,18 @@ export default function OfferForm({
     : { "": "Per person", package: "Group, one price" };
   const savedPhoto = draft.image.startsWith("/api/offers?cover=");
   const cover = photo?.url ?? (savedPhoto || draft.image.startsWith("https://") ? draft.image : "");
+  // A link is only a photo if the browser can show it. The preview below finds out.
+  const [seen, setSeen] = useState<{ link: string; ok: boolean }>();
+  const link = photo || savedPhoto ? "" : cover;
+  const checked = seen?.link === link ? seen : undefined;
+  const linkBox = useRef<HTMLInputElement>(null);
+  const linkProblem =
+    !link || checked?.ok
+      ? ""
+      : checked
+        ? "This link doesn’t open a photo. Upload one instead, or copy the photo’s own address."
+        : "Still checking this photo. Try again in a moment.";
+  useEffect(() => linkBox.current?.setCustomValidity(linkProblem), [linkProblem]);
   const ended = hotels?.some((h) => h.id === draft.id && h.expires <= now);
   function pick(file?: File) {
     if (!file) return;
@@ -245,6 +257,7 @@ export default function OfferForm({
                 inputMode="numeric"
                 min="1"
                 max="99"
+                placeholder="20"
                 value={draft.discount || ""}
                 onChange={(e) => update({ discount: Number(e.target.value) })}
               />
@@ -261,9 +274,15 @@ export default function OfferForm({
           <Group title="Cover photo" hint="A bright, wide photo works best.">
             <div className="ha-photo wide">
               <div className="ha-cover">
-                {cover ? (
+                {cover && checked?.ok !== false ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={cover} alt="Your cover photo" />
+                  <img
+                    key={cover}
+                    src={cover}
+                    alt="Your cover photo"
+                    onLoad={() => setSeen({ link: cover, ok: true })}
+                    onError={() => setSeen({ link: cover, ok: false })}
+                  />
                 ) : (
                   <Glyph kind="photo" size={32} />
                 )}
@@ -307,6 +326,7 @@ export default function OfferForm({
               <label className="wide">
                 Or paste a photo link
                 <input
+                  ref={linkBox}
                   required
                   type="url"
                   pattern="https://.+"
@@ -315,6 +335,11 @@ export default function OfferForm({
                   value={draft.image}
                   onChange={(e) => update({ image: e.target.value })}
                 />
+                {checked && !checked.ok && (
+                  <small className="ha-logo-gap" role="alert">
+                    {linkProblem}
+                  </small>
+                )}
               </label>
             )}
           </Group>
