@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
 import type { MenuCookie } from "./menu";
 import "./menu.css";
 
@@ -71,6 +72,19 @@ export function MenuButton({
         <rect className="menu-size" x="5.75" y="7.25" width="5" height="9.5" rx="1.75" />
       </svg>
     </button>
+  );
+}
+
+/** Signing in happens in another tab, so whatever is being written stays here. */
+export function SignInAgain() {
+  return (
+    <p role="alert">
+      You’ve been signed out of this hotel.{" "}
+      <Link href="/admin" target="_blank" rel="noopener">
+        Sign in again
+      </Link>
+      , then come back to this page. Your work is still here.
+    </p>
   );
 }
 

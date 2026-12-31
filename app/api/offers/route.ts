@@ -20,6 +20,7 @@ import {
   publicOffers,
   read,
   save,
+  versionOf,
 } from "./store";
 const production = process.env.NODE_ENV === "production";
 const counterFile = ".stayday/views.json";
@@ -31,11 +32,16 @@ async function managedOffers() {
   if (production)
     return (await inventory())
       .filter((r) => assigned(r.payload, owner))
-      .map((r) => ({ ...r.payload, views: r.views }));
+      .map((r) => ({ ...r.payload, views: r.views, version: versionOf(r.payload) }));
   const counts = localViews();
   return (await read())
     .filter((h) => assigned(h, owner))
-    .map((h) => ({ ...h, views: counts[h.id] ?? 0 }));
+    .map((h) => ({ ...h, views: counts[h.id] ?? 0, version: versionOf(h) }));
+}
+/** Whether a hotel is signed in, and is still the one whose page this is. */
+async function signedIn(account: unknown) {
+  const owner = await hotelAccount();
+  return !!owner && (!account || account === owner);
 }
 async function view(id: string) {
   if ((await session("hotel")) || (await session("super")))
@@ -82,7 +88,9 @@ export async function GET(req: Request) {
   }
   const manage = new URL(req.url).searchParams.get("manage") === "1";
   const site = manage ? null : await settings();
-  if (!(manage ? await session("hotel") : await allowed(site)))
+  // Another hotel may have signed in since the page opened.
+  const asked = new URL(req.url).searchParams.get("account");
+  if (!(manage ? await signedIn(asked) : await allowed(site)))
     return new Response(null, { status: 401, headers: { "Cache-Control": "no-store" } });
   if (!manage && new URL(req.url).searchParams.has("homepage"))
     return Response.json(await homepage(site), { headers: { "Cache-Control": "no-store" } });
@@ -107,7 +115,7 @@ export async function POST(req: Request) {
   let upload: Buffer | undefined;
   let body;
   if (multipart) {
-    if (!(await session("hotel"))) return fail("Please sign in.", 403);
+    if (!(await session("hotel"))) return fail("Please sign in.", 401);
     const max = 10 * 1024 * 1024;
     if (Number(req.headers.get("content-length")) > max + 65536)
       return fail("Cover photo exceeds 10 MB.", 413);
@@ -133,10 +141,16 @@ export async function POST(req: Request) {
       !matches(hash(JSON.stringify(["contact", body.id, expiry])), signature)
     )
       return fail("Invalid or expired contact link.", 403);
-  } else if (!(await session("hotel"))) return fail("Please sign in.", 403);
+  } else if (!(await signedIn(body.account))) return fail("Please sign in.", 401);
   const snapshot = production ? await inventory() : null;
   const rows = snapshot ? snapshot.map((r) => ({ ...r.payload })) : await read();
   const conflict = () => fail("Offer changed. Refresh and try again.", 409);
+  // The hotel's page adds its changes to the newest version, so it needs that too.
+  const outdated = async () =>
+    Response.json(
+      { message: "This offer has changed. Try again.", offers: await managedOffers() },
+      { status: 409 },
+    );
   const index = rows.findIndex((h) => h.id === body.id);
   if (body.id && index < 0) return fail("This offer no longer exists.", 404);
   if (!scoped && index >= 0 && !assigned(rows[index], await hotelAccount()))
@@ -160,7 +174,7 @@ export async function POST(req: Request) {
     return Response.json({ name: h.name, city: h.city, contact: h.contact });
   }
   const hotelId = await hotelAccount();
-  if (!hotelId) return fail("Please sign in.", 403);
+  if (!hotelId) return fail("Please sign in.", 401);
   if (!(await hotelExists(hotelId))) return fail("This account has been deleted.", 403);
   const previous = rows[index]?.image;
   if (body.action === "toggle") {
@@ -171,6 +185,7 @@ export async function POST(req: Request) {
     rows[index].enabled = body.enabled;
   } else if (body.remove === true && index >= 0) rows.splice(index, 1);
   else {
+    if (index >= 0 && body.version && body.version !== versionOf(rows[index])) return outdated();
     if (!contact) return fail("Enter a valid number for each selected method.");
     const kind = body.kind ?? "Stays";
     if (!kinds.includes(kind)) return fail("Invalid offer type.");
@@ -268,7 +283,7 @@ export async function POST(req: Request) {
   if (snapshot) {
     const updated = body.remove === true && index >= 0 ? undefined : rows[index < 0 ? 0 : index];
     if (!(await persist(updated?.id ?? body.id, snapshot[index], updated, upload)))
-      return conflict();
+      return outdated();
   } else save(rows);
   if (!production) dropCover(previous, rows);
   return Response.json(await managedOffers(), {

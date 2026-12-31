@@ -22,7 +22,7 @@ const { empty, valid } = require("../app/trips/model.ts");
 const { foundation } = require("../app/trips/discovery.ts");
 const { matches, saveMatch, savedWarning, hiddenKey, planned } = require("../app/trips/matches.ts");
 const { openStays } = require("../app/trips/stay-offers.ts");
-const { termsError, restriction } = require("../app/offer-terms.ts");
+const { termsError, restriction, service, serviceHours } = require("../app/offer-terms.ts");
 const now = Date.parse("2031-01-01T09:00:00+05:30");
 const trip = foundation(
   { origin: "kandy", stops: ["kandy"], party: "Family", pace: 2, mode: "Car", request: "" },
@@ -136,6 +136,24 @@ const [swap] = find([lunch], initial);
 assert(swap.replace);
 assert.equal(planned(saveMatch(initial, 0, swap).trip) - planned(initial), swap.delta);
 assert(termsError({ opens: "15:00", closes: "14:00" }));
+// Service can run past midnight.
+for (const closes of ["00:00", "01:00", "06:00"])
+  assert.equal(termsError({ opens: "19:00", closes, duration: 90 }), "");
+assert(termsError({ opens: "23:00", closes: "00:00", duration: 90 }));
+assert(termsError({ opens: "19:00" }));
+assert.equal(serviceHours({ opens: "19:00", closes: "00:00" }), "19:00 to midnight");
+assert.equal(serviceHours({ opens: "19:00", closes: "01:00" }), "19:00 to 01:00 the next day");
+{
+  const bar = { ...lunch, meal: "Dinner", terms: { opens: "18:00", closes: "01:00" } };
+  assert.equal(service(bar).finish, 1500);
+  const at = (start, end) => restriction(bar, 2, trip.start, 1, start, end);
+  assert.equal(at("22:00", "23:30"), "");
+  assert.equal(at("23:30", "00:30"), "");
+  assert(at("23:30", "01:30"));
+  assert(at("17:00", "18:30"));
+  const [found] = matches({ ...trip, items: [] }, 0, [bar], now);
+  assert(found.time >= "18:00" && found.end > found.time);
+}
 assert(termsError({ excluded: "2031-02-30" }));
 assert(termsError({ extra: -1 }));
 assert(!termsError(lunch.terms));

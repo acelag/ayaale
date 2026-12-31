@@ -52,11 +52,13 @@ export function termsError(t: Terms | undefined) {
   for (const v of [t.opens, t.closes])
     if (v !== undefined && (typeof v !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(v)))
       return "Check service times.";
-  if (
-    !!t.opens !== !!t.closes ||
-    (t.opens && t.closes && minutes(t.closes) - minutes(t.opens) < (t.duration ?? 1))
-  )
-    return "Choose a service window long enough for the visit.";
+  if (!!t.opens !== !!t.closes) return "Enter both service times, or leave both empty.";
+  if (t.opens && t.closes) {
+    if (t.closes <= t.opens && t.closes > latestClose)
+      return "Service ends before it starts. Closing after midnight can be up to 6 am.";
+    if (closing(t.opens, t.closes) - minutes(t.opens) < (t.duration ?? 1))
+      return "Choose a service window long enough for the visit.";
+  }
   if (
     t.weekdays !== undefined &&
     (!Array.isArray(t.weekdays) ||
@@ -81,6 +83,15 @@ export function termsError(t: Terms | undefined) {
   return "";
 }
 export const minutes = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
+/** A closing time this early belongs to the next day when service starts later than it. */
+const latestClose = "06:00";
+/** Minutes from the start of the day, which pass 1440 when service ends after midnight. */
+const closing = (opens: string, closes: string) => minutes(closes) + (closes <= opens ? 1440 : 0);
+/** Such as "18:00 to 23:00" or "18:00 to 01:00 the next day". */
+export const serviceHours = ({ opens = "", closes = "" }: Terms) =>
+  opens +
+  " to " +
+  (closes === "00:00" ? "midnight" : closes + (closes <= opens ? " the next day" : ""));
 export const clock = (n: number) =>
   String(Math.floor(n / 60)).padStart(2, "0") + ":" + String(n % 60).padStart(2, "0");
 export const localDate = (n: number) => new Date(n + 19800000).toISOString().slice(0, 10);
@@ -120,7 +131,7 @@ export function service(h: Hotel) {
                 : [660, 1260];
   return {
     start: t?.opens ? minutes(t.opens) : a,
-    finish: t?.closes ? minutes(t.closes) : b,
+    finish: t?.closes ? closing(t.opens ?? "", t.closes) : b,
     duration: t?.duration ?? (h.kind === "Day Outs" ? 180 : 60),
   };
 }
@@ -150,7 +161,7 @@ export function restriction(
   if (at && !isStay(h)) {
     const w = service(h),
       start = minutes(at),
-      finish = end ? minutes(end) : start + w.duration;
+      finish = end ? minutes(end) + (w.finish > 1440 && end <= at ? 1440 : 0) : start + w.duration;
     const stamp = Date.parse(date + "T00:00:00+05:30");
     if ((h.starts && stamp + start * 60000 < h.starts) || stamp + finish * 60000 > h.expires)
       return "Outside offer validity.";

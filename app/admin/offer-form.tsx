@@ -1,6 +1,6 @@
 "use client";
 import HotelLogo from "../hotel-logo";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Card, kinds, money, price, unit, type Hotel } from "../card";
 import { ContactFields } from "../contact-fields";
 import { matchesVenue, type Profile } from "../hotel-profile";
@@ -39,7 +39,8 @@ export default function OfferForm({
   waiting: boolean;
   busy: boolean;
   unsaved: boolean;
-  error: string;
+  /** What went wrong, if anything did. */
+  error: ReactNode;
   onSave: () => void;
   onCancel: () => void;
 }) {
@@ -366,7 +367,7 @@ export default function OfferForm({
           </Group>
 
           <Group title="Place">
-            {profile && !choosePlace ? (
+            {profile && !choosePlace && atHotel(draft) ? (
               <div className="ha-place wide">
                 <Glyph kind="hotel" size={22} />
                 <div>
@@ -542,9 +543,7 @@ export default function OfferForm({
         </aside>
       </div>
       <div className="ha-save">
-        <div>
-          {error ? <p role="alert">{error}</p> : unsaved && <p>You have unsaved changes</p>}
-        </div>
+        <div>{error || (unsaved && <p>You have unsaved changes</p>)}</div>
         <button type="button" disabled={busy} onClick={onCancel}>
           Cancel
         </button>

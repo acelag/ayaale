@@ -285,6 +285,47 @@ async function test() {
   assert.equal((await ownOffer(h.id, account)).h.contact.phone, h.contact.phone);
   assert(!card({ ...h, sample: true }).includes("tel:") && card(h).includes("tel:"));
   save([h]);
+  // A form opened before someone else's change can't undo it, and gets the newest version.
+  const managed = async (query = "?manage=1") => req(offers.GET, "GET", undefined, 200, query);
+  const [opened] = await managed();
+  await req(offers.POST, "POST", toggle(false));
+  await req(offers.POST, "POST", { ...opened, rate: 9000 }, 409);
+  assert.equal((await read())[0].enabled, false);
+  const [newest] = await managed();
+  assert.notEqual(newest.version, opened.version);
+  await req(offers.POST, "POST", { ...newest, rate: 9000, enabled: true });
+  assert.equal((await read())[0].rate, 9000);
+  assert.equal((await read())[0].version, undefined, "worked out, never stored");
+  assert.equal((await list())[0].version, undefined);
+  // A page left open can't save into another hotel that has signed in since.
+  await req(offers.POST, "POST", { ...h, id: "", account: "someone-else" }, 401);
+  await req(offers.GET, "GET", undefined, 401, "?manage=1&account=someone-else");
+  assert.equal((await managed("?manage=1&account=" + account)).length, 1);
+  account = null;
+  await req(offers.POST, "POST", h, 401);
+  account = h.accountId;
+  // A new hotel name reaches its own matching offers, only when asked.
+  save([
+    { ...h, coordinates: "6.5,80.1" },
+    { ...h, id: "venue", name: "Another venue" },
+    { ...h, id: "theirs", accountId: "someone-else" },
+  ]);
+  const names = async () => (await read()).map((o) => o.name + ", " + o.city);
+  await req(profiles.PUT, "PUT", { ...profile, name: "New Inn" });
+  assert.equal((await names())[0], "Test Inn, Bentota");
+  await req(profiles.PUT, "PUT", profile);
+  await req(profiles.PUT, "PUT", { ...profile, name: "New Inn", updateOffers: true });
+  assert.deepEqual(await names(), [
+    "New Inn, Bentota",
+    "Another venue, Bentota",
+    "Test Inn, Bentota",
+  ]);
+  assert.equal((await read())[0].coordinates, "6.5,80.1");
+  await req(profiles.PUT, "PUT", { ...profile, city: "Galle", updateOffers: true });
+  assert.equal((await names())[0], "Test Inn, Galle");
+  assert.equal((await read())[0].coordinates, undefined, "no pin left in the old town");
+  await req(profiles.PUT, "PUT", profile);
+  save([h]);
   // Whole villas and packages, and offers made by a tester.
   const sold = { by: "package", guests: 10, nights: 1 };
   await req(offers.POST, "POST", { ...h, sold: { ...sold, guests: 0 } }, 400);
