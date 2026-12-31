@@ -274,6 +274,12 @@ async function test() {
   assert.equal(live.length, 1);
   assert.equal(live[0].id, h.id);
   assert.equal(live[0].image, h.image);
+  // A sample never gives out a number, though its hotel still sees what was saved.
+  save([{ ...h, sample: true }]);
+  assert.equal((await list())[0].contact, undefined);
+  assert.equal((await ownOffer(h.id, account)).h.contact.phone, h.contact.phone);
+  assert(!card({ ...h, sample: true }).includes("tel:") && card(h).includes("tel:"));
+  save([h]);
   save([...(await read()), { ...h, id: "unlisted", accountId: "unlisted-hotel" }]);
   const remove = { action: "remove-offer", id: h.id };
   await req(hotels.POST, "POST", remove, 403);

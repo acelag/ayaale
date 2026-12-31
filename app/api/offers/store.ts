@@ -23,7 +23,12 @@ export async function read(): Promise<StoredOffer[]> {
 /** The only list visitors may see: live offers from approved hotels. */
 export async function publicOffers(now = Date.now()) {
   const [rows, approved] = await Promise.all([read(), approvedHotels()]);
-  return rows.filter((h) => published(h, now) && approved.has(h.accountId ?? originalHotel));
+  return (
+    rows
+      .filter((h) => published(h, now) && approved.has(h.accountId ?? originalHotel))
+      // Whatever number a sample was saved with, visitors never get it.
+      .map((h) => (h.sample ? { ...h, contact: undefined } : h))
+  );
 }
 /** One of a hotel's own offers, whether or not visitors may see it, and why they can't. */
 export async function ownOffer(id: string, owner: string | null, now = Date.now()) {
