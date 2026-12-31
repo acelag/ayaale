@@ -12,6 +12,8 @@ type HotelRow = {
   logo?: string;
   approved: boolean;
   declined: boolean;
+  /** Removed under Testers instead, together with its login. */
+  tester: boolean;
   review?: { profile?: Omit<Profile, "name" | "logo">; offers: Hotel[] };
   joined: string;
   offers: number;
@@ -40,7 +42,7 @@ type Data = {
   emailed?: boolean;
 };
 const joined = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Asia/Colombo" });
-type Asking = { hotel: HotelRow } | { review: HotelRow } | { offer: OfferRow };
+type Asking = { hotel: HotelRow; remove?: boolean } | { review: HotelRow } | { offer: OfferRow };
 /** The most pressing first. */
 const states = ["Awaiting approval", "Published", "Scheduled", "Paused", "Expired"];
 export default function Hotels({ onWaiting }: { onWaiting: (count: number) => void }) {
@@ -112,6 +114,10 @@ export default function Hotels({ onWaiting }: { onWaiting: (count: number) => vo
     setAsking(undefined);
     void send({ action: "remove-offer", id: o.id }, o.name + " removed.");
   }
+  function removeHotel(h: HotelRow) {
+    setAsking(undefined);
+    void send({ action: "remove-hotel", id: h.id }, label(h) + " removed.");
+  }
   const row = (h: HotelRow) => (
     <li key={h.id}>
       <div>
@@ -156,6 +162,17 @@ export default function Hotels({ onWaiting }: { onWaiting: (count: number) => vo
           onClick={() => setAsking({ review: h })}
         >
           Review
+        </button>
+      )}
+      {!h.tester && (
+        <button
+          type="button"
+          className="danger"
+          disabled={busy}
+          aria-label={"Remove " + label(h)}
+          onClick={() => setAsking({ hotel: h, remove: true })}
+        >
+          Remove
         </button>
       )}
     </li>
@@ -274,7 +291,33 @@ export default function Hotels({ onWaiting }: { onWaiting: (count: number) => vo
           decline={data?.canDecline ? () => decline(asking.review, true) : undefined}
         />
       )}
-      {asking && !("review" in asking) && (
+      {asking && "hotel" in asking && asking.remove && (
+        <Dialog title="Remove this hotel?" close={() => setAsking(undefined)}>
+          <p>
+            {label(asking.hotel)}
+            {asking.hotel.offers === 1
+              ? "’s profile and offer"
+              : asking.hotel.offers
+                ? "’s profile and all " + asking.hotel.offers + " offers"
+                : "’s profile"}{" "}
+            will be removed for good. This can’t be undone.
+          </p>
+          <p>
+            {asking.hotel.approved && "To hide it for now, withdraw approval instead. "}
+            Their sign-in and any trips they’ve planned stay. If they sign in as a hotel again, they
+            will have to wait for your approval.
+          </p>
+          <div className="ha-choices">
+            <button type="button" onClick={() => setAsking(undefined)}>
+              Cancel
+            </button>
+            <button type="button" className="danger" onClick={() => removeHotel(asking.hotel)}>
+              Remove hotel
+            </button>
+          </div>
+        </Dialog>
+      )}
+      {asking && !("review" in asking) && !("hotel" in asking && asking.remove) && (
         <Dialog
           title={"hotel" in asking ? "Withdraw approval?" : "Remove this offer?"}
           close={() => setAsking(undefined)}
