@@ -130,8 +130,10 @@ export default function Dashboard(props: Props) {
     fetch("/api/hotels", { signal: controller.signal, cache: "no-store" })
       .then(async (res) => {
         if (!res.ok) return;
-        const { hotels } = (await res.json()) as { hotels: { approved: boolean }[] };
-        setWaiting(hotels.filter((h) => !h.approved).length);
+        const { hotels } = (await res.json()) as {
+          hotels: { approved: boolean; declined: boolean }[];
+        };
+        setWaiting(hotels.filter((h) => !h.approved && !h.declined).length);
       })
       // The Hotels page explains any problem.
       .catch(() => {});

@@ -30,7 +30,7 @@ export async function audience() {
   if (!Number.isSafeInteger(data.totalSubscribers)) throw Error("Missing count");
   return { name: data.name, count: data.totalSubscribers };
 }
-function escapeHTML(value: string) {
+export function escapeHTML(value: string) {
   return value
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")

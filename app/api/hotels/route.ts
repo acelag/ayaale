@@ -1,15 +1,27 @@
 import { logoAddress } from "../hotel-logo/logos";
 import { hotelProfiles } from "../hotel-profile/store";
-import { matchesVenue } from "../../hotel-profile";
+import { matchesVenue, type Profile } from "../../hotel-profile";
 import { session } from "../../gate";
-import { offerStatus } from "../../offer-status";
+import { offerStatus, published } from "../../offer-status";
 import { read, removeOffer } from "../offers/store";
-import { hotelAccounts, hotelIdOK, originalHotel, setApproval } from "./store";
+import { emailApproved } from "./email";
+import {
+  declinedHotels,
+  hotelAccounts,
+  hotelIdOK,
+  originalHotel,
+  setApproval,
+  setDeclined,
+} from "./store";
 const reply = (value: unknown, status = 200) =>
   Response.json(value, { status, headers: { "Cache-Control": "private, no-store" } });
 const fail = (message: string, status: number) => reply({ message }, status);
 async function overview() {
-  const [accounts, offers] = await Promise.all([hotelAccounts(), read()]);
+  const [accounts, offers, declined] = await Promise.all([
+    hotelAccounts(),
+    read(),
+    declinedHotels(),
+  ]);
   const known = new Set(accounts.map((a) => a.id));
   // Never hide a hotel that has offers but no account record.
   for (const { accountId } of offers)
@@ -20,11 +32,27 @@ async function overview() {
   const profiles = await hotelProfiles([...known, originalHotel]);
   const approved = new Set([originalHotel, ...accounts.filter((a) => a.approved).map((a) => a.id)]);
   const now = Date.now();
+  function review(profile: Profile | undefined, id: string) {
+    const { city, district, address, coordinates, facilities } = profile ?? {};
+    return {
+      profile: profile && { city, district, address, coordinates, facilities },
+      offers: offers
+        .filter((h) => h.accountId === id)
+        .map((h) => ({
+          ...h,
+          logo: profile && matchesVenue(profile, h) ? logoAddress(profile.logo) : undefined,
+        })),
+    };
+  }
   return {
+    canDecline: !!declined,
     hotels: accounts.map((a) => ({
       id: a.id,
       email: a.email,
       approved: a.approved,
+      declined: !a.approved && !!declined?.has(a.id),
+      // What there is to look at before approving.
+      review: a.approved ? undefined : review(profiles.get(a.id), a.id),
       joined: a.created_at,
       name: profiles.get(a.id)?.name ?? "",
       logo: logoAddress(profiles.get(a.id)?.logo),
@@ -74,12 +102,23 @@ export async function POST(req: Request) {
     !(await session("super"))
   )
     return fail("Please sign in.", 403);
-  const { action, id, approved } = (await req.json().catch(() => null)) ?? {};
+  const { action, id, approved, declined } = (await req.json().catch(() => null)) ?? {};
   if (!hotelIdOK(id)) return fail("Invalid request.", 400);
   try {
-    if (action === "approval" && typeof approved === "boolean" && id !== originalHotel)
+    if (action === "approval" && typeof approved === "boolean" && id !== originalHotel) {
+      const before = (await hotelAccounts()).find((a) => a.id === id);
       await setApproval(id, approved);
-    else if (action === "remove-offer") {
+      const data = await overview();
+      // Only the first of two quick presses, or of two admins, tells the hotel.
+      if (!approved || before?.approved || !before?.email) return reply(data);
+      const live = (await read()).filter((h) => h.accountId === id && published(h, Date.now()));
+      const name = data.hotels.find((h) => h.id === id)?.name ?? "";
+      return reply({ ...data, emailed: await emailApproved(before.email, name, live.length) });
+    } else if (action === "decline" && typeof declined === "boolean" && id !== originalHotel) {
+      if ((await hotelAccounts()).find((a) => a.id === id)?.approved)
+        return fail("This hotel is already approved. Refresh and try again.", 409);
+      await setDeclined(id, declined);
+    } else if (action === "remove-offer") {
       if (!(await removeOffer(id)))
         return fail("This offer changed or no longer exists. Refresh and try again.", 409);
     } else return fail("Invalid request.", 400);

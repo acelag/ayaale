@@ -84,8 +84,10 @@ export function Group({
 export function Dialog({
   title,
   close,
+  wide,
   children,
 }: {
+  wide?: boolean;
   title: string;
   close: () => void;
   children: ReactNode;
@@ -99,7 +101,7 @@ export function Dialog({
   return (
     <dialog
       ref={box}
-      className="ha-dialog"
+      className={wide ? "ha-dialog wide" : "ha-dialog"}
       aria-labelledby="ha-dialog-title"
       onCancel={(e) => {
         e.preventDefault();

@@ -110,6 +110,24 @@ async function test() {
   await req(hotels.POST, "POST", approval(true));
   await req(hotels.POST, "POST", { ...approval(true), id: "../x" }, 400);
   await req(hotels.POST, "POST", { ...approval(false), id: "original-hotel" }, 400);
+  // An approved hotel can't be declined. A waiting one can, and can be moved back.
+  const decline = (declined) => ({ action: "decline", id: h.accountId, declined });
+  await req(hotels.POST, "POST", decline(true), 409);
+  seen = await req(hotels.POST, "POST", approval(false));
+  assert.equal(seen.hotels[0].review.profile.address, "Beach Road");
+  assert.equal(seen.hotels[0].review.offers[0].room, "Deluxe");
+  assert.equal(seen.canDecline, true);
+  seen = await req(hotels.POST, "POST", decline(true));
+  assert.equal(seen.hotels[0].declined, true);
+  assert.equal((await list()).length, 0);
+  assert.equal(await accounts.registerHotel(account, "inn@example.com"), false);
+  assert((await accounts.declinedHotels()).has(account), "signing in again doesn't undo it");
+  seen = await req(hotels.POST, "POST", decline(false));
+  assert.equal(seen.hotels[0].declined, false);
+  seen = await req(hotels.POST, "POST", approval(true));
+  assert.equal(seen.emailed, false, "nothing is emailed from this computer");
+  assert.equal((await req(hotels.POST, "POST", approval(true))).emailed, undefined);
+  assert.equal(seen.hotels[0].review, undefined);
   admin = false;
   assert.equal((await list()).length, 1);
   const uploadLogo = async (bytes, status = 200) => {

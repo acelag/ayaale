@@ -23,6 +23,7 @@ require.cache[require.resolve("../app/gate.ts")] = {
 const { GET } = require("../app/api/users/route.ts");
 test("account directory protects data and includes later pages, hotels without offers and shared roles", async () => {
   let calls = 0;
+  const turnedDown = [];
   global.fetch = async (url) => {
     calls++;
     const { pathname, searchParams } = new URL(url);
@@ -39,6 +40,8 @@ test("account directory protects data and includes later pages, hotels without o
         { headers: { "x-total-count": "201" } },
       );
     }
+    if (pathname.endsWith("/ayaale_hotel_accounts") && searchParams.has("declined"))
+      return Response.json(turnedDown);
     if (pathname.endsWith("/ayaale_hotel_accounts"))
       return Response.json([
         { id: "0", approved: false },
@@ -72,6 +75,12 @@ test("account directory protects data and includes later pages, hotels without o
   assert.equal(users.find((u) => u.id === "0").approved, false);
   assert(users.find((u) => u.id === "200").traveller);
   assert(users.find((u) => u.id === "profile-only").hotel);
+  assert.equal(users.find((u) => u.id === "0").declined, false);
+  // An approved hotel is never shown as declined, whatever an old record says.
+  turnedDown.push({ id: "0" }, { id: "1" });
+  const after = (await GET().then((r) => r.json())).users;
+  assert.equal(after.find((u) => u.id === "0").declined, true);
+  assert.equal(after.find((u) => u.id === "1").declined, false);
   const working = global.fetch;
   const failing = (part) => {
     global.fetch = async (url) =>

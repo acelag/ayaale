@@ -6,7 +6,7 @@ import {
   writeFileSync,
   renameSync,
 } from "node:fs";
-import { hotelAccounts, originalHotel, type HotelAccount } from "../hotels/store";
+import { declinedHotels, hotelAccounts, originalHotel, type HotelAccount } from "../hotels/store";
 import { logoAddress } from "../hotel-logo/logos";
 import { read } from "../offers/store";
 import { uuid } from "../trips/store";
@@ -33,6 +33,7 @@ export type Account = {
   traveller: boolean;
   admin: boolean;
   approved?: boolean;
+  declined?: boolean;
   joined?: string;
   lastSeen?: string;
   confirmed?: boolean;
@@ -133,7 +134,7 @@ const parts = ["sign-ins", "hotel approvals", "hotel profiles", "offers", "trips
 export type Part = (typeof parts)[number];
 
 export async function directory() {
-  const results = await sources();
+  const [results, declined] = await Promise.all([sources(), declinedHotels()]);
   const missing = parts.filter((_, i) => results[i].status === "rejected");
   if (missing.length === parts.length) throw Error("Could not load accounts");
   const rowsOf = <T>(r: PromiseSettledResult<T[]>) => (r.status === "fulfilled" ? r.value : []);
@@ -176,6 +177,7 @@ export async function directory() {
     const row = account(h.id);
     row.hotel = true;
     row.approved = h.approved;
+    row.declined = !h.approved && !!declined?.has(h.id);
     row.email ||= h.email || "";
     row.joined ||= h.created_at;
   }

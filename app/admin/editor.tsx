@@ -51,10 +51,16 @@ type Asking =
 export default function Editor({
   initialProfile,
   waiting,
+  declined,
+  emailed,
   smallMenu,
 }: {
   initialProfile?: Profile | null;
   waiting: boolean;
+  /** Turned down by a Super Admin. Its offers stay hidden, as when waiting. */
+  declined: boolean;
+  /** Where the news of its approval goes, if emails are set up. */
+  emailed?: string | null;
   smallMenu: boolean;
 }) {
   const { hotels, setHotels, now, error } = useOffers(true);
@@ -271,8 +277,18 @@ export default function Editor({
       <main>
         {waiting && (
           <p role="status" className="ha-note">
-            <strong>Waiting for Ayaale’s approval.</strong> You can set up your profile and offers
-            now. Guests will see them once your hotel is approved.
+            {declined ? (
+              <>
+                <strong>Your hotel hasn’t been approved.</strong> Guests can’t see your offers on
+                Ayaale.
+              </>
+            ) : (
+              <>
+                <strong>Waiting for Ayaale’s approval.</strong> You can set up your profile and
+                offers now. Guests will see them once your hotel is approved.
+                {emailed && " We’ll email " + emailed + " when it is."}
+              </>
+            )}
           </p>
         )}
         {error && (

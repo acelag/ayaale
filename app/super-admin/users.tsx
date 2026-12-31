@@ -22,7 +22,7 @@ function matches(u: Account, filter: Filter) {
     case "Hotels":
       return u.hotel;
     case "Pending hotels":
-      return u.hotel && !u.approved;
+      return u.hotel && !u.approved && !u.declined;
     case "Travellers":
       return u.traveller;
     case "Administrators":
@@ -92,7 +92,13 @@ export default function Users({
   const from = Math.min(page, Math.max(0, Math.ceil(results.length / pageSize) - 1)) * pageSize;
   // An unknown approval must not look like a hotel that is waiting.
   const approval = (u: Account) =>
-    u.approved ? "Approved" : without("hotel approvals") ? "Approval unknown" : "Pending approval";
+    u.approved
+      ? "Approved"
+      : u.declined
+        ? "Declined"
+        : without("hotel approvals")
+          ? "Approval unknown"
+          : "Pending approval";
   return (
     <section className="sa-directory" aria-label="Account directory">
       <div className="directory-filters" role="group" aria-label="Filter accounts">

@@ -111,6 +111,9 @@ export default function DatePicker(props: Props) {
         onChange={() => {}}
         onInvalid={(e) => {
           e.preventDefault();
+          // An empty box before this one is asked about first.
+          const first = e.currentTarget.form?.querySelector(":invalid:not(fieldset)");
+          if (first && first !== e.currentTarget) return;
           if (!document.querySelector("dialog.date-picker[open]")) {
             trigger.current?.focus();
             setOpen(true);
