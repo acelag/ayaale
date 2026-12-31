@@ -3,7 +3,7 @@ import HotelLogo from "../hotel-logo";
 import DatePicker from "../calendar/date-picker";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { quote } from "../offer-terms";
+import { basis } from "../offer-terms";
 import { track } from "../metrics";
 import {
   fitsDay,
@@ -312,9 +312,7 @@ export default function AddToTrip({
               <p>
                 {amount(item.cost)} ·{" "}
                 {stay
-                  ? count(quote(addition.offer!, trip.people, nights).rooms, "room") +
-                    " for " +
-                    count(nights, "night")
+                  ? basis(addition.offer!, trip.people, nights)
                   : (addition.place ? "estimated entry for " : "") +
                     count(trip.people, "traveller")}
               </p>

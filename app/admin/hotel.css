@@ -393,6 +393,14 @@
   gap: 4px 12px;
   font-size: 14px;
 }
+.ha-made-up {
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: #ece7fb;
+  color: #4a3390;
+  font-size: 13px;
+  font-weight: 650;
+}
 .ha-status {
   padding: 3px 11px;
   border-radius: 20px;

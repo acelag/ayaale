@@ -1,4 +1,4 @@
-import { quote, restriction, service } from "../offer-terms";
+import { basis, quote, restriction, service } from "../offer-terms";
 import { visitFits } from "../map/visit";
 import { price, unit, validity, type Hotel } from "../card";
 import type { Place } from "../map/place";
@@ -111,7 +111,7 @@ export function buildItem(
     cost: bill.total,
     notes:
       `Ayaale ${offer.sample ? "sample offer" : "offer"}: ${offer.discount}% off, ` +
-      `LKR ${price(offer).toLocaleString("en-US")} per ${unit(offer)}${stay ? " × " + bill.rooms + " room(s)" : " × " + trip.people}. ` +
+      `LKR ${price(offer).toLocaleString("en-US")} per ${unit(offer)}, ${basis(offer, trip.people, nights)}. ` +
       `${validity(offer.expires, 0, offer.kind)}. Confirm availability and charges with the venue.`,
   };
 }

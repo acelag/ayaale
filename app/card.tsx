@@ -6,12 +6,16 @@ import MealBadge, { mealType, stayPlan } from "./meal-badge";
 import { track } from "./metrics";
 import Link from "next/link";
 import { type Contact, normalize } from "./contact";
+import { soldLabel, unitOf, type Sold } from "./offer-sold";
 export const kinds = ["Stays", "Dining", "Day Outs"] as const;
-export const unit = (h: Hotel) => (!h.kind || h.kind === "Stays" ? "night" : "person");
+export const unit = (h: Hotel) => unitOf(h);
 export type Hotel = {
   logo?: string;
   terms?: import("./offer-terms").Terms;
   sample?: boolean;
+  /** Made by a tester. Hidden once the site opens. */
+  test?: boolean;
+  sold?: Sold;
   views?: number;
   kind?: (typeof kinds)[number];
   contact?: Contact;
@@ -161,7 +165,9 @@ export function Card({
             <Icon kind="pin" />
             {h.city}
           </span>
-          {h.sample && <span className="deal-sample">Sample</span>}
+          {(h.sample || h.test) && (
+            <span className="deal-sample">{h.sample ? "Sample" : "Test"}</span>
+          )}
         </div>
         <h2>
           {details ? (
@@ -173,6 +179,7 @@ export function Card({
           )}
         </h2>
         <small>{description}</small>
+        {h.sold && <small className="deal-sold">{soldLabel(h)}</small>}
         <div className="deal-price">
           <strong>
             <span>LKR</span> {money(price(h))}
@@ -203,6 +210,7 @@ export function Card({
 export function Contacts({ h, preview = false }: { h: Hotel; preview?: boolean }) {
   // Nobody runs a sample venue, so there is nobody to call.
   if (h.sample) return <p className="contacts-sample">Sample offer · Can’t be booked</p>;
+  if (h.test && !h.contact) return <p className="contacts-sample">Test offer · No number added</p>;
   const c = h.contact;
   const phone = normalize(c?.phone),
     wa = normalize(c?.whatsapp);

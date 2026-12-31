@@ -69,3 +69,7 @@
   overflow-wrap: anywhere;
   margin-bottom: 0;
 }
+.member input + label {
+  display: block;
+  margin-top: 14px;
+}

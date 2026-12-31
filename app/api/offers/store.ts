@@ -1,6 +1,7 @@
 import { inventory, persist } from "./database";
 import { offerStatus, published } from "../../offer-status";
 import { approvedHotels, originalHotel } from "../hotels/store";
+import { testingOpen } from "../testers/store";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, rmSync } from "node:fs";
 import type { Hotel } from "../../card";
 import { seed } from "./seed";
@@ -22,7 +23,9 @@ export async function read(): Promise<StoredOffer[]> {
 }
 /** The only list visitors may see: live offers from approved hotels. */
 export async function publicOffers(now = Date.now()) {
-  const [rows, approved] = await Promise.all([read(), approvedHotels()]);
+  const [all, approved] = await Promise.all([read(), approvedHotels()]);
+  // Testers' offers leave with the coming soon page.
+  const rows = all.some((h) => h.test) && !(await testingOpen()) ? all.filter((h) => !h.test) : all;
   return (
     rows
       .filter((h) => published(h, now) && approved.has(h.accountId ?? originalHotel))
@@ -58,4 +61,15 @@ export async function removeOffer(id: string) {
   save(left);
   dropCover(rows.find((h) => h.id === id)?.image, left);
   return true;
+}
+/** Adds or removes several offers at once. Callers must check for a super admin. */
+export async function addOffers(offers: StoredOffer[]) {
+  if (production) {
+    for (const h of offers) if (!(await persist(h.id, undefined, h))) throw Error("Not saved");
+  } else save([...offers, ...(await read())]);
+}
+export async function removeOffersOf(accountId: string) {
+  const mine = (await read()).filter((h) => h.accountId === accountId);
+  for (const h of mine) await removeOffer(h.id);
+  return mine.length;
 }

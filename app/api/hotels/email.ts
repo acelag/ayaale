@@ -1,4 +1,5 @@
 import { escapeHTML } from "../newsletter/provider";
+import { isTesterEmail } from "../testers/store";
 
 const site = "https://ayaale.com";
 type Email = { subject: string; lines: string[]; button: string; link: string };
@@ -38,7 +39,7 @@ export const emailsOn = () =>
   process.env.NODE_ENV === "production" && !!process.env.BREVO_API_KEY && !!sender();
 /** Whether the email was handed over. A failed email never stops the work it is about. */
 async function send(to: string, email: Email) {
-  if (!emailsOn()) return false;
+  if (!emailsOn() || isTesterEmail(to)) return false;
   try {
     const response = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",

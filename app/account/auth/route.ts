@@ -8,11 +8,13 @@ import {
   options,
   sign,
   startedFlow,
+  testerMark,
   type Role,
 } from "../session";
 import { cookieName } from "../../gate";
 import { emailOwner } from "../../api/hotels/email";
 import { registerHotel } from "../../api/hotels/store";
+import { checkTester, testingOpen } from "../../api/testers/store";
 const base = process.env.NEXT_PUBLIC_SUPABASE_URL + "/auth/v1";
 const redirect = (location: string) =>
   new NextResponse(null, {
@@ -66,6 +68,27 @@ async function finish(role: Role, user?: User) {
   res.cookies.set(accountCookie, sign(accountCookie, role, id, ttl), { ...options, maxAge: ttl });
   return res;
 }
+/** Signs in someone testing the site, with the username and password from Super Admin. */
+async function signInTester(username: string, password: string, ip: string) {
+  const back = (status: string) => redirect("/account?test=1&status=" + status);
+  if (tooMany("tester " + username, 8) || tooMany("testers " + ip, 40)) return back("tries");
+  try {
+    if (!(await testingOpen())) return back("closed");
+    const tester = await checkTester(username, password);
+    if (!tester) return back("login");
+    const res = redirect(tester.role === "hotel" ? "/admin" : "/");
+    const ttl = 28800;
+    res.cookies.delete(flowCookie);
+    res.cookies.delete(cookieName("hotel"));
+    res.cookies.set(accountCookie, sign(accountCookie, tester.role, tester.id + testerMark, ttl), {
+      ...options,
+      maxAge: ttl,
+    });
+    return res;
+  } catch {
+    return back("offline");
+  }
+}
 /** Finishes a sign-in with the code from the email, in the browser that asked for it. */
 async function checkCode(role: Role, code: string) {
   const flow = await startedFlow();
@@ -97,6 +120,14 @@ export async function POST(req: Request) {
   const form = await req.formData();
   const role = form.get("role") === "hotel" ? "hotel" : "traveller";
   const provider = form.get("provider");
+  if (provider === "test")
+    return signInTester(
+      String(form.get("username") || "")
+        .trim()
+        .toLowerCase(),
+      String(form.get("password") || "").trim(),
+      req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "local",
+    );
   if (provider === "code")
     return checkCode(role, String(form.get("code") || "").replace(/[\s-]/g, ""));
   const verifier = randomBytes(48).toString("base64url");

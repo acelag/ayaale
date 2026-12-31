@@ -1786,3 +1786,9 @@ dialog.call-dialog {
 .lost-home:hover {
   background: #104c3e;
 }
+.deal .deal-sold {
+  display: block;
+  margin-top: 2px;
+  color: var(--green);
+  font-weight: 650;
+}

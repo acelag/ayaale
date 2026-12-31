@@ -4,7 +4,7 @@ import { useState } from "react";
 import AboutPrice from "../about-price";
 import { Contacts, offerPath, price, type Hotel } from "../card";
 import { track } from "../metrics";
-import { quote } from "../offer-terms";
+import { basis, quote } from "../offer-terms";
 import { amount, display, shift, type Trip, type Item } from "./model";
 import type { OpenStay } from "./stay-offers";
 import type { LegTimes } from "./roads";
@@ -79,15 +79,6 @@ export default function OfferList({
             const bill = quote(h, trip.people, nights);
             const balance = trip.budget - current - m.delta;
             const expanded = preview === h.id;
-            const basis = m.stay
-              ? bill.rooms +
-                " room" +
-                (bill.rooms === 1 ? "" : "s") +
-                " × " +
-                nights +
-                " night" +
-                (nights === 1 ? "" : "s")
-              : trip.people + " people";
             return (
               <li key={h.id}>
                 <div className="match-row">
@@ -107,7 +98,7 @@ export default function OfferList({
                       {h.name}
                     </Link>
                     <small>
-                      {m.stay ? basis : m.time + "–" + m.end} ·{" "}
+                      {m.stay ? basis(h, trip.people, nights) : m.time + "–" + m.end} ·{" "}
                       {m.extraMinutes
                         ? "~" + m.extraMinutes + " min extra travel"
                         : m.exact
@@ -172,14 +163,14 @@ export default function OfferList({
                       costs excluded.
                     </small>
                     <p>
-                      {amount(price(h))} × {basis}
+                      {amount(price(h))} × {basis(h, trip.people, nights)}
                       {bill.extra > 0 && " + " + amount(bill.extra) + " per booking"} ={" "}
                       <b>{amount(m.cost)}</b>
                     </p>
                     <AboutPrice lkr={m.cost} />
                     <small>
                       {h.terms?.extra === undefined ? "Extra charges unknown. " : ""}
-                      {m.stay && !h.terms?.capacity && "Assumes 2 people per room. "}
+                      {m.stay && !h.sold && !h.terms?.capacity && "Assumes 2 people per room. "}
                       {!m.stay &&
                         (!h.terms?.opens || !h.terms?.duration) &&
                         "Visit timing estimated. "}
