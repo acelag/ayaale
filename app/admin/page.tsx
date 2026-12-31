@@ -50,6 +50,7 @@ export default async function Admin({
   const waiting = !!accounts && owner !== originalHotel && !account?.approved;
   return (
     <Editor
+      account={owner}
       initialProfile={profile}
       waiting={waiting}
       declined={waiting && !!declined?.has(owner)}

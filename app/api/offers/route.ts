@@ -185,6 +185,20 @@ export async function POST(req: Request) {
     const district = body.district ?? rows[index]?.district;
     if (district !== undefined && !districts.includes(district))
       return fail("Select a valid district.");
+    // A copied offer gets its own copy of the photo, so either can be changed or deleted.
+    if (
+      !upload &&
+      typeof body.image === "string" &&
+      localCover.test(body.image) &&
+      body.image !== previous &&
+      rows.some((h) => h.image === body.image && assigned(h, hotelId))
+    ) {
+      const source = production
+        ? await coverBytes(body.image)
+        : existsSync(pathFor(body.image)) && readFileSync(pathFor(body.image));
+      if (!source) return fail("The copied photo is missing. Upload it again.");
+      upload = Buffer.from(source);
+    }
     const image = upload ? coverPrefix + crypto.randomUUID() : body.image;
     if (
       ![name, city, room, meal].every(
