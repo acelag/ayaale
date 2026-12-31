@@ -32,6 +32,7 @@ export default function OfferList({
   profile,
   now,
   waiting,
+  declined,
   busy,
   onAdd,
   onEdit,
@@ -43,6 +44,7 @@ export default function OfferList({
   profile?: Profile | null;
   now: number;
   waiting: boolean;
+  declined: boolean;
   busy: boolean;
   onAdd: () => void;
   onEdit: (h: Hotel) => void;
@@ -50,6 +52,10 @@ export default function OfferList({
   onLink: (h: Hotel) => void;
   onDelete: (h: Hotel) => void;
 }) {
+  // Nothing is live until the hotel is approved.
+  const names = waiting
+    ? { ...labels, Published: declined ? "Not approved" : "Awaiting approval" }
+    : labels;
   const [filter, setFilter] = useState<Status | "">("");
   const [search, setSearch] = useState("");
   const views = hotels.reduce((sum, h) => sum + (h.views ?? 0), 0);
@@ -79,7 +85,7 @@ export default function OfferList({
           </button>
           {(Object.keys(labels) as Status[]).map((s) => (
             <button key={s} aria-pressed={filter === s} onClick={() => setFilter(s)}>
-              {labels[s]} <span>{count(s)}</span>
+              {names[s]} <span>{count(s)}</span>
             </button>
           ))}
         </div>
@@ -135,7 +141,7 @@ export default function OfferList({
               <div className="ha-about">
                 <div className="ha-badges">
                   <span className="ha-status" data-status={waiting && live ? "Waiting" : status}>
-                    {waiting && live ? "Awaiting approval" : labels[status]}
+                    {names[status]}
                   </span>
                   <span>{h.kind ?? "Stays"}</span>
                   <span>
@@ -176,13 +182,11 @@ export default function OfferList({
                   {status === "Expired" ? "Renew offer" : "Edit"}
                   <span className="sr-only">: {title}</span>
                 </button>
-                {live && !waiting && (
-                  <a href={"/offers/" + h.id} target="_blank" rel="noopener">
-                    <Glyph kind="site" />
-                    View
-                    <span className="sr-only">: {title}, opens in a new tab</span>
-                  </a>
-                )}
+                <a href={"/offers/" + h.id} target="_blank" rel="noopener">
+                  <Glyph kind="site" />
+                  {live && !waiting ? "View" : "Preview"}
+                  <span className="sr-only">: {title}, opens in a new tab</span>
+                </a>
                 <button disabled={busy} onClick={() => onLink(h)}>
                   <Glyph kind="link" />
                   Contact link

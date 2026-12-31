@@ -26,12 +26,12 @@ const blank: Hotel = {
   expires: 0,
   image: "",
 };
-/** A new offer starts with the hotel's own place, and the numbers used on its last offer. */
+/** A new offer starts with the hotel's own place and numbers, or those on its last offer. */
 function fresh(profile?: Profile | null, hotels?: Hotel[]): Hotel {
   return {
     ...blank,
     ...(profile && { name: profile.name, city: profile.city, district: profile.district }),
-    contact: hotels?.find((h) => h.contact)?.contact,
+    contact: profile?.contact ?? hotels?.find((h) => h.contact)?.contact,
   };
 }
 function editable(h: Hotel, hotels: Hotel[], now: number): Hotel {
@@ -355,6 +355,7 @@ export default function Editor({
               hotels={hotels}
               now={now}
               waiting={waiting}
+              declined={declined}
               busy={busy}
               onAdd={() => open()}
               onEdit={open}
@@ -404,7 +405,10 @@ export default function Editor({
           <div className="ha-top">
             <div>
               <h1>Hotel profile</h1>
-              <p>Fill this in once and new offers start with your name, town and map pin.</p>
+              <p>
+                Fill this in once and new offers start with your name, town, map pin and phone
+                numbers.
+              </p>
             </div>
           </div>
           <ProfilePanel saved={profile} offers={hotels} onSave={setProfile} />

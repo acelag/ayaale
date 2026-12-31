@@ -1,11 +1,15 @@
-import { type Contact, initialContact } from "./contact";
+import { blankContact, type Contact, initialContact } from "./contact";
 export function ContactFields({
   value = initialContact,
   change,
+  optional,
 }: {
   value?: Contact;
   change: (c: Contact) => void;
+  /** Numbers may be left out, but not half of them. */
+  optional?: boolean;
 }) {
+  const required = !optional || !blankContact(value);
   return (
     <div className="contact-fields wide">
       <label>
@@ -23,7 +27,7 @@ export function ContactFields({
         <label>
           Phone number
           <input
-            required
+            required={required}
             type="tel"
             maxLength={30}
             placeholder="0XX XXX XXXX"
@@ -36,7 +40,7 @@ export function ContactFields({
         <label>
           WhatsApp number
           <input
-            required
+            required={required}
             type="tel"
             maxLength={30}
             placeholder="+94 XX XXX XXXX"
@@ -51,8 +55,10 @@ export function ContactFields({
         </button>
       )}
       <small>
-        Selected numbers will appear on the offer. Use a Sri Lankan number or include the country
-        code.
+        {optional
+          ? "New offers start with these numbers. Offers you already have keep their own."
+          : "Selected numbers will appear on the offer."}{" "}
+        Use a Sri Lankan number or include the country code.
       </small>
     </div>
   );

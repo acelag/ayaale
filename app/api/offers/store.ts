@@ -1,5 +1,5 @@
 import { inventory, persist } from "./database";
-import { published } from "../../offer-status";
+import { offerStatus, published } from "../../offer-status";
 import { approvedHotels, originalHotel } from "../hotels/store";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, rmSync } from "node:fs";
 import type { Hotel } from "../../card";
@@ -24,6 +24,14 @@ export async function read(): Promise<StoredOffer[]> {
 export async function publicOffers(now = Date.now()) {
   const [rows, approved] = await Promise.all([read(), approvedHotels()]);
   return rows.filter((h) => published(h, now) && approved.has(h.accountId ?? originalHotel));
+}
+/** One of a hotel's own offers, whether or not visitors may see it, and why they can't. */
+export async function ownOffer(id: string, owner: string | null, now = Date.now()) {
+  const h = owner && (await read()).find((row) => row.id === id && assigned(row, owner));
+  if (!h) return null;
+  const status = offerStatus(h, now);
+  const approved = (await approvedHotels()).has(owner);
+  return { h, approved, hidden: approved && status === "Published" ? null : status };
 }
 export const coverPrefix = "/api/offers?cover=";
 export const localCover = /^\/api\/offers\?cover=[a-f0-9-]{36}$/;

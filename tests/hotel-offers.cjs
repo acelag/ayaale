@@ -26,7 +26,7 @@ mock("../app/gate.ts", {
 });
 const offers = require("../app/api/offers/route.ts"),
   profiles = require("../app/api/hotel-profile/route.ts");
-const { save, read } = require("../app/api/offers/store.ts");
+const { save, read, ownOffer } = require("../app/api/offers/store.ts");
 const hotels = require("../app/api/hotels/route.ts"),
   accounts = require("../app/api/hotels/store.ts"),
   analytics = require("../app/api/analytics/route.ts");
@@ -64,6 +64,24 @@ async function test() {
   await req(profiles.PUT, "PUT", { ...profile, coordinates: "0,0" }, 400);
   await req(profiles.PUT, "PUT", { ...profile, facilities: ["unknown"] }, 400);
   assert(!matchesVenue(profile, { ...profile, city: "Galle" }));
+  // Phone numbers are optional, tidied when given, and refused when half filled in.
+  const phoned = (contact) => ({ ...profile, contact });
+  const kept = await req(
+    profiles.PUT,
+    "PUT",
+    phoned({ method: "both", phone: "071 234 5678", whatsapp: "0712345679" }),
+  );
+  assert.deepEqual(kept.contact, {
+    method: "both",
+    phone: "+94712345678",
+    whatsapp: "+94712345679",
+  });
+  assert.deepEqual((await req(profiles.GET)).contact, kept.contact);
+  const half = { method: "both", phone: "0712345678", whatsapp: "" };
+  await req(profiles.PUT, "PUT", phoned(half), 400);
+  await req(profiles.PUT, "PUT", phoned({ method: "phone", phone: "12", whatsapp: "" }), 400);
+  await req(profiles.PUT, "PUT", phoned({ method: "phone", phone: " ", whatsapp: "" }));
+  assert.deepEqual(await req(profiles.GET), profile);
   const now = Date.now(),
     h = {
       id: "test",
@@ -87,6 +105,11 @@ async function test() {
   await accounts.registerHotel(account, "inn@example.com");
   assert.equal((await list()).length, 0);
   assert.equal((await req(offers.GET, "GET", undefined, 200, "?manage=1")).length, 1);
+  // Its own hotel can preview it. Nobody else can.
+  assert.equal((await ownOffer(h.id, account)).hidden, "Published");
+  assert.equal(await ownOffer(h.id, "another-hotel"), null);
+  assert.equal(await ownOffer(h.id, "original-hotel"), null);
+  assert.equal(await ownOffer(h.id, null), null);
   account = null;
   const hit = { metric: "Offer", id: h.id, source: "Direct", device: "Small" };
   await req(analytics.POST, "POST", hit, 400);
@@ -103,6 +126,8 @@ async function test() {
   seen = await req(hotels.POST, "POST", approval(true));
   assert.equal(seen.offers[0].status, "Published");
   assert.equal((await list()).length, 1);
+  assert.equal((await ownOffer(h.id, account)).hidden, null);
+  assert.equal((await ownOffer(h.id, account, h.expires)).hidden, "Expired");
   await accounts.registerHotel(account, "inn@example.com");
   assert.equal((await list()).length, 1, "signing in again keeps approval");
   await req(hotels.POST, "POST", approval(false));

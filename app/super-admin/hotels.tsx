@@ -325,7 +325,11 @@ function Review({
   const { profile, offers = [] } = hotel.review ?? {};
   const [now] = useState(Date.now);
   const phones = [
-    ...new Set(offers.flatMap((o) => [o.contact?.phone, o.contact?.whatsapp]).filter(Boolean)),
+    ...new Set(
+      [profile?.contact, ...offers.map((o) => o.contact)]
+        .flatMap((c) => [c?.phone, c?.whatsapp])
+        .filter(Boolean),
+    ),
   ];
   const facts = [
     ["Email", hotel.email],

@@ -33,9 +33,9 @@ async function overview() {
   const approved = new Set([originalHotel, ...accounts.filter((a) => a.approved).map((a) => a.id)]);
   const now = Date.now();
   function review(profile: Profile | undefined, id: string) {
-    const { city, district, address, coordinates, facilities } = profile ?? {};
+    const { city, district, address, coordinates, facilities, contact } = profile ?? {};
     return {
-      profile: profile && { city, district, address, coordinates, facilities },
+      profile: profile && { city, district, address, coordinates, facilities, contact },
       offers: offers
         .filter((h) => h.accountId === id)
         .map((h) => ({

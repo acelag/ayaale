@@ -3,7 +3,18 @@ import { PageView, track } from "../../metrics";
 import { toggleSaved, useSaved } from "../../saved";
 import { useState, useEffect, useRef } from "react";
 import { Contacts, validity, Icon, offerPath, type Hotel } from "../../card";
-export default function Actions({ h, now, owner }: { h: Hotel; now: number; owner: boolean }) {
+export default function Actions({
+  h,
+  now,
+  owner,
+  preview,
+}: {
+  h: Hotel;
+  now: number;
+  owner: boolean;
+  /** Only its hotel can see it, so there is nothing to call, save or share yet. */
+  preview: boolean;
+}) {
   const [time, setTime] = useState(now);
   const [social, setSocial] = useState("");
   const [notice, setNotice] = useState("");
@@ -50,12 +61,13 @@ export default function Actions({ h, now, owner }: { h: Hotel; now: number; owne
   }
   return (
     <>
-      <PageView page="Offer" id={h.id} />
+      {!preview && <PageView page="Offer" id={h.id} />}
       <div className="timer my-5">
         <Icon kind="calendar" />
         {validity(h.expires, time, h.kind)}
       </div>
-      {time < h.expires && (
+      {preview && <Contacts h={h} preview />}
+      {!preview && time < h.expires && (
         <>
           <Contacts h={h} />
           <div className="mt-6 flex flex-wrap gap-3 border-t border-[#d5ded6] pt-5">

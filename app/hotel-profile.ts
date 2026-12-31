@@ -1,4 +1,5 @@
 import { venuePoint } from "./venue-point";
+import { blankContact, cleanContact, type Contact } from "./contact";
 import { districts } from "./offer-locations";
 export const facilities = [
   "Free Wi-Fi",
@@ -22,6 +23,8 @@ export type Profile = {
   address: string;
   coordinates: string;
   facilities: string[];
+  /** What new offers start with. Each offer keeps its own copy. */
+  contact?: Contact;
 };
 export function cleanProfile(data: Partial<Profile> | null): Profile | null {
   if (
@@ -43,6 +46,9 @@ export function cleanProfile(data: Partial<Profile> | null): Profile | null {
     !data.facilities.every((f) => facilities.includes(f))
   )
     return null;
+  const contact =
+    data.contact && !blankContact(data.contact) ? cleanContact(data.contact) : undefined;
+  if (contact === null) return null;
   return {
     ...(typeof data.logo === "string" &&
     data.logo.length <= 11000 &&
@@ -55,6 +61,7 @@ export function cleanProfile(data: Partial<Profile> | null): Profile | null {
     address: data.address.trim(),
     coordinates: data.coordinates.trim(),
     facilities: Array.from(new Set(data.facilities)),
+    ...(contact && { contact }),
   };
 }
 export function matchesVenue(p: Profile, h: { name: string; city: string; district?: string }) {

@@ -4,6 +4,8 @@ import { useState, useEffect, useRef } from "react";
 import { cleanProfile, facilities, matchesVenue, type Profile } from "../hotel-profile";
 import type { Hotel } from "../card";
 import { districts, citiesFor } from "../offer-locations";
+import { ContactFields } from "../contact-fields";
+import { blankContact } from "../contact";
 import LocationPicker from "../map/location-picker";
 import { Glyph, Group, useUnsaved } from "./parts";
 
@@ -44,7 +46,7 @@ export default function ProfilePanel({
   }
   async function save() {
     const profile = cleanProfile(draft);
-    if (!profile) return notify("Check the hotel name, district, town and map pin.");
+    if (!profile) return notify("Check the hotel name, district, town, map pin and phone numbers.");
     saving(true);
     try {
       const form = new FormData();
@@ -212,6 +214,17 @@ export default function ProfilePanel({
             district={draft.district}
             value={draft.coordinates}
             onChange={(coordinates) => change({ coordinates })}
+          />
+        </Group>
+        <Group title="Guest contact (optional)">
+          <ContactFields
+            optional
+            value={draft.contact}
+            change={(contact) =>
+              change({
+                contact: contact.method === "both" && blankContact(contact) ? undefined : contact,
+              })
+            }
           />
         </Group>
         <Group
