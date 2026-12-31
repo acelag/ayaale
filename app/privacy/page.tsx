@@ -1,5 +1,5 @@
 import Link from "next/link";
-import LegalPage, { Detail, legalMeta, type Section } from "../legal/page-frame";
+import LegalPage, { Detail, RunBy, legalMeta, type Section } from "../legal/page-frame";
 
 export const dynamic = "force-dynamic";
 export const generateMetadata = () => legalMeta("/privacy", "Privacy | Ayaale");
@@ -10,9 +10,8 @@ const sections: Section[] = [
     title: "Who we are",
     body: (
       <p>
-        Ayaale is run by <Detail of="owner" />, <Detail of="address" />, Sri Lanka. We decide how
-        the information described here is used. For anything about privacy, write to{" "}
-        <Detail of="email" />.
+        <RunBy /> We decide how the information described here is used. For anything about privacy,
+        write to <Detail of="email" />.
       </p>
     ),
   },
@@ -120,8 +119,8 @@ const sections: Section[] = [
             <tr>
               <th scope="row">Brevo</th>
               <td>
-                Sends our emails and keeps the newsletter list. It may record whether a newsletter
-                was opened or a link pressed.
+                Sends our emails, including sign-in codes, and keeps the newsletter list. It keeps a
+                record of emails sent, and may record whether one was opened or a link pressed.
               </td>
             </tr>
             <tr>
