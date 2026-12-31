@@ -73,3 +73,52 @@
   display: block;
   margin-top: 14px;
 }
+.member .yours-email {
+  overflow-wrap: anywhere;
+}
+.member a.yours-main {
+  display: grid;
+  place-items: center;
+  height: 48px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: var(--green);
+  color: white;
+  text-decoration: none;
+}
+.member a.yours-main:hover {
+  background: #104c3e;
+}
+.yours-delete {
+  margin-top: 26px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.yours-delete summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: #a3271c;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.yours-delete ul {
+  margin: -8px 0 16px;
+  padding-left: 20px;
+  list-style: disc;
+  font-size: 14px;
+}
+.yours-delete li {
+  margin-bottom: 6px;
+  overflow-wrap: anywhere;
+}
+.member .yours-danger {
+  margin-top: 12px;
+  border-color: #a3271c;
+  background: #a3271c;
+  color: white;
+}
+.member .yours-danger:hover {
+  background: #84190f;
+}

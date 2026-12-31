@@ -1,6 +1,7 @@
 import { compressLogo } from "./logo";
 import { hotelAccount } from "../../gate";
 import { cleanProfile } from "../../hotel-profile";
+import { hotelExists } from "../hotels/store";
 import { hotelProfile } from "./store";
 async function handle(req: Request) {
   const owner = await hotelAccount();
@@ -18,6 +19,7 @@ async function handle(req: Request) {
       return new Response(null, { status: 403 });
     if (Number(req.headers.get("content-length")) > 5100000)
       return new Response(null, { status: 413 });
+    if (!(await hotelExists(owner).catch(() => true))) return new Response(null, { status: 401 });
     try {
       const form = multipart ? await req.formData() : null;
       const data = form ? JSON.parse(String(form.get("profile"))) : await req.json();

@@ -82,7 +82,7 @@ const sections: Section[] = [
           Trips made without an account are kept only in your browser. We can’t recover them if they
           are cleared.
         </li>
-        <li>You can ask us to close your account at any time.</li>
+        <li>You can delete your account at any time, from Your account in the menu.</li>
       </ul>
     ),
   },

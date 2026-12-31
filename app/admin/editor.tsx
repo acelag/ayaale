@@ -467,6 +467,12 @@ export default function Editor({
             </div>
           </div>
           <ProfilePanel saved={profile} offers={hotels} onSave={setProfile} />
+          {account !== "original-hotel" && (
+            <p className="ha-account">
+              <Link href="/account">Your account</Link> has your sign-in details, and a way to
+              delete the account.
+            </p>
+          )}
         </div>
       </main>
 

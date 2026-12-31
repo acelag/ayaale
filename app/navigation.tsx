@@ -159,9 +159,16 @@ export default function Navigation({
                   Sign in or register
                 </Link>
               ) : (
-                <Link href="/trips" onClick={() => setOpen(false)}>
-                  My Trips
-                </Link>
+                <>
+                  <Link href="/trips" onClick={() => setOpen(false)}>
+                    My Trips
+                  </Link>
+                  {role !== "super" && (
+                    <Link href="/account" onClick={() => setOpen(false)}>
+                      Your account
+                    </Link>
+                  )}
+                </>
               )}
               <Link
                 className="dest-short"

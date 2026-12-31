@@ -54,6 +54,13 @@ export function rememberLocalLogin(user: Login) {
   renameSync(localFile + ".tmp", localFile);
 }
 
+export const localEmail = (id: string) => localLogins().find((row) => row.id === id)?.email ?? "";
+export function forgetLocalLogin(id: string) {
+  const all = localLogins();
+  if (process.env.NODE_ENV === "production" || !all.some((row) => row.id === id)) return;
+  writeFileSync(localFile, JSON.stringify(all.filter((row) => row.id !== id)), { mode: 0o600 });
+}
+
 async function request(path: string) {
   const key = process.env.SUPABASE_SECRET_KEY,
     url = process.env.NEXT_PUBLIC_SUPABASE_URL;

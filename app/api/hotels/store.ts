@@ -66,6 +66,10 @@ export async function registerHotel(id: string, email: string) {
   saveLocal([{ ...blank(id), email }, ...rows]);
   return true;
 }
+/** Whether a hotel still has an account. Sessions on other devices outlive a deleted one. */
+export async function hotelExists(id: string) {
+  return id === originalHotel || (await hotelAccounts()).some((r) => r.id === id);
+}
 export async function setApproval(id: string, approved: boolean) {
   if (production) {
     await db(

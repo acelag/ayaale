@@ -68,6 +68,21 @@ export async function rows(id: string, includeShared = false) {
       : "?user_id=eq." + id,
   );
 }
+/** Every trip that names someone: their own, those they joined, and those they have left. */
+export async function rowsRemembering(id: string) {
+  if (!uuid(id)) throw Error();
+  if (process.env.NODE_ENV !== "production")
+    return (existsSync(dir) ? readdirSync(dir) : [])
+      .filter((file) => file.endsWith(".json") && uuid(file.slice(0, -5)))
+      .map((file) => local(file.slice(0, -5)))
+      .filter((row) => row.user_id === id || JSON.stringify(row.teams).includes(id));
+  const left = JSON.stringify([{ board: { former: [{ id }] } }]);
+  const [now, before] = await Promise.all([
+    rows(id, true),
+    db("?teams=cs." + encodeURIComponent(left)),
+  ]);
+  return [...now, ...before.filter((row) => !now.some((r) => r.user_id === row.user_id))];
+}
 export async function commit(row: Row) {
   const id = row.user_id;
   const next = {

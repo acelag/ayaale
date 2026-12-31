@@ -61,6 +61,9 @@ async function test() {
     coordinates: "6.42,80.01",
     facilities: ["Parking", "Swimming pool"],
   };
+  // A session that outlives its account can't save anything.
+  await req(profiles.PUT, "PUT", profile, 401);
+  await accounts.registerHotel(account, "inn@example.com");
   await req(profiles.PUT, "PUT", profile);
   assert.deepEqual(await req(profiles.GET), profile);
   await req(profiles.PUT, "PUT", { ...profile, coordinates: "0,0" }, 400);
@@ -311,6 +314,7 @@ async function test() {
     "photo",
   );
   account = "another-hotel";
+  await accounts.registerHotel(account, "another@example.com");
   await req(offers.POST, "POST", { ...h, id: "", image: twin.image }, 400);
   account = h.accountId;
   save([h]);

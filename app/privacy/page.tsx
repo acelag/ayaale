@@ -203,7 +203,10 @@ const sections: Section[] = [
     title: "How long we keep it",
     body: (
       <ul>
-        <li>Accounts, trips and hotel details: until you delete them or ask us to.</li>
+        <li>
+          Accounts, trips and hotel details: until you delete them or ask us to. Expenses you added
+          to someone else’s trip stay there without your name.
+        </li>
         <li>Newsletter address: until you unsubscribe or ask us to remove it.</li>
         <li>
           A count of AI planning requests, linked to a coded form of your account number: about 31
@@ -227,8 +230,8 @@ const sections: Section[] = [
         </ul>
         <p>
           Write to <Detail of="email" /> from the address on your account, so we know it is you. We
-          aim to answer within 21 working days. You can also delete trips and offers yourself, and
-          every newsletter has an unsubscribe link.
+          aim to answer within 21 working days. You can also delete trips, offers or your whole
+          account yourself, from Your account in the menu. Every newsletter has an unsubscribe link.
         </p>
         <p>
           If you aren’t happy with our answer, you can contact the{" "}

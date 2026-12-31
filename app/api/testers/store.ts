@@ -147,7 +147,11 @@ export async function setTesterOff(id: string, off: boolean) {
 /** Removes the login. The database removes its trips with it. */
 export async function deleteLogin(id: string) {
   recent.delete(id);
-  if (production) await supabase("/auth/v1/admin/users/" + id, "DELETE");
+  if (production)
+    await supabase("/auth/v1/admin/users/" + id, "DELETE").catch((e: Error) => {
+      // Already gone, such as when a removal is tried again.
+      if (!e.message.endsWith(" 404")) throw e;
+    });
   else {
     saveLocal(local().filter((t) => t.id !== id));
     rmSync(".stayday/trips/" + id + ".json", { force: true });

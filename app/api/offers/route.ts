@@ -2,6 +2,7 @@ import { termsError } from "../../offer-terms";
 import { cleanSold } from "../../offer-sold";
 import { homepage } from "./homepage";
 import { venuePoint } from "../../venue-point";
+import { hotelExists } from "../hotels/store";
 import { withProfiles } from "./profiles";
 import { districts } from "../../offer-locations";
 import { recordView, inventory, coverBytes, persist } from "./database";
@@ -160,6 +161,7 @@ export async function POST(req: Request) {
   }
   const hotelId = await hotelAccount();
   if (!hotelId) return fail("Please sign in.", 403);
+  if (!(await hotelExists(hotelId))) return fail("This account has been deleted.", 403);
   const previous = rows[index]?.image;
   if (body.action === "toggle") {
     if (index < 0 || multipart || typeof body.enabled !== "boolean")
