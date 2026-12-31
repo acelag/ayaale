@@ -1601,12 +1601,25 @@ dialog.call-dialog {
   .offer-selects .date-filter {
     max-width: 235px;
   }
-  /* Wide enough that only the three pickers fit beside it. */
+  /* The search takes what the pickers leave, and the tabs always start a row of their own. */
+  section.offer-tools::before {
+    content: "";
+    flex: 0 0 100%;
+    order: 1;
+  }
+  .offer-tools > :is(.offer-types, .filters, .stay-plans) {
+    order: 2;
+  }
+  .offer-selects {
+    flex: none;
+  }
   .offer-search {
-    flex: 1 1 calc(100% - 690px);
+    flex: 1 1 200px;
+    min-width: 0;
     margin-right: 10px;
   }
   .offer-search input {
+    min-width: 0;
     height: 50px;
   }
   .offer-types {
@@ -1628,13 +1641,6 @@ dialog.call-dialog {
   }
 }
 @media (min-width: 851px) and (max-width: 1050px) {
-  .offer-search {
-    flex-basis: calc(100% - 575px);
-    min-width: 0;
-  }
-  .offer-search input {
-    min-width: 0;
-  }
   .offer-selects {
     gap: 8px;
   }
