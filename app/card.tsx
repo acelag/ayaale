@@ -201,6 +201,8 @@ export function Card({
 }
 
 export function Contacts({ h, preview = false }: { h: Hotel; preview?: boolean }) {
+  // Nobody runs a sample venue, so there is nobody to call.
+  if (h.sample) return <p className="contacts-sample">Sample offer · Can’t be booked</p>;
   const c = h.contact;
   const phone = normalize(c?.phone),
     wa = normalize(c?.whatsapp);
