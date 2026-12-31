@@ -1,0 +1,130 @@
+.testers-note {
+  margin-bottom: 18px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: #fff2cf;
+  color: #6b430a;
+}
+.testers-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 14px;
+  padding: 18px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.testers-add label,
+.testers-phone {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.testers-add label:first-child {
+  flex: 1 1 240px;
+}
+.testers :is(input, select),
+.testers-phone input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 13px;
+  background: white;
+  border: 1px solid #8fa39a;
+  border-radius: 11px;
+  font-size: 16px;
+  font-weight: 400;
+}
+.testers .publish,
+.testers-add .publish {
+  width: auto;
+  min-height: 46px;
+  margin: 0;
+}
+.testers-status:not(:empty) {
+  margin-top: 14px;
+  padding: 12px 18px;
+  border-radius: 14px;
+  background: #d9f2e6;
+  color: #0f513f;
+  font-weight: 600;
+}
+.testers-status[data-bad]:not(:empty) {
+  background: #fdeceb;
+  color: #8f1d14;
+}
+.testers-none {
+  margin-top: 18px;
+  color: var(--muted);
+}
+.testers li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  margin-top: 10px;
+  padding: 14px 18px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.testers li[data-off] {
+  background: #f4f5f4;
+}
+.testers li > div:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.testers li small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+.testers-role {
+  margin-left: 8px;
+  padding: 2px 9px;
+  border-radius: 12px;
+  background: #e8f5ef;
+  color: #0f513f;
+  font-size: 12px;
+  font-weight: 600;
+}
+.testers-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.testers :is(.testers-actions button, .testers-all) {
+  min-height: 42px;
+  padding: 0 14px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--green);
+  font-weight: 600;
+}
+.testers :is(.testers-actions button, .testers-all).danger {
+  color: #a3271c;
+}
+.testers button:disabled {
+  opacity: 0.55;
+}
+.testers-all {
+  margin-top: 20px;
+}
+.testers-message {
+  margin: 12px 0 0;
+  padding: 14px;
+  border-radius: 12px;
+  background: #f1f6f3;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: all;
+}

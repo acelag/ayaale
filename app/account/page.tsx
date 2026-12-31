@@ -1,6 +1,7 @@
 import TestLogin from "../test-login";
 import Link from "next/link";
 import { startedFlow } from "./session";
+import { testingOpen } from "../api/testers/store";
 import "./account.css";
 const messages: Record<string, string> = {
   sent: "",
@@ -13,15 +14,19 @@ const messages: Record<string, string> = {
   limit: "Too many requests. Wait a few minutes before requesting a new link.",
   expired: "This sign-in has expired. Ask for a new email below.",
   email: "Enter a valid email address.",
+  login: "That username or password isn’t right. Check it with the person who sent it.",
+  closed: "Test logins have finished. You can make your own account below.",
   offline: "Sign-in is temporarily unavailable. Please try again.",
 };
 export const metadata = { title: "Sign in | Ayaale", robots: { index: false, follow: false } };
 export default async function Account({
   searchParams,
 }: {
-  searchParams: Promise<{ role?: string; status?: string }>;
+  searchParams: Promise<{ role?: string; status?: string; test?: string }>;
 }) {
-  const { role, status } = await searchParams;
+  const { role, status, test } = await searchParams;
+  if (test === "1" && status !== "closed" && (await testingOpen()))
+    return <TestSignIn message={status && messages[status]} />;
   const hotel = role === "hotel";
   const flow = ["sent", "wrong"].includes(status ?? "") ? await startedFlow() : null;
   const email = flow?.email;
@@ -121,6 +126,11 @@ export default async function Account({
           </button>
         </form>
         <p>No password needed. New accounts are created when you verify your email.</p>
+        {(await testingOpen()) && (
+          <p>
+            <Link href="/account?test=1">I have a test login</Link>
+          </p>
+        )}
         <Link href={hotel ? "/account" : "/account?role=hotel"}>
           {hotel ? "Sign in as a traveller" : "Sign in as a hotel owner"}
         </Link>
@@ -128,6 +138,52 @@ export default async function Account({
       <Link href={hotel ? "/admin" : "/trips"}>
         {hotel ? "← Back to Hotel Admin" : "Continue as guest →"}
       </Link>
+    </main>
+  );
+}
+
+/** For people trying the site before it opens. */
+function TestSignIn({ message }: { message?: string }) {
+  return (
+    <main className="member">
+      <Link className="wordmark" href="/">
+        ayaale.
+      </Link>
+      <section>
+        <div className="eyebrow">Testing Ayaale</div>
+        <h1>Sign in to test</h1>
+        <p>Use the username and password you were sent. Nothing you do here reaches real guests.</p>
+        {message && (
+          <div className="message" role="status">
+            {message}
+          </div>
+        )}
+        <form method="post" action="/account/auth">
+          <label htmlFor="username">Username</label>
+          <input
+            id="username"
+            name="username"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            maxLength={40}
+            required
+          />
+          <label htmlFor="password">Password</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            maxLength={100}
+            required
+          />
+          <button className="email" name="provider" value="test">
+            Sign in
+          </button>
+        </form>
+      </section>
+      <Link href="/account">Sign in another way</Link>
     </main>
   );
 }

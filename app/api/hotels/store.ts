@@ -1,4 +1,5 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { supabase } from "../testers/store";
 export type HotelAccount = {
   id: string;
   email: string | null;
@@ -112,4 +113,15 @@ export async function setDeclined(id: string, declined: boolean) {
 export async function approvedHotels() {
   const rows = await hotelAccounts();
   return new Set([originalHotel, ...rows.filter((r) => r.approved).map((r) => r.id)]);
+}
+/** Forgets a hotel's account and profile. Its offers are removed first, on their own. */
+export async function removeHotel(id: string) {
+  if (!hotelIdOK(id) || id === originalHotel) throw Error("Invalid hotel");
+  if (production) {
+    await supabase("/rest/v1/ayaale_hotel_profiles?owner=eq." + id, "DELETE");
+    await supabase("/rest/v1/ayaale_hotel_accounts?id=eq." + id, "DELETE");
+    return;
+  }
+  rmSync(".stayday/profile-" + id + ".json", { force: true });
+  saveLocal((await hotelAccounts()).filter((r) => r.id !== id));
 }

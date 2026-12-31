@@ -117,5 +117,10 @@ async function legacySession(role: Role, revision = "") {
   );
 }
 export async function allowed(s: Settings | null) {
-  return (await session("super")) || (!!s && (!s.locked || (await session("guest", s.revision))));
+  return (
+    (await session("super")) ||
+    // Testers skip the PIN.
+    (!!s && (!s.locked || (await session("guest", s.revision)) || (await testing())))
+  );
 }
+export const testing = async () => !!(await member())?.tester;

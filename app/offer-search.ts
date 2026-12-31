@@ -2,6 +2,7 @@ import type { Hotel } from "./card";
 import { stayPlan } from "./meal-badge";
 import { knownPlaces } from "./offer-locations";
 import { plain } from "./plain";
+import { soldLabel } from "./offer-sold";
 
 // Words that say nothing about which offer is wanted.
 const filler = new Set(
@@ -46,6 +47,9 @@ const meanings = new Map(
     hiking: "walk",
     trek: "walk",
     trekking: "walk",
+    pax: "guest",
+    people: "guest",
+    person: "guest",
     barbecue: "bbq",
     barbeque: "bbq",
     mt: "mount",
@@ -120,6 +124,7 @@ function details(h: Hotel) {
     h.room,
     h.meal,
     stayPlan(h)?.label ?? "",
+    h.sold ? soldLabel(h) + " " + h.sold.by + " group" : "",
   ];
   return [
     "",

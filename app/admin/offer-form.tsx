@@ -7,6 +7,8 @@ import { matchesVenue, type Profile } from "../hotel-profile";
 import LocationPicker from "../map/location-picker";
 import { stayPlan, stayPlans } from "../meal-badge";
 import { citiesFor, districts } from "../offer-locations";
+import { mostGuests, mostNights, soldLabel, type Sold } from "../offer-sold";
+import { isStay } from "../offer-terms";
 import OfferDate from "./offer-date";
 import OfferTerms from "./offer-terms";
 import { Glyph, Group } from "./parts";
@@ -50,7 +52,12 @@ export default function OfferForm({
     draft.district ?? "",
     customCity || !draft.city ? hotels : [...(hotels ?? []), draft],
   );
-  const stay = unit(draft) === "night";
+  const stay = isStay(draft);
+  const by = draft.sold?.by;
+  // Room, villa or package for stays. Person or group package for the rest.
+  const ways = stay
+    ? { "": "Room, per night", villa: "Whole villa, per night", package: "Package, one price" }
+    : { "": "Per person", package: "Group, one price" };
   const savedPhoto = draft.image.startsWith("/api/offers?cover=");
   const cover = photo?.url ?? (savedPhoto || draft.image.startsWith("https://") ? draft.image : "");
   const ended = hotels?.some((h) => h.id === draft.id && h.expires <= now);
@@ -75,6 +82,12 @@ export default function OfferForm({
         onSave();
       }}
     >
+      {draft.sample && (
+        <p className="ha-note" role="note">
+          <strong>This is a sample.</strong> Guests can’t call about it, even after you change it.
+          For a real offer, use New offer instead.
+        </p>
+      )}
       <div className="ha-editor">
         <fieldset disabled={busy}>
           <Group title="What are you offering?">
@@ -89,6 +102,7 @@ export default function OfferForm({
                       update({
                         kind: k,
                         terms: undefined,
+                        sold: undefined,
                         room: "",
                         meal: k === "Stays" ? "Breakfast included" : "",
                       })
@@ -99,11 +113,19 @@ export default function OfferForm({
               ))}
             </div>
             <label>
-              {stay ? "Room type" : "Package name"}
+              {by === "villa" ? "Villa" : stay && !by ? "Room type" : "Package name"}
               <input
                 required
                 maxLength={100}
-                placeholder={stay ? "e.g. Ocean view room" : "e.g. Sunday lunch buffet"}
+                placeholder={
+                  by === "villa"
+                    ? "e.g. Four-bedroom pool villa"
+                    : by && stay
+                      ? "e.g. Beach and safari escape"
+                      : stay
+                        ? "e.g. Ocean view room"
+                        : "e.g. Sunday lunch buffet"
+                }
                 value={draft.room}
                 onChange={(e) => update({ room: e.target.value })}
               />
@@ -135,6 +157,73 @@ export default function OfferForm({
           </Group>
 
           <Group title="Price">
+            <label className="wide">
+              Sold as
+              <select
+                value={by ?? ""}
+                onChange={(e) => {
+                  const next = e.target.value as "" | Sold["by"];
+                  const guests = draft.sold?.guests ?? (0 as number);
+                  update({
+                    sold: !next
+                      ? undefined
+                      : next === "villa"
+                        ? { by: next, guests }
+                        : { by: next, guests, ...(stay && { nights: 1 }) },
+                    // The guests included take the place of guests per room.
+                    ...(next && draft.terms && { terms: { ...draft.terms, capacity: undefined } }),
+                  });
+                }}
+              >
+                {Object.entries(ways).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              {draft.kind === "Day Outs" && by && (
+                <small>For a package with a night’s stay, choose Stays at the top.</small>
+              )}
+            </label>
+            {draft.sold && (
+              <label>
+                {by === "villa" ? "Sleeps up to (guests)" : "Guests included"}
+                <input
+                  required
+                  type="number"
+                  inputMode="numeric"
+                  min="1"
+                  max={mostGuests}
+                  placeholder="10"
+                  value={draft.sold.guests || ""}
+                  onChange={(e) =>
+                    update({ sold: { ...draft.sold!, guests: Number(e.target.value) } })
+                  }
+                />
+              </label>
+            )}
+            {draft.sold?.by === "package" && stay && (
+              <label>
+                Nights
+                <input
+                  required
+                  type="number"
+                  inputMode="numeric"
+                  min="1"
+                  max={mostNights}
+                  value={draft.sold.nights || ""}
+                  onChange={(e) =>
+                    update({
+                      sold: {
+                        by: "package",
+                        guests: draft.sold!.guests,
+                        nights: Number(e.target.value),
+                      },
+                    })
+                  }
+                />
+              </label>
+            )}
             <label>
               Normal price per {unit(draft)} (LKR)
               <input
@@ -164,6 +253,7 @@ export default function OfferForm({
               <p className="ha-sum wide">
                 Guests pay <strong>LKR {money(price(draft))}</strong> per {unit(draft)} and save LKR{" "}
                 {money(draft.rate - price(draft))}.
+                {!!draft.sold?.guests && " " + soldLabel(draft) + "."}
               </p>
             )}
           </Group>
@@ -385,7 +475,14 @@ export default function OfferForm({
             )}
             <label>
               Area
-              <select value={draft.category} onChange={(e) => update({ category: e.target.value })}>
+              <select
+                required
+                value={draft.category}
+                onChange={(e) => update({ category: e.target.value })}
+              >
+                <option value="" disabled>
+                  Choose an area
+                </option>
                 {["Beach", "Hill country", "City"].map((v) => (
                   <option key={v}>{v}</option>
                 ))}
@@ -397,7 +494,12 @@ export default function OfferForm({
             <ContactFields value={draft.contact} change={(contact) => update({ contact })} />
           </Group>
 
-          <OfferTerms value={draft.terms} stay={stay} change={(terms) => update({ terms })} />
+          <OfferTerms
+            value={draft.terms}
+            stay={stay}
+            sold={!!draft.sold}
+            change={(terms) => update({ terms })}
+          />
         </fieldset>
         <aside>
           <h2>Guests will see</h2>

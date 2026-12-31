@@ -14,7 +14,8 @@ require.extensions[".ts"] = require.extensions[".tsx"] = (m, f) =>
     f,
   );
 let account = "hotel-one",
-  admin = false;
+  admin = false,
+  trying = false;
 const mock = (p, exports) => {
   require.cache[require.resolve(p)] = { exports, loaded: true };
 };
@@ -22,6 +23,7 @@ mock("../app/gate.ts", {
   hotelAccount: async () => account,
   session: async (r) => (r === "super" ? admin : r === "hotel" && !!account),
   allowed: async () => true,
+  testing: async () => trying,
   settings: async () => ({ locked: false }),
 });
 const offers = require("../app/api/offers/route.ts"),
@@ -279,6 +281,20 @@ async function test() {
   assert.equal((await list())[0].contact, undefined);
   assert.equal((await ownOffer(h.id, account)).h.contact.phone, h.contact.phone);
   assert(!card({ ...h, sample: true }).includes("tel:") && card(h).includes("tel:"));
+  save([h]);
+  // Whole villas and packages, and offers made by a tester.
+  const sold = { by: "package", guests: 10, nights: 1 };
+  await req(offers.POST, "POST", { ...h, sold: { ...sold, guests: 0 } }, 400);
+  await req(offers.POST, "POST", { ...h, sold });
+  assert.deepEqual((await list())[0].sold, sold);
+  await req(offers.POST, "POST", { ...h, category: "" }, 400);
+  await req(offers.POST, "POST", { ...h, test: true });
+  assert.equal((await list())[0].test, undefined, "only a tester's login marks an offer");
+  trying = true;
+  await req(offers.POST, "POST", h);
+  trying = false;
+  await req(offers.POST, "POST", h);
+  assert.equal((await list())[0].test, true, "and the mark stays");
   save([h]);
   save([...(await read()), { ...h, id: "unlisted", accountId: "unlisted-hotel" }]);
   const remove = { action: "remove-offer", id: h.id };

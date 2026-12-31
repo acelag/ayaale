@@ -3,10 +3,13 @@ import { weekdayNames, type Terms } from "../offer-terms";
 export default function OfferTerms({
   value: t = {},
   stay,
+  sold,
   change,
 }: {
   value?: Terms;
   stay: boolean;
+  /** Sold as a villa or package, which already says how many guests. */
+  sold: boolean;
   change: (v: Terms) => void;
 }) {
   const set = (patch: Terms) => change({ ...t, ...patch });
@@ -39,7 +42,7 @@ export default function OfferTerms({
         {number("min", "Minimum guests")}
         {number("max", "Maximum guests")}
         {stay ? (
-          number("capacity", "Guests per room (estimate defaults to 2)")
+          !sold && number("capacity", "Guests per room (estimate defaults to 2)")
         ) : (
           <>
             {number("duration", "Visit length in minutes")}

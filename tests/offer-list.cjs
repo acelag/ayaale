@@ -90,4 +90,53 @@ const tooLate = { ...all, type: "Stays", dates: { from: "2027-01-09", to: "2027-
 assert.deepEqual(ids(tooLate), []);
 assert.equal(noMatches(tooLate, ""), "No stays for 9–10 Jan.");
 assert.deepEqual(rescue(offers, tooLate), { part: "dates", label: "Any dates", count: 2 });
+
+// Villas and packages are sold whole.
+const { cleanSold, soldLabel, unitOf } = require("../app/offer-sold.ts");
+const { basis, quote, restriction } = require("../app/offer-terms.ts");
+const { searchOffers } = require("../app/offer-search.ts");
+const villa = { kind: "Stays", sold: { by: "villa", guests: 10 }, rate: 100, discount: 0 };
+const pack = { ...villa, sold: { by: "package", guests: 10, nights: 1 } };
+const table = { ...villa, kind: "Dining", sold: { by: "package", guests: 10 } };
+assert.deepEqual([villa, pack, table].map(unitOf), ["night", "package", "package"]);
+assert.equal(soldLabel(villa), "Whole villa · Up to 10 guests");
+assert.equal(soldLabel(pack), "2 days, 1 night · For 10 guests");
+assert.equal(soldLabel(table), "For 10 guests");
+const total = (h, people, nights) => quote(h, people, nights).total;
+assert.deepEqual([total(villa, 8, 3), total(villa, 11, 3)], [300, 600], "a second villa past 10");
+assert.deepEqual([total(pack, 10, 1), total(pack, 11, 1), total(table, 4)], [100, 200, 100]);
+assert.equal(basis(villa, 8, 3), "1 villa × 3 nights");
+assert.equal(basis(pack, 11, 1), "2 packages for up to 10 guests");
+assert.equal(basis({ kind: "Stays", rate: 1, discount: 0 }, 3, 2), "2 rooms × 2 nights");
+const ends = sriLanka("2027-01-02T23:59");
+assert.equal(restriction({ ...pack, expires: ends }, 4, "2027-01-01", 1), "");
+assert.match(restriction({ ...pack, expires: ends }, 4, "2027-01-01", 2), /for 1 night/);
+// A package only has to fit somewhere in the visit.
+const three = { sold: { by: "package", guests: 2, nights: 2 } };
+assert(on("2027-01-01", "2027-01-09", "Stays", three), "1 to 3 January");
+assert(!on("2027-01-02", "2027-01-09", "Stays", three), "its second night is too late");
+assert(!on("2027-01-01", "2027-01-02", "Stays", three), "two nights in a one-night visit");
+for (const bad of [
+  { by: "villa", guests: 0 },
+  { by: "package", guests: 4 },
+  { by: "x", guests: 2 },
+  3,
+])
+  assert.equal(cleanSold("Stays", bad), null);
+assert.equal(cleanSold("Dining", { by: "villa", guests: 4 }), null);
+assert.equal(cleanSold("Stays", undefined), undefined);
+const named = (id, h) => ({
+  ...h,
+  id,
+  name: "Inn",
+  city: "Ella",
+  room: "Room",
+  meal: "Lunch",
+  category: "City",
+});
+const search = (q) => [
+  ...searchOffers(q, [named("v", villa), named("p", pack), named("t", table)]),
+];
+assert.deepEqual(search("villa for 10 pax"), ["v"]);
+assert.deepEqual(search("2 days package"), ["p"]);
 console.log("Offer list checks passed");

@@ -1,4 +1,5 @@
 import { localTesting } from "../local-testing";
+import { testerActive } from "../api/testers/store";
 import { cookies } from "next/headers";
 import { createHmac, timingSafeEqual } from "node:crypto";
 export const accountCookie = "ayaale-member";
@@ -48,4 +49,12 @@ export async function startedFlow() {
 }
 export const flowValue = (verifier: string, email = "") =>
   verifier + "~" + Buffer.from(email).toString("base64url");
-export const member = () => verified(accountCookie);
+/** Marks a tester's session, which is checked again on every visit. */
+export const testerMark = "~test";
+export type Member = { role: Role; value: string; tester?: boolean };
+export async function member(): Promise<Member | null> {
+  const user = await verified(accountCookie);
+  if (!user?.value.endsWith(testerMark)) return user;
+  const value = user.value.slice(0, -testerMark.length);
+  return (await testerActive(value)) ? { role: user.role, value, tester: true } : null;
+}

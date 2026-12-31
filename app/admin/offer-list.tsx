@@ -4,6 +4,7 @@ import { matchesVenue, type Profile } from "../hotel-profile";
 import { useState } from "react";
 import { money, price, unit, type Hotel } from "../card";
 import { offerStatus } from "../offer-status";
+import { soldLabel } from "../offer-sold";
 import { Glyph } from "./parts";
 
 const labels = { Published: "Live", Scheduled: "Scheduled", Paused: "Paused", Expired: "Ended" };
@@ -143,6 +144,9 @@ export default function OfferList({
                   <span className="ha-status" data-status={waiting && live ? "Waiting" : status}>
                     {names[status]}
                   </span>
+                  {(h.sample || h.test) && (
+                    <span className="ha-made-up">{h.sample ? "Sample" : "Test"}</span>
+                  )}
                   <span>{h.kind ?? "Stays"}</span>
                   <span>
                     {money(h.views ?? 0)} {h.views === 1 ? "view" : "views"}
@@ -161,6 +165,7 @@ export default function OfferList({
                   <strong>LKR {money(price(h))}</strong> / {unit(h)} <s>LKR {money(h.rate)}</s>
                   <b>{h.discount}% off</b>
                 </p>
+                {h.sold && <p>{soldLabel(h)}</p>}
                 <p>{dates(h, status, now)}</p>
               </div>
               {status !== "Expired" && (

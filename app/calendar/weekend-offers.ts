@@ -1,6 +1,7 @@
 import { price, type Hotel } from "../card";
 import { colomboDate } from "../trips/additions";
-import { shift } from "../trips/model";
+import { packageNights } from "../offer-sold";
+import { distance, shift } from "../trips/model";
 import type { LongWeekend } from "./long-weekends";
 
 /**
@@ -14,7 +15,11 @@ export function weekendOffers(offers: Hotel[], w: LongWeekend, today: string) {
     (!h.starts || colomboDate(h.starts) <= from) && colomboDate(h.expires) >= to;
   const byPrice = (a: Hotel, b: Hotel) => price(a) - price(b);
   const stays = offers.filter(
-    (h) => (h.kind ?? "Stays") === "Stays" && first < w.end && covers(h, first, shift(w.end, -1)),
+    (h) =>
+      (h.kind ?? "Stays") === "Stays" &&
+      first < w.end &&
+      packageNights(h) <= distance(first, w.end) &&
+      covers(h, first, shift(w.end, -1)),
   );
   // Starting by the last day and ending on or after the first leaves at least one day.
   const outings = offers.filter((h) => h.kind === "Day Outs" && covers(h, w.end, first));

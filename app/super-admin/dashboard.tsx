@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import Users, { wholeDirectory } from "./users";
 import Hotels from "./hotels";
+import Testers from "./testers";
 import { superMenu } from "../admin/menu";
 import { Glyph, MenuButton, useMenuSize } from "../admin/parts";
 
@@ -80,6 +81,12 @@ const groups = [
         path: "M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3",
       },
       {
+        id: "testers",
+        label: "Testers",
+        about: "Logins for people trying the site before it opens.",
+        path: "M9 3h6M10 3v6l-5.5 9.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3M7.5 15h9",
+      },
+      {
         id: "services",
         label: "Services",
         about: "Whether the services behind Ayaale are working.",
@@ -100,7 +107,7 @@ const sections = groups.flatMap(
 );
 /** Loaded when first opened, then kept, so moving between pages never loses unfinished work. */
 const lazy: Tab[] = ["banners", "newsletter", "places"];
-type Props = Record<Exclude<Tab, "hotels" | "users">, ReactNode> & {
+type Props = Record<Exclude<Tab, "hotels" | "users" | "testers">, ReactNode> & {
   locked?: boolean;
   showAccess: boolean;
   smallMenu: boolean;
@@ -245,10 +252,12 @@ export default function Dashboard(props: Props) {
         )}
         {active === "users" && <Users view={directory} setView={setDirectory} />}
         {active === "hotels" && <Hotels onWaiting={setWaiting} />}
+        {active === "testers" && <Testers />}
         {sections.map(
           ({ id }) =>
             id !== "hotels" &&
-            id !== "users" && (
+            id !== "users" &&
+            id !== "testers" && (
               <div key={id} hidden={active !== id}>
                 {lazy.includes(id) && !opened.includes(id)
                   ? null

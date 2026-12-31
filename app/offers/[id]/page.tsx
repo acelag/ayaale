@@ -1,5 +1,6 @@
 import HotelLogo from "../../hotel-logo";
 import { weekdayNames } from "../../offer-terms";
+import { soldLabel } from "../../offer-sold";
 import LocationMap from "../../map/location-map";
 import { hotelProfile } from "../../api/hotel-profile/store";
 import { logoAddress } from "../../api/hotel-logo/logos";
@@ -119,7 +120,7 @@ export default async function Offer({ params, searchParams }: Props) {
             <MealBadge offer={h} />
             <div className="text-sm font-semibold text-[#14624f]">
               {h.kind ?? "Stays"}
-              {h.sample && " · Sample offer"} · {h.city}, Sri Lanka
+              {h.sample ? " · Sample offer" : h.test && " · Test offer"} · {h.city}, Sri Lanka
             </div>
             <h1 className="my-3 text-3xl font-bold tracking-tight md:text-4xl">
               <HotelLogo logo={logoAddress(profile?.logo)} size={48} />
@@ -129,6 +130,7 @@ export default async function Offer({ params, searchParams }: Props) {
               {h.room}
               {!plan && " · " + h.meal}
             </div>
+            {h.sold && <div className="mt-1 font-semibold">{soldLabel(h)}</div>}
             {plan && (
               <p className="mt-3 rounded-xl bg-[#eef7f2] p-3 text-sm text-[#104c3e]">
                 <strong>{plan.label}</strong> · {plan.description}
@@ -187,6 +189,8 @@ export default async function Offer({ params, searchParams }: Props) {
                 coordinates: h.coordinates,
                 district: h.district,
                 sample: h.sample,
+                test: h.test,
+                sold: h.sold,
                 name: h.name,
                 city: h.city,
                 kind: h.kind,

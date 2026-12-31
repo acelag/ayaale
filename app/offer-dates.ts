@@ -1,5 +1,6 @@
 import type { Hotel } from "./card";
 import { dates as listed, isStay, localDate } from "./offer-terms";
+import { packageNights } from "./offer-sold";
 import { shift } from "./trips/model";
 
 /** The first and last day of a visit, in Sri Lanka. */
@@ -54,6 +55,14 @@ function usable(h: Hotel, iso: string) {
 export function onDates(h: Hotel, { from, to }: Dates) {
   const stay = isStay(h);
   const last = stay && to > from ? shift(to, -1) : to;
+  const nights = packageNights(h);
+  if (nights) {
+    // A package has its own length, so it only needs to fit somewhere in the visit.
+    for (let start = from; shift(start, nights - 1) <= last; start = shift(start, 1))
+      if (Array.from({ length: nights }, (_, i) => shift(start, i)).every((d) => usable(h, d)))
+        return true;
+    return false;
+  }
   for (let day = from; day <= last; day = shift(day, 1)) if (usable(h, day) !== stay) return !stay;
   return stay;
 }

@@ -1,4 +1,5 @@
 import { price, type Hotel } from "./card";
+import { packageNights } from "./offer-sold";
 export type Terms = {
   min?: number;
   max?: number;
@@ -85,10 +86,20 @@ export const clock = (n: number) =>
 export const localDate = (n: number) => new Date(n + 19800000).toISOString().slice(0, 10);
 export const isStay = (h: Hotel) => !h.kind || h.kind === "Stays";
 export function quote(h: Hotel, people: number, nights = 1) {
-  const rooms = Math.ceil(people / (h.terms?.capacity ?? 2));
-  const units = isStay(h) ? rooms * nights : people;
+  // Rooms, villas or packages, whichever this offer sells.
+  const rooms = Math.ceil(people / (h.sold?.guests ?? h.terms?.capacity ?? 2));
+  const units = h.sold?.by === "package" ? rooms : isStay(h) ? rooms * nights : people;
   const extra = h.terms?.extra ?? 0;
   return { rooms, units, extra, total: Math.round((price(h) * units + extra) * 100) / 100 };
+}
+/** What the total is made of, such as "2 rooms × 3 nights" or "1 package for 10 guests". */
+export function basis(h: Hotel, people: number, nights = 1) {
+  const count = (n: number, one: string) => n + " " + one + (n === 1 ? "" : "s");
+  const { rooms } = quote(h, people, nights);
+  if (h.sold?.by === "package")
+    return count(rooms, "package") + " for up to " + count(h.sold.guests, "guest");
+  if (!isStay(h)) return people + (people === 1 ? " person" : " people");
+  return count(rooms, h.sold ? "villa" : "room") + " × " + count(nights, "night");
 }
 export function service(h: Hotel) {
   const t = h.terms;
@@ -126,6 +137,9 @@ export function restriction(
   if (t?.min && people < t.min) return "Requires at least " + t.min + " people.";
   if (t?.max && people > t.max) return "Maximum group size is " + t.max + ".";
   if (h.starts && date < localDate(h.starts)) return "Offer has not started.";
+  const fixed = packageNights(h);
+  if (fixed && nights !== fixed)
+    return "This package is for " + fixed + (fixed === 1 ? " night." : " nights.");
   for (let i = 0; i < nights; i++) {
     const d = new Date(Date.parse(date) + i * 86400000),
       iso = d.toISOString().slice(0, 10);

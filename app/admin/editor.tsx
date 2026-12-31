@@ -18,7 +18,7 @@ const blank: Hotel = {
   id: "",
   name: "",
   city: "",
-  category: "Beach",
+  category: "",
   room: "",
   meal: "Breakfast included",
   rate: 0,
@@ -31,7 +31,10 @@ function fresh(profile?: Profile | null, hotels?: Hotel[]): Hotel {
   return {
     ...blank,
     ...(profile && { name: profile.name, city: profile.city, district: profile.district }),
-    contact: profile?.contact ?? hotels?.find((h) => h.contact)?.contact,
+    // Samples were never this hotel's, so nothing is copied from them.
+    contact: profile?.contact ?? hotels?.find((h) => h.contact && !h.sample)?.contact,
+    category:
+      (profile && hotels?.find((h) => !h.sample && matchesVenue(profile, h))?.category) || "",
   };
 }
 function editable(h: Hotel, hotels: Hotel[], now: number): Hotel {
@@ -229,7 +232,7 @@ export default function Editor({
   ] as const;
   const steps = [
     { done: !!profile, label: "Fill in your hotel profile", act: () => go("profile") },
-    { done: !!hotels?.length, label: "Add your first offer", act: () => open() },
+    { done: !!hotels?.some((h) => !h.sample), label: "Add your first offer", act: () => open() },
   ];
   return (
     <div className="ha-shell" data-view={view} data-menu={small ? "small" : undefined}>

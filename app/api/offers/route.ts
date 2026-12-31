@@ -1,4 +1,5 @@
 import { termsError } from "../../offer-terms";
+import { cleanSold } from "../../offer-sold";
 import { homepage } from "./homepage";
 import { venuePoint } from "../../venue-point";
 import { withProfiles } from "./profiles";
@@ -6,7 +7,7 @@ import { districts } from "../../offer-locations";
 import { recordView, inventory, coverBytes, persist } from "./database";
 import { compressCover } from "./compress";
 import { cleanContact } from "../../contact";
-import { hotelAccount, hash, matches, allowed, settings, session } from "../../gate";
+import { hotelAccount, hash, matches, allowed, settings, session, testing } from "../../gate";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from "node:fs";
 import { kinds } from "../../card";
 import {
@@ -216,11 +217,15 @@ export async function POST(req: Request) {
       return fail("Use Sri Lankan venue coordinates in latitude, longitude order.");
     const error = termsError(body.terms);
     if (error) return fail(error);
+    const sold = cleanSold(kind, body.sold);
+    if (sold === null) return fail("Check the number of guests and nights.");
     const row = {
       terms: body.terms,
       enabled,
       starts,
+      sold,
       sample: rows[index]?.sample,
+      test: rows[index]?.test || (await testing()) || undefined,
       coordinates: coordinates.trim() || undefined,
       accountId: hotelId,
       kind,
