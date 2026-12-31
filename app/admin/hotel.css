@@ -393,6 +393,15 @@
   gap: 4px 12px;
   font-size: 14px;
 }
+.ha-account {
+  margin-top: 18px;
+  font-size: 14px;
+}
+.ha-account a {
+  color: var(--green);
+  font-weight: 600;
+  text-decoration: underline;
+}
 .ha-made-up {
   padding: 3px 10px;
   border-radius: 20px;

@@ -1,6 +1,8 @@
 import TestLogin from "../test-login";
 import Link from "next/link";
-import { startedFlow } from "./session";
+import { member, startedFlow } from "./session";
+import Forget from "./forget";
+import Yours from "./yours";
 import { testingOpen } from "../api/testers/store";
 import "./account.css";
 const messages: Record<string, string> = {
@@ -17,8 +19,12 @@ const messages: Record<string, string> = {
   login: "That username or password isn’t right. Check it with the person who sent it.",
   closed: "Test logins have finished. You can make your own account below.",
   offline: "Sign-in is temporarily unavailable. Please try again.",
+  deleted: "Your account has been deleted, with everything in it.",
+  unconfirmed: "Nothing was deleted. Type the word “delete” to confirm.",
+  undeleted:
+    "We couldn’t delete everything just now. Your account is still here, so please try again.",
 };
-export const metadata = { title: "Sign in | Ayaale", robots: { index: false, follow: false } };
+export const metadata = { title: "Account | Ayaale", robots: { index: false, follow: false } };
 export default async function Account({
   searchParams,
 }: {
@@ -27,6 +33,9 @@ export default async function Account({
   const { role, status, test } = await searchParams;
   if (test === "1" && status !== "closed" && (await testingOpen()))
     return <TestSignIn message={status && messages[status]} />;
+  // Signed-in people see their account, unless they came to sign in another way.
+  const user = role ? null : await member();
+  if (user) return <Yours user={user} message={status && messages[status]} />;
   const hotel = role === "hotel";
   const flow = ["sent", "wrong"].includes(status ?? "") ? await startedFlow() : null;
   const email = flow?.email;
@@ -37,6 +46,7 @@ export default async function Account({
         ayaale.
       </Link>
       <section>
+        {status === "deleted" && <Forget />}
         <div className="eyebrow">{hotel ? "Hotel owner" : "Traveller"}</div>
         <h1>{hotel ? "Manage your offers" : "Take your trips with you"}</h1>
         <TestLogin role={hotel ? "hotel" : "traveller"} />
