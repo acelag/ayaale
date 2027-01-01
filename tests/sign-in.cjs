@@ -175,6 +175,38 @@ test("Google sign-in goes straight through ayaale.com once it is set up", async 
   delete process.env.GOOGLE_CLIENT_ID;
 });
 
+test("hotel test mode limits both notifications to the Ayaale mailbox", async () => {
+  const { emailOwner, emailApproved, emailsOn } = require("../app/api/hotels/email.ts");
+  const hotel = "hello+hoteltest0102@ayaale.com";
+  const start = mail.length;
+  process.env.TRANSACTIONAL_EMAIL_ENABLED = "test";
+  try {
+    for (const address of [
+      email,
+      hotel + ".example.org",
+      "hello@ayaale.com",
+      "another+hoteltest0102@ayaale.com",
+    ]) {
+      assert.equal(emailsOn(address), false);
+      assert.equal(await emailOwner(address), false);
+      assert.equal(await emailApproved(address, "Inn", 0), false);
+    }
+    assert.equal(mail.length, start);
+    assert.equal(await emailOwner(hotel), true);
+    assert.equal(await emailApproved(hotel, "Inn", 0), true);
+    assert.deepEqual(
+      mail.slice(start).map((m) => m.to),
+      [[{ email: "hello@ayaale.com" }], [{ email: hotel }]],
+    );
+    for (const m of mail.slice(start)) {
+      assert.equal(m.replyTo.email, "hello@ayaale.com");
+      assert(m.subject.startsWith("[Test] "));
+    }
+  } finally {
+    process.env.TRANSACTIONAL_EMAIL_ENABLED = "true";
+  }
+});
+
 test("the approval email is safe and never gets in the way", async () => {
   const { emailApproved } = require("../app/api/hotels/email.ts");
   assert.equal(await emailApproved(email, "<b>Inn</b>", 2), true);

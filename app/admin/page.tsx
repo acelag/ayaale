@@ -58,7 +58,7 @@ export default async function Admin({
       initialProfile={profile}
       waiting={waiting}
       declined={waiting && !!declined?.has(owner)}
-      emailed={emailsOn() ? account?.email : undefined}
+      emailed={emailsOn(account?.email) ? account?.email : undefined}
       smallMenu={jar.get(hotelMenu.name)?.value === "small"}
     />
   );

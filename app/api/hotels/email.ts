@@ -1,4 +1,4 @@
-import { escapeHTML } from "../newsletter/provider";
+import { escapeHTML, testInbox } from "../newsletter/provider";
 import { isTesterEmail } from "../testers/store";
 
 const site = "https://ayaale.com";
@@ -35,23 +35,31 @@ export const emailHTML = ({ subject, lines, button, link }: Email) =>
 const sender = () => process.env.BREVO_SENDER_EMAIL;
 /** Where news of new hotels goes, and where hotels' replies arrive. */
 const owner = () => process.env.AYAALE_ALERT_EMAIL || sender();
-export const emailsOn = () =>
+// Test mode permits only verified plus addresses belonging to the Ayaale mailbox.
+const testMode = () => process.env.TRANSACTIONAL_EMAIL_ENABLED === "test";
+export const emailsOn = (hotel?: string | null) =>
+  !!hotel &&
+  !isTesterEmail(hotel) &&
   process.env.NODE_ENV === "production" &&
-  process.env.TRANSACTIONAL_EMAIL_ENABLED === "true" &&
+  (process.env.TRANSACTIONAL_EMAIL_ENABLED === "true" ||
+    (testMode() && /^hello\+hoteltest[0-9]{4,16}@ayaale\.com$/.test(hotel))) &&
   !!process.env.BREVO_API_KEY?.trim() &&
   !!sender()?.trim();
 /** Whether the email was handed over. A failed email never stops the work it is about. */
-async function send(to: string, email: Email) {
-  if (!emailsOn() || isTesterEmail(to)) return false;
+async function send(hotel: string, recipient: "owner" | "hotel", email: Email) {
+  if (!emailsOn(hotel)) return false;
+  const contact = testMode() ? testInbox : owner();
+  const to = recipient === "owner" ? contact : hotel;
+  if (!to || isTesterEmail(to)) return false;
   try {
     const response = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
       headers: { "api-key": process.env.BREVO_API_KEY!, "Content-Type": "application/json" },
       body: JSON.stringify({
         sender: { name: "Ayaale Team", email: sender() },
-        replyTo: { email: owner() },
+        replyTo: { email: contact },
         to: [{ email: to }],
-        subject: email.subject,
+        subject: testMode() ? "[Test] " + email.subject : email.subject,
         htmlContent: emailHTML(email),
         textContent: [...email.lines, email.button + ": " + email.link].join("\n\n"),
       }),
@@ -65,6 +73,6 @@ async function send(to: string, email: Email) {
     return false;
   }
 }
-export const emailOwner = (hotel: string) => send(owner()!, registeredEmail(hotel));
+export const emailOwner = (hotel: string) => send(hotel, "owner", registeredEmail(hotel));
 export const emailApproved = (to: string, name: string, live: number) =>
-  send(to, approvedEmail(name, live));
+  send(to, "hotel", approvedEmail(name, live));
