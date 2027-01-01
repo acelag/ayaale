@@ -1,20 +1,33 @@
 import AyaaleLogo from "./ayaale-logo";
 import Login from "./login";
 import { Signup } from "./newsletter";
+import NewYear from "./new-year";
+import { screenFor } from "./screens";
 import SoonFrame from "./soon-frame";
 
-/** Shared preview screen for every private visitor route. */
+/** Shared preview screen for every private visitor route, in the look picked in Super Admin. */
 export default function ComingSoon({
+  screen,
   snowfall,
   error,
   destination,
   localNext,
 }: {
+  screen?: string | null;
   snowfall?: boolean;
   error?: string;
   destination?: string;
   localNext?: string;
 }) {
+  const pin = (
+    // Opens by itself after a wrong PIN, so the message is seen.
+    <details className="soon-pin" data-nosnippet="" open={!!error && error !== "offline"}>
+      <summary>Preview PIN</summary>
+      <Login error={error} destination={destination} returnTo={localNext} />
+    </details>
+  );
+  if (screenFor(screen) === "new-year")
+    return <NewYear pin={pin} signup={localNext === undefined} />;
   return (
     <SoonFrame
       snowfall={snowfall}
@@ -23,11 +36,7 @@ export default function ComingSoon({
           <div className="wordmark">
             <AyaaleLogo />
           </div>
-          {/* Opens by itself after a wrong PIN, so the message is seen. */}
-          <details className="soon-pin" data-nosnippet="" open={!!error && error !== "offline"}>
-            <summary>Preview PIN</summary>
-            <Login error={error} destination={destination} returnTo={localNext} />
-          </details>
+          {pin}
         </>
       }
     >

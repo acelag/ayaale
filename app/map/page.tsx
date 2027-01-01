@@ -22,6 +22,7 @@ export default async function MapPage({
     return (
       <ComingSoon
         destination="map"
+        screen={s?.screen}
         snowfall={s?.snowfall}
         error={s ? (await searchParams).error : "offline"}
       />

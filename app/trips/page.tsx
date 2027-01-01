@@ -30,6 +30,7 @@ export default async function Trips({
         <KeepInvitation />
         <ComingSoon
           destination="trips"
+          screen={s?.screen}
           snowfall={s?.snowfall}
           error={s ? (await searchParams).error : "offline"}
         />

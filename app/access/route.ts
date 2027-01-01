@@ -1,4 +1,5 @@
 import { routes } from "../seo";
+import { isScreen } from "../screens";
 import { validBanners } from "../banners";
 import { validProgress } from "../roadmap";
 import { saveSeo, saveBanners, saveProgress } from "../gate";
@@ -141,9 +142,10 @@ export async function POST(req: Request) {
   if (action === "settings") {
     if (!(await session("super"))) return new Response(null, { status: 403 });
     const pin = String(form.get("pin") ?? "");
+    const screen = form.get("screen");
     if (pin && !/^[0-9]{6,12}$/.test(pin)) return go("/super-admin?message=invalid");
     try {
-      await saveSettings(form.has("locked"), pin);
+      await saveSettings(form.has("locked"), pin, isScreen(screen) ? screen : undefined);
     } catch {
       return go("/super-admin?message=failed");
     }

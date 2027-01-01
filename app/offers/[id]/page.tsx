@@ -49,7 +49,8 @@ const lookup = cache(async (id: string) => {
         : reasons[own.hidden];
     return { locked: false as const, h: own.h, site: s, privateView: true, now, preview };
   }
-  if (!open) return { locked: true as const, offline: !s, snowfall: s?.snowfall };
+  if (!open)
+    return { locked: true as const, offline: !s, screen: s?.screen, snowfall: s?.snowfall };
   const h = own?.h ?? (await publicOffers(now)).find((row) => row.id === id);
   if (!h) return null;
   return { locked: false as const, h, site: s, privateView: !s || s.locked, now, preview: "" };
@@ -72,6 +73,7 @@ export default async function Offer({ params, searchParams }: Props) {
     return (
       <ComingSoon
         destination={`offers/${id}`}
+        screen={data.screen}
         snowfall={data.snowfall}
         error={data.offline ? "offline" : (await searchParams).error}
       />

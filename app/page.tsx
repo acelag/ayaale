@@ -56,7 +56,11 @@ export default async function Home({
   return (
     <>
       <SiteIdentity />
-      <ComingSoon snowfall={s?.snowfall} error={s ? (await searchParams).error : "offline"} />
+      <ComingSoon
+        screen={s?.screen}
+        snowfall={s?.snowfall}
+        error={s ? (await searchParams).error : "offline"}
+      />
     </>
   );
 }

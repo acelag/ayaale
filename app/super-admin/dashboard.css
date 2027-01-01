@@ -679,3 +679,93 @@ main.sa-shell {
 .note-state[data-state="Completed"] {color:#106452;background-color:#dff5eb}
 .sa-note details > select {margin-top:14px}
 @media(max-width:620px){.sa-note li{flex-direction:column;gap:6px}}
+
+/* The choice of maintenance page */
+.sa-screens {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 12px;
+  max-width: 620px;
+  margin: 20px 0;
+  padding: 0;
+  border: 0;
+}
+.sa-screens legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font-weight: 600;
+}
+.sa-screens > div {
+  position: relative;
+}
+.sa-body .sa-screens label {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  height: 100%;
+  margin: 0;
+  padding: 12px 12px 44px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: white;
+  cursor: pointer;
+}
+.sa-screens label:has(:checked) {
+  border-color: var(--green);
+  box-shadow: 0 0 0 1px var(--green);
+}
+.sa-screens label:has(:focus-visible) {
+  outline: 3px solid #bf8528;
+  outline-offset: 2px;
+}
+.sa-body .sa-screens input {
+  grid-row: 2;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--green);
+}
+.sa-screens small {
+  grid-column: 2;
+  font-weight: 400;
+}
+.sa-look {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: center;
+  height: 96px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+}
+.sa-look-beach {
+  background: linear-gradient(
+    #a8d4ea 0 36%,
+    #ffe0b3 46%,
+    #5d9a6c 46% 58%,
+    #35a39c 58% 80%,
+    #f3d9a4 80%
+  );
+}
+.sa-look-new-year {
+  gap: 2px;
+  border: 1px solid var(--line);
+  color: #105747;
+  font-size: 40px;
+  font-weight: 800;
+}
+.sa-look i {
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  background: #dd9b34;
+}
+.sa-body .sa-screens a {
+  position: absolute;
+  bottom: 2px;
+  left: 40px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  font-size: 13px;
+}

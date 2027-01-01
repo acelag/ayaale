@@ -1,6 +1,7 @@
 import { localTesting, unlocked } from "./local-testing";
 import type { Progress } from "./roadmap";
 import type { Banners } from "./banners";
+import { screenFor, type Screen } from "./screens";
 import type { SeoConfig } from "./seo";
 import { member } from "./account/session";
 import { cookies } from "next/headers";
@@ -11,6 +12,8 @@ export type Settings = {
   banners?: Banners | null;
   seo?: SeoConfig | null;
   snowfall?: boolean;
+  /** The page visitors see while the site is locked. */
+  screen?: string | null;
   locked: boolean;
   digest: string | null;
   revision: string;
@@ -75,12 +78,14 @@ export async function saveSeo(seo: SeoConfig) {
 export async function saveSnowfall(snowfall: boolean) {
   return (await store({ snowfall })).snowfall === snowfall;
 }
-export async function saveSettings(locked: boolean, pin: string) {
+export async function saveSettings(locked: boolean, pin: string, screen?: Screen) {
   const current = await store();
   return store({
     locked,
     digest: pin ? hash("pin:" + pin) : current.digest,
     revision: randomUUID(),
+    // Only sent when it changes, so the rest still saves before the database has a place for it.
+    ...(screen && screen !== screenFor(current.screen) && { screen }),
   });
 }
 export type Role = "hotel" | "super" | "guest";
