@@ -40,7 +40,7 @@ export function escapeHTML(value: string) {
     .replaceAll("\n", "<br>");
 }
 export async function campaign(subject: string, message: string) {
-  const htmlContent = `<div style="max-width:560px;margin:auto;font:16px/1.6 Arial;color:#143c34"><strong style="font-size:28px">ayaale.</strong><h1 style="font-size:24px">${escapeHTML(subject)}</h1><p>${escapeHTML(message)}</p><p><a style="display:inline-block;padding:12px 18px;background:#125948;color:white;border-radius:10px" href="https://ayaale.com/#offers">Explore offers</a></p><small>You subscribed to Ayaale promotions. <a href="{{ unsubscribe }}">Unsubscribe</a></small></div>`;
+  const htmlContent = `<div style="max-width:560px;margin:auto;font:16px/1.6 Arial;color:#143c34"><img src="https://ayaale.com/ayaale-logo.png" width="104" height="32" alt="Ayaale" style="display:block" /><h1 style="font-size:24px">${escapeHTML(subject)}</h1><p>${escapeHTML(message)}</p><p><a style="display:inline-block;padding:12px 18px;background:#125948;color:white;border-radius:10px" href="https://ayaale.com/#offers">Explore offers</a></p><small>You subscribed to Ayaale promotions. <a href="{{ unsubscribe }}">Unsubscribe</a></small></div>`;
   const { id } = await (
     await request("emailCampaigns", {
       name: "Ayaale " + new Date().toISOString(),

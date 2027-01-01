@@ -1,3 +1,4 @@
+import AyaaleLogo from "../ayaale-logo";
 import Link from "next/link";
 import { summary, type Summary } from "../api/account/store";
 import type { Member } from "./session";
@@ -24,7 +25,7 @@ export default async function Yours({ user, message }: { user: Member; message?:
   return (
     <main className="member">
       <Link className="wordmark" href="/">
-        ayaale.
+        <AyaaleLogo />
       </Link>
       <section>
         <div className="eyebrow">{hotel ? "Hotel owner" : "Traveller"}</div>

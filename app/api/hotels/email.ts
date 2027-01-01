@@ -26,7 +26,7 @@ export const approvedEmail = (name: string, live: number): Email => ({
   link: site + "/admin",
 });
 export const emailHTML = ({ subject, lines, button, link }: Email) =>
-  `<div style="max-width:560px;margin:auto;font:16px/1.6 Arial;color:#143c34"><strong style="font-size:28px">ayaale.</strong><h1 style="font-size:24px">${escapeHTML(subject)}</h1>${lines
+  `<div style="max-width:560px;margin:auto;font:16px/1.6 Arial;color:#143c34"><img src="https://ayaale.com/ayaale-logo.png" width="104" height="32" alt="Ayaale" style="display:block" /><h1 style="font-size:24px">${escapeHTML(subject)}</h1>${lines
     .map((line) => `<p>${escapeHTML(line)}</p>`)
     .join(
       "",

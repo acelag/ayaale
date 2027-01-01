@@ -1,3 +1,4 @@
+import AyaaleLogo from "./ayaale-logo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon } from "./card";
@@ -14,7 +15,7 @@ export default function NotFound() {
     <>
       <main className="lost">
         <Link href="/" className="wordmark" aria-label="Ayaale home">
-          ayaale<span aria-hidden="true">.</span>
+          <AyaaleLogo />
         </Link>
         <div>
           <p className="eyebrow">Page not found</p>

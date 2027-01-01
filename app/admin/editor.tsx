@@ -1,4 +1,5 @@
 "use client";
+import AyaaleLogo from "../ayaale-logo";
 import HotelLogo from "../hotel-logo";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -316,8 +317,8 @@ export default function Editor({
       <div className="ha-rail">
         <div className="ha-brand">
           <Link href="/" className="wordmark" aria-label="Ayaale home">
-            a<span className="ha-label">yaale</span>
-            <span aria-hidden="true">.</span>
+            <AyaaleLogo white />
+            <AyaaleLogo compact />
           </Link>
           <span className="ha-label">Hotel Admin</span>
           <MenuButton className="ha-resize" small={small} resize={resize} />

@@ -1,3 +1,4 @@
+import AyaaleLogo from "./ayaale-logo";
 import BackToTop from "./back-to-top";
 import FooterBeach from "./footer-beach";
 import { Signup } from "./newsletter";
@@ -20,7 +21,7 @@ export default function SiteFooter({ compact = false }: { compact?: boolean }) {
             <div className="foot-content">
               <div className="foot-brand">
                 <Link href="/" className="foot-mark" aria-label="Ayaale home">
-                  ayaale<span>.</span>
+                  <AyaaleLogo white />
                 </Link>
                 <p>Stays, dining and day outs across Sri Lanka.</p>
               </div>

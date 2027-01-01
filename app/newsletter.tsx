@@ -1,4 +1,5 @@
 "use client";
+import AyaaleLogo from "./ayaale-logo";
 import { useState, useEffect, useRef } from "react";
 import { Dialog, useUnsaved } from "./admin/parts";
 import "./newsletter.css";
@@ -145,7 +146,9 @@ export function Newsletter() {
       <div>
         <h2>Preview</h2>
         <div className="mailPreview">
-          <strong>ayaale.</strong>
+          <strong>
+            <AyaaleLogo />
+          </strong>
           <h3>{subject || "Your subject"}</h3>
           <p>{message || "Your message will appear here as you write it."}</p>
           <a href="/#offers" target="_blank">

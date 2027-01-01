@@ -58,8 +58,9 @@
   color: white;
   font-size: 32px;
 }
-.ha-brand .wordmark span:last-child {
-  color: var(--gold);
+.ha-brand .ayaale-symbol {
+  display: none;
+  height: 40px;
 }
 .ha-rail nav {
   display: grid;
@@ -111,6 +112,12 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+  [data-menu="small"] .ha-brand .ayaale-logo {
+    display: none;
+  }
+  [data-menu="small"] .ha-brand .ayaale-symbol {
+    display: block;
   }
   [data-menu="small"] .ha-brand {
     justify-items: center;
@@ -886,7 +893,7 @@
   }
   .ha-brand {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     gap: 10px;
     padding: 0;
   }

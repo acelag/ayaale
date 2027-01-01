@@ -1,6 +1,8 @@
 import { ImageResponse } from "next/og";
 export const dynamic = "force-static";
-export function GET() {
+import { readFile } from "node:fs/promises";
+export async function GET() {
+  const logo = await readFile(process.cwd() + "/public/ayaale-logo-white.png");
   return new ImageResponse(
     <div
       style={{
@@ -17,9 +19,15 @@ export function GET() {
       <div style={{ display: "flex", color: "#ffda94", fontSize: 32, letterSpacing: 6 }}>
         SRI LANKA
       </div>
-      <div style={{ display: "flex", fontSize: 176, letterSpacing: -10 }}>
-        ayaale<span style={{ color: "#ffda94" }}>.</span>
-      </div>
+      {/* ImageResponse embeds local PNG data directly. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={`data:image/png;base64,${logo.toString("base64")}`}
+        alt="Ayaale"
+        width={520}
+        height={160}
+        style={{ margin: "26px 0" }}
+      />
       <div style={{ display: "flex", fontSize: 42 }}>Stays · Dining · Day Outs</div>
       <div
         style={{

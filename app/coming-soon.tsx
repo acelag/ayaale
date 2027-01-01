@@ -1,3 +1,4 @@
+import AyaaleLogo from "./ayaale-logo";
 import Login from "./login";
 import { Signup } from "./newsletter";
 import SoonFrame from "./soon-frame";
@@ -20,7 +21,7 @@ export default function ComingSoon({
       top={
         <>
           <div className="wordmark">
-            ayaale<span>.</span>
+            <AyaaleLogo />
           </div>
           {/* Opens by itself after a wrong PIN, so the message is seen. */}
           <details className="soon-pin" data-nosnippet="" open={!!error && error !== "offline"}>

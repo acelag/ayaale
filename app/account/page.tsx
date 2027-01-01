@@ -1,3 +1,4 @@
+import AyaaleLogo from "../ayaale-logo";
 import TestLogin from "../test-login";
 import Link from "next/link";
 import { member, startedFlow } from "./session";
@@ -43,7 +44,7 @@ export default async function Account({
   return (
     <main className="member">
       <Link className="wordmark" href="/">
-        ayaale.
+        <AyaaleLogo />
       </Link>
       <section>
         {status === "deleted" && <Forget />}
@@ -157,7 +158,7 @@ function TestSignIn({ message }: { message?: string }) {
   return (
     <main className="member">
       <Link className="wordmark" href="/">
-        ayaale.
+        <AyaaleLogo />
       </Link>
       <section>
         <div className="eyebrow">Testing Ayaale</div>
