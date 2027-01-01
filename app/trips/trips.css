@@ -347,7 +347,6 @@
   border-top: 1px solid var(--line);
   margin-top: 24px;
   padding-top: 20px;
-  flex-wrap: wrap;
   font-size: 14px;
 }
 .local-tools .trip-actions {
@@ -582,101 +581,6 @@
     gap: 8px;
   }
 }
-
-.trip-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr));
-  gap: 12px;
-  margin: -10px 0 20px;
-}
-.trips .trip-list button {
-  display: grid;
-  align-content: start;
-  justify-items: stretch;
-  gap: 8px;
-  min-width: 0;
-  padding: 14px 16px;
-  text-align: left;
-  background: white;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  color: #193b34;
-  text-decoration: none;
-  transition: border-color .16s, background .16s;
-}
-.trips .trip-list button:hover {border-color: #65a294}
-.trips .trip-list button:is(:hover, :focus-visible) {
-  background: linear-gradient(110deg, #e4f6ef, #f1faf5);
-  border-color: var(--green);
-  box-shadow: inset 0 0 0 1px var(--green);
-  color: var(--green);
-}
-.trip-choice-title, .trip-choice-info {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-.trip-choice-title {font-size: 18px; line-height: 1.25; letter-spacing: -.025em}
-.trip-choice-title svg {flex: none; width: 18px; height: 18px}
-.trips .trip-list-heading {font-size: clamp(22px, 3vw, 30px); margin: 0}
-.trip-choice-info {flex-wrap: wrap; font-size: 13px; color: #48665e; font-weight: 500}
-.trip-choice-info small {
-  background: #eff3f1;
-  padding: 3px 9px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.trip-list button:is(:hover, :focus-visible) .trip-choice-info small {background: var(--green); color: white}
-.trip-list .summary-route {
-  border-top: 1px solid var(--line);
-  padding-top: 12px;
-  margin-top: 4px;
-  font-size: 14px;
-  line-height: 1.5;
-  min-height: 55px;
-}
-.summary-counts, .summary-cost {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  color: #526860;
-  font-size: 13px;
-  font-weight: 500;
-}
-.summary-counts span + span {
-  border-left: 1px solid var(--line);
-  padding-left: 12px;
-}
-.summary-cost {
-  margin-top: 8px;
-  justify-content: space-between;
-}
-.summary-cost strong {display: block; color: #183d34; font-size: 15px}
-.summary-cost span + span {text-align: right}
-.summary-meter {color: #a23715; font-size: 12px}
-.trip-list .summary-meter progress {
-  display: block;
-  width: 100%;
-  height: 6px;
-  border: none;
-  border-radius: 8px;
-  overflow: hidden;
-  accent-color: var(--green);
-  background: #e4ede9;
-}
-.summary-meter progress::-webkit-progress-bar {background: #e4ede9}
-.summary-meter progress::-webkit-progress-value {background: var(--green)}
-.summary-meter:has(span) progress::-webkit-progress-value {background: #bd521d}
-@media print { .trip-list {display:none} }
-.trip-examples {margin:32px 0}
-.trip-examples h2 {font-size:23px;letter-spacing:-.03em;margin:0}
-.trip-examples p {color:#50685f;margin:6px 0 18px}
-.trip-examples .trip-list {margin:0}
-.trip-examples .sample-cover {height:142px;background:#deeee7 center/cover;border-radius:12px;margin:-6px -8px 6px}
-.trip-examples button > strong {color:var(--green);margin-top:6px;font-size:14px}
 
 .trips .visit-details {
   padding: 14px;

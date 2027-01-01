@@ -1,7 +1,10 @@
 "use client";
 import DatePicker from "../calendar/date-picker";
 import HotelLogo from "../hotel-logo";
-import { samples, makeSample } from "./samples";
+import { toImport } from "./home-model";
+import { MoreMenu } from "./more-menu";
+import { SavedOffers, Samples, TripCards, type Actions } from "./trip-home";
+import { useAccountName } from "../saved";
 import Group, { unread } from "./group";
 import { captureInvite, Join, Members, type Manage } from "./members";
 import type { Access, Snapshot } from "./members-model";
@@ -42,13 +45,15 @@ const RouteMap = dynamic(() => import("./route-map"), {
     </div>
   ),
 });
-const tripDates = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "UTC",
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
 const key = "ayaale.trips.v1";
+/** Which trips from this browser each account has already taken in. */
+const importedKey = (account: string) => "ayaale.trips.imported." + account;
+function guestTrips(account: string, mine: Trip[]) {
+  const local: Trip[] = JSON.parse(localStorage.getItem(key) || "[]");
+  if (!Array.isArray(local) || !local.every(valid)) throw Error();
+  const imported: unknown = JSON.parse(localStorage.getItem(importedKey(account)) || "[]");
+  return toImport(local, mine, Array.isArray(imported) ? imported : []);
+}
 const icons = { Flight: "✈", Stay: "⌂", Activity: "✧", Food: "☕", Transport: "↗", Other: "•" };
 const airports = [
   "Colombo (CMB)",
@@ -68,72 +73,6 @@ function openingDay(trip: Trip) {
   const day = distance(trip.start, today);
   return day >= 0 && day < trip.days ? day : -1;
 }
-function TripSummary({ trip }: { trip: Trip }) {
-  const plans = [...trip.items].sort((a, b) => a.day - b.day || a.time.localeCompare(b.time));
-  const stays = plans.filter((i) => i.type === "Stay");
-
-  const places = new Set<string>(trip.guide?.stops.map((id) => city(id).name));
-  for (const plan of trip.guide ? [] : plans) {
-    const place =
-      plan.type === "Stay"
-        ? plan.from.split(",").at(-1)?.trim()
-        : plan.type === "Transport"
-          ? plan.to.trim()
-          : "";
-    if (place && plan.type === "Stay" && [...places].some((city) => place.endsWith(" " + city)))
-      continue;
-    if (place && !/airport|pier|\([a-z]{3}\)$/i.test(place)) places.add(place);
-  }
-  if (!places.size) {
-    for (const plan of plans) {
-      const place = (plan.to || plan.from).replace(/\s*\([a-z]{3}\)$/i, "").trim();
-      if (place) places.add(place);
-    }
-  }
-  const total = plans.reduce((sum, i) => sum + i.cost, 0);
-  const count = (n: number, unit: string) => n + " " + unit + (n === 1 ? "" : "s");
-  return (
-    <>
-      <span className="summary-route">
-        {[...places].slice(0, 4).join(" → ") ||
-          (plans.length ? "Locations to be added" : "Start planning your itinerary")}
-        {places.size > 4 && " +" + (places.size - 4)}
-      </span>
-      <span className="summary-counts">
-        <span>{count(trip.people, "traveller")}</span>
-        <span>
-          {count(plans.filter((i) => i.type === "Activity").length, "activity").replace(
-            "activitys",
-            "activities",
-          )}
-        </span>
-        <span>{count(stays.length, "stay")}</span>
-      </span>
-      <span className="summary-cost">
-        <span>
-          Planned cost <strong>{amount(total)}</strong>
-        </span>
-        {trip.budget > 0 && (
-          <span>
-            Budget <strong>{amount(trip.budget)}</strong>
-          </span>
-        )}
-      </span>
-      {trip.budget > 0 && (
-        <span className="summary-meter">
-          <progress
-            aria-label="Budget used"
-            max={trip.budget}
-            value={Math.min(total, trip.budget)}
-          />
-          {total > trip.budget && <span>{amount(total - trip.budget)} over budget</span>}
-        </span>
-      )}
-    </>
-  );
-}
-
-import { useCatalogue } from "./catalogue-context";
 import type { Hotel } from "../card";
 import OfferList, { SavedOffer } from "./offer-list";
 import { openStays, type OpenStay } from "./stay-offers";
@@ -146,12 +85,12 @@ export default function Planner({
   isTraveller?: boolean;
   aiEnabled?: boolean;
 }) {
-  const catalogue = useCatalogue();
   const revision = useRef<string | null>(null);
   const pending = useRef(Promise.resolve());
   const [ready, setReady] = useState(!account);
   const [saving, setSaving] = useState(false);
-  const [guest, setGuest] = useState(false);
+  const firstName = useAccountName();
+  const [guest, setGuest] = useState<Trip[]>([]);
   const [history, remember] = useState<{ before: Trip; after: Trip }[]>([]);
   const [trips, setTrips] = useState<Trip[]>([]);
   const [selected, select] = useState("");
@@ -177,11 +116,14 @@ export default function Planner({
   const team = access.find((a) => a.trip === selected);
   const shared = team && team.role !== "Owner" ? team : undefined;
   const viewer = shared?.role === "Viewer";
+  // Groups only help once there are several trips to look through.
+  const sorting = trips.length >= 5;
+  const shown = sorting ? group : "All";
   const listed = trips.filter(
     (t) =>
-      group === "All" ||
-      status(t) === group ||
-      (group === "Shared with me" && t.id.startsWith("shared:")),
+      shown === "All" ||
+      status(t) === shown ||
+      (shown === "Shared with me" && t.id.startsWith("shared:")),
   );
   function install(data: Snapshot) {
     const all = [...data.plans, ...data.shared];
@@ -385,7 +327,7 @@ export default function Planner({
           setReady(true);
           setNotice("");
           try {
-            setGuest(!!localStorage.getItem(key));
+            setGuest(guestTrips(account, data.plans));
           } catch {}
         })
         .catch(() => {
@@ -576,31 +518,95 @@ export default function Planner({
   function changeItem(p: Partial<Item>) {
     setItem({ ...item, ...p });
   }
-  function remove() {
+  function removeTrip(id: string) {
+    const group = access.find((a) => a.trip === id);
     if (
+      (group && group.role !== "Owner") ||
       !confirm(
-        mode === "trip"
-          ? team?.members?.length
-            ? "Delete this shared trip for everyone, including personal packing lists and notes? This cannot be undone."
-            : team
-              ? "Delete this trip, its plans, invitations and group details? This cannot be undone."
-              : "Delete this trip and all its plans?"
-          : item.booked || item.locked
-            ? "Remove this protected plan?"
-            : "Remove this item?",
+        group?.members?.length
+          ? "Delete this shared trip for everyone, including personal packing lists and notes? This cannot be undone."
+          : group
+            ? "Delete this trip, its plans, invitations and group details? This cannot be undone."
+            : "Delete this trip and all its plans?",
       )
     )
-      return;
+      return false;
+    save(trips.filter((x) => x.id !== id));
+    openTrip("", true);
+    // The server also drops a trip's members and votes, so a group trip can't be put back whole.
+    const index = trips.findIndex((x) => x.id === id);
+    if (!group && index >= 0) setDeleted({ trip: trips[index], index });
+    return true;
+  }
+  function remove() {
     if (mode === "trip") {
-      if (shared) return;
-      save(trips.filter((x) => x.id !== draft.id));
-      openTrip("", true);
-      // The server also drops a trip's members and votes, so a group trip can't be put back whole.
-      const index = trips.findIndex((x) => x.id === draft.id);
-      if (!team && index >= 0) setDeleted({ trip: trips[index], index });
-    } else if (current)
-      update({ ...current, items: current.items.filter((x) => x.id !== item.id) });
+      if (!removeTrip(draft.id)) return;
+    } else {
+      if (
+        !confirm(item.booked || item.locked ? "Remove this protected plan?" : "Remove this item?")
+      )
+        return;
+      if (current) update({ ...current, items: current.items.filter((x) => x.id !== item.id) });
+    }
     modal.current?.close();
+  }
+  /** Opens the form for a new trip like this one, with nothing booked or spent. */
+  function copyTrip(t: Trip) {
+    tripForm({
+      ...t,
+      id: "",
+      sample: false,
+      name: t.name + " copy",
+      draft: true,
+      revisions: [],
+      items: t.items.map((i) => ({ ...i, spent: undefined, done: false, booked: false })),
+    });
+  }
+  function actionsFor(t: Trip): Actions {
+    const role = access.find((a) => a.trip === t.id)?.role;
+    const mine = (!role || role === "Owner") && !t.id.startsWith("shared:");
+    return {
+      open: () => openTrip(t.id),
+      copy: copyTrip,
+      ...(mine &&
+        ready &&
+        !blocked && {
+          rename: (trip, name) => {
+            const renamed = { ...trip, name };
+            if (valid(renamed))
+              save(
+                trips.map((x) => (x.id === trip.id ? renamed : x)),
+                renamed,
+              );
+          },
+          remove: (trip) => removeTrip(trip.id),
+        }),
+    };
+  }
+  function importGuest() {
+    if (!account) return;
+    try {
+      const fresh = guestTrips(account, trips);
+      if (
+        !fresh.length ||
+        !confirm(
+          "Copy " +
+            (fresh.length === 1 ? "this trip" : "these " + fresh.length + " trips") +
+            " into your account? Only import your own plans.",
+        )
+      )
+        return;
+      save([...fresh.map((t) => ({ ...t, id: crypto.randomUUID() })), ...trips]);
+      // Remembered once they are safely in the account, so they aren't offered again.
+      void pending.current.then(() => {
+        if (saveFailed.current) return;
+        const ids = (JSON.parse(localStorage.getItem(key) || "[]") as Trip[]).map((t) => t.id);
+        localStorage.setItem(importedKey(account), JSON.stringify(ids));
+        setGuest([]);
+      });
+    } catch {
+      setNotice("Could not read browser trips.");
+    }
   }
   function backup() {
     const url = URL.createObjectURL(
@@ -715,12 +721,13 @@ export default function Planner({
             {isTraveller && (
               <div className="mt-8">
                 <p className="text-2xl font-semibold tracking-tight text-[#14624f]">
-                  Welcome, traveller!
+                  {ready && trips.length > 0 ? "Welcome back" : "Welcome"}
+                  {firstName && ", " + firstName}!
                 </p>
                 <p className="mt-1">
                   {ready && trips.length > 0
                     ? "Pick up where you left off or start planning your next adventure."
-                    : "Where in Sri Lanka would you like to go? Start a new trip or explore a sample itinerary."}
+                    : "Where in Sri Lanka would you like to go? Start a new trip or look at a sample plan."}
                 </p>
               </div>
             )}
@@ -735,34 +742,17 @@ export default function Planner({
                 </Link>
               </div>
             )}
-            {account && guest && ready && (
-              <button
-                className="my-4"
-                onClick={() => {
-                  try {
-                    const local = JSON.parse(localStorage.getItem(key) || "[]") as Trip[];
-                    if (!Array.isArray(local) || !local.every(valid)) throw Error();
-                    if (
-                      local.length &&
-                      confirm(
-                        "Copy " +
-                          local.length +
-                          " browser trips into this account? Only import your own plans.",
-                      )
-                    ) {
-                      save([...local.map((t) => ({ ...t, id: crypto.randomUUID() })), ...trips]);
-                      setGuest(false);
-                    }
-                  } catch {
-                    setNotice("Could not read browser trips.");
-                  }
-                }}
-              >
-                Import guest trips from this browser
+            {account && guest.length > 0 && ready && (
+              <button className="my-4" onClick={importGuest}>
+                {guest.length === 1
+                  ? "Import the trip you made before signing in"
+                  : "Import " + guest.length + " trips you made before signing in"}
               </button>
             )}
             <div className="trip-tools">
-              <h1 className="trip-list-heading">My trips ({trips.length})</h1>
+              <h1 className="trip-list-heading">
+                My trips{trips.length > 0 && " (" + trips.length + ")"}
+              </h1>
               <NewTrip
                 key={links}
                 dates={linkedDates}
@@ -781,7 +771,7 @@ export default function Planner({
                 “{deleted.trip.name}” deleted. <button onClick={restore}>Undo</button>
               </p>
             )}
-            {trips.length > 0 && (
+            {sorting && (
               <div className="lk-filter" role="group" aria-label="Trip status">
                 {[
                   "All",
@@ -791,80 +781,39 @@ export default function Planner({
                   "Completed",
                   ...(access.some((a) => a.role !== "Owner") ? ["Shared with me"] : []),
                 ].map((x) => (
-                  <button key={x} aria-pressed={group === x} onClick={() => groupBy(x)}>
+                  <button key={x} aria-pressed={shown === x} onClick={() => groupBy(x)}>
                     {x}
                   </button>
                 ))}
               </div>
             )}
             {!!trips.length && !listed.length && <p>No trips in this group.</p>}
-            {listed.length > 0 && (
-              <div className="trip-list" role="group" aria-label="My trips">
-                {listed.map((t) => (
-                  <button key={t.id} onClick={() => openTrip(t.id)}>
-                    <span className="trip-choice-title">
-                      <strong>{t.name}</strong>
-                      <svg aria-hidden="true" viewBox="0 0 20 20">
-                        <circle cx="10" cy="10" r="10" fill="currentColor" />
-                        <path
-                          d="M5 10h10m-4-4 4 4-4 4"
-                          fill="none"
-                          stroke="white"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    </span>
-                    <span className="trip-choice-info">
-                      <span>
-                        {tripDates.formatRange(
-                          new Date(t.start),
-                          new Date(shift(t.start, t.days - 1)),
-                        )}
-                      </span>
-                      <small>
-                        {t.days} {t.days === 1 ? "day" : "days"}
-                      </small>
-                    </span>
-                    <span className="lk-label">
-                      {status(t)}
-                      {t.id.startsWith("shared:")
-                        ? " · Shared with me · " + access.find((a) => a.trip === t.id)?.role
-                        : ""}
-                    </span>
-                    <TripSummary trip={t} />
-                  </button>
-                ))}
-              </div>
-            )}
-            {ready && group === "All" && (
-              <section className="trip-examples">
-                <h2>Sample trips in Sri Lanka</h2>
-                <p>
-                  Start from Colombo with an editable draft. Dates, stops and budgets are flexible.
-                </p>
-                <div className="trip-list">
-                  {samples.map((s) => (
-                    <button key={s.name} onClick={() => update(makeSample(s, catalogue))}>
-                      <span
-                        className="sample-cover"
-                        style={{ backgroundImage: "url(/map/" + s.image + ".webp)" }}
-                      />
-                      <span className="trip-choice-title">
-                        <strong>{s.name}</strong>
-                      </span>
-                      <span className="trip-choice-info">
-                        {s.days} days · {s.party} · {s.mode}
-                      </span>
-                      <span className="trip-choice-info">
-                        Budget · LKR {s.budget.toLocaleString("en-US")}
-                      </span>
-                      <strong>Use this trip →</strong>
-                    </button>
-                  ))}
-                </div>
-              </section>
+            <TripCards
+              trips={listed}
+              today={today}
+              lead={shown === "All"}
+              actionsFor={actionsFor}
+              role={(t) =>
+                t.id.startsWith("shared:") ? access.find((a) => a.trip === t.id)?.role : undefined
+              }
+            >
+              {shown === "All" && ready && !blocked && (
+                <SavedOffers
+                  trips={trips.filter(
+                    (t) => access.find((a) => a.trip === t.id)?.role !== "Viewer",
+                  )}
+                  today={today}
+                  add={update}
+                />
+              )}
+            </TripCards>
+            {ready && !notice && shown === "All" && (
+              <Samples
+                key={String(!trips.length)}
+                first={!trips.length}
+                taken={trips.map((t) => t.name)}
+                use={update}
+              />
             )}
           </>
         )}
@@ -928,22 +877,7 @@ export default function Planner({
                     );
                   }}
                   edit={viewer ? undefined : () => tripForm(current)}
-                  duplicate={() =>
-                    tripForm({
-                      ...current,
-                      id: "",
-                      sample: false,
-                      name: current.name + " copy",
-                      draft: true,
-                      revisions: [],
-                      items: current.items.map((i) => ({
-                        ...i,
-                        spent: undefined,
-                        done: false,
-                        booked: false,
-                      })),
-                    })
-                  }
+                  duplicate={() => copyTrip(current)}
                   print={() => {
                     setSelectedDay(-1);
                     requestAnimationFrame(() => window.print());
@@ -1399,14 +1333,21 @@ export default function Planner({
                 ? "Changes save automatically. Shared trips sync every 15 seconds."
                 : "Saved in this browser only. Download a backup to move your trips to another device."}
             </p>
-            <div className="trip-actions">
-              <button disabled={!trips.length} onClick={backup}>
+            {blocked ? (
+              // The only way to keep these changes, so it must be easy to find.
+              <button className="primary" onClick={backup}>
                 Download backup
               </button>
-              <button disabled={!ready} onClick={() => picker.current?.click()}>
-                Import trips
-              </button>
-            </div>
+            ) : (
+              <MoreMenu label="Backup and import">
+                <button disabled={!trips.length} onClick={backup}>
+                  Download backup
+                </button>
+                <button disabled={!ready} onClick={() => picker.current?.click()}>
+                  Import trips
+                </button>
+              </MoreMenu>
+            )}
             <input
               hidden
               type="file"

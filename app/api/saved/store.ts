@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { firstName } from "../../first-name";
 import { supabase } from "../testers/store";
 
 const production = process.env.NODE_ENV === "production";
@@ -18,13 +19,14 @@ function keep(all: Record<string, string[]>) {
   renameSync(file + ".tmp", file);
 }
 /**
- * The offers an account has saved. They live with the login itself, where only the server can
+ * The offers an account has saved, and what to call its owner. The offers live with the login itself, where only the server can
  * write, so they go when the account does.
  */
-export async function savedOffers(id: string): Promise<string[]> {
-  if (!production) return local()[id] ?? [];
+export async function savedOffers(id: string): Promise<{ ids: string[]; name: string }> {
+  if (!production) return { ids: local()[id] ?? [], name: "" };
   const user = await (await supabase("/auth/v1/admin/users/" + id)).json();
-  return cleanIds(user.app_metadata?.saved) ?? [];
+  const { full_name, name } = user.user_metadata ?? {};
+  return { ids: cleanIds(user.app_metadata?.saved) ?? [], name: firstName(full_name || name) };
 }
 export async function saveOffers(id: string, ids: string[]) {
   if (!production) return keep({ ...local(), [id]: ids });

@@ -41,11 +41,12 @@ export const samples = [
 export function makeSample(
   s: (typeof samples)[number],
   catalogue?: import("../map/catalogue").Catalogue,
+  start?: string,
 ) {
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Colombo" });
   const trip = foundation(
     { origin: "colombo", stops: s.stops, party: s.party, mode: s.mode, pace: 2, request: "" },
-    shift(today, s.offset),
+    start ?? shift(today, s.offset),
     s.days,
     s.people,
     s.budget,
