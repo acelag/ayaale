@@ -36,7 +36,10 @@ const sender = () => process.env.BREVO_SENDER_EMAIL;
 /** Where news of new hotels goes, and where hotels' replies arrive. */
 const owner = () => process.env.AYAALE_ALERT_EMAIL || sender();
 export const emailsOn = () =>
-  process.env.NODE_ENV === "production" && !!process.env.BREVO_API_KEY && !!sender();
+  process.env.NODE_ENV === "production" &&
+  process.env.TRANSACTIONAL_EMAIL_ENABLED === "true" &&
+  !!process.env.BREVO_API_KEY?.trim() &&
+  !!sender()?.trim();
 /** Whether the email was handed over. A failed email never stops the work it is about. */
 async function send(to: string, email: Email) {
   if (!emailsOn() || isTesterEmail(to)) return false;
@@ -45,7 +48,7 @@ async function send(to: string, email: Email) {
       method: "POST",
       headers: { "api-key": process.env.BREVO_API_KEY!, "Content-Type": "application/json" },
       body: JSON.stringify({
-        sender: { name: "Ayaale", email: sender() },
+        sender: { name: "Ayaale Team", email: sender() },
         replyTo: { email: owner() },
         to: [{ email: to }],
         subject: email.subject,

@@ -65,7 +65,14 @@ export function Signup({
   );
 }
 export function Newsletter() {
-  const [info, setInfo] = useState<{ name?: string; count?: number; message?: string }>({
+  const [info, setInfo] = useState<{
+    name?: string;
+    count?: number;
+    signup?: boolean;
+    broadcast?: boolean;
+    testInbox?: string;
+    message?: string;
+  }>({
     message: "Loading subscribers…",
   });
   const [subject, setSubject] = useState("");
@@ -83,17 +90,17 @@ export function Newsletter() {
   }, []);
   const people =
     (info.count ?? 0).toLocaleString() + (info.count === 1 ? " subscriber" : " subscribers");
-  async function send() {
+  async function send(test = false) {
     setAsking(false);
-    if (!info.count || busy.current) return;
+    if (busy.current || (test ? !info.testInbox : !info.broadcast || !info.count)) return;
     busy.current = true;
     setSending(true);
     setStatus("Sending…");
-    const result = await submit({ action: "send", subject, message });
+    const result = await submit({ action: test ? "test" : "send", subject, message });
     setStatus(result.message);
     busy.current = false;
     setSending(false);
-    if (result.ok) {
+    if (result.ok && !test) {
       setSubject("");
       setMessage("");
     }
@@ -104,14 +111,22 @@ export function Newsletter() {
         onSubmit={(e) => {
           e.preventDefault();
           setStatus("");
-          setAsking(true);
+          if (info.broadcast && info.count) setAsking(true);
         }}
       >
+        {info.signup !== undefined && (
+          <p>
+            Newsletter signup is {info.signup ? "on" : "off"}. Subscriber delivery is{" "}
+            {info.broadcast ? "on" : "off"}.
+          </p>
+        )}
         <p>
           {info.message ??
             (info.count
               ? "Goes to " + people + " in " + info.name + "."
-              : "Nobody has subscribed yet.")}
+              : info.count === 0
+                ? "Nobody has subscribed yet."
+                : "Preview your draft below.")}
         </p>
         <fieldset disabled={sending}>
           <label>
@@ -137,7 +152,21 @@ export function Newsletter() {
               placeholder="Describe the promotion, prices and validity dates…"
             />
           </label>
-          <button className="publish" disabled={!subject.trim() || !message.trim() || !info.count}>
+          {info.testInbox && (
+            <button
+              type="button"
+              disabled={!subject.trim() || !message.trim()}
+              onClick={(event) => {
+                if (event.currentTarget.form?.reportValidity()) void send(true);
+              }}
+            >
+              Send test to {info.testInbox}
+            </button>
+          )}
+          <button
+            className="publish"
+            disabled={!subject.trim() || !message.trim() || !info.broadcast || !info.count}
+          >
             {info.count ? "Send to " + people : "Send"}
           </button>
         </fieldset>

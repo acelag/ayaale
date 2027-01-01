@@ -1,5 +1,14 @@
 import { session } from "../../gate";
-import { enabled, subscribe, audience, campaign } from "./provider";
+import {
+  signupEnabled,
+  sendEnabled,
+  testEnabled,
+  testInbox,
+  sendTest,
+  subscribe,
+  audience,
+  campaign,
+} from "./provider";
 import { createHash } from "node:crypto";
 const recent = new Map<string, number>();
 function limited(value: string, ms: number) {
@@ -15,11 +24,20 @@ function reply(message: string, status = 200) {
 }
 export async function GET() {
   if (!(await session("super"))) return reply("Unauthorized", 403);
-  if (!enabled) return reply("Preview only. Configure Brevo in production to enable delivery.");
+  const settings = {
+    signup: signupEnabled(),
+    broadcast: sendEnabled(),
+    testInbox: testEnabled() ? testInbox : undefined,
+  };
+  const headers = { "Cache-Control": "private, no-store" };
+  if (!settings.broadcast && !settings.signup) return Response.json(settings, { headers });
   try {
-    return Response.json(await audience(), { headers: { "Cache-Control": "private, no-store" } });
+    return Response.json({ ...settings, ...(await audience()) }, { headers });
   } catch {
-    return reply("Could not load the newsletter list.", 503);
+    return Response.json(
+      { ...settings, message: "Could not load the newsletter list." },
+      { headers },
+    );
   }
 }
 export async function POST(req: Request) {
@@ -37,7 +55,7 @@ export async function POST(req: Request) {
       email.split("@").length !== 2
     )
       return reply("Enter a valid email address.", 400);
-    if (!enabled)
+    if (!signupEnabled())
       return process.env.NODE_ENV === "production"
         ? reply("Subscriptions are temporarily unavailable.", 503)
         : reply("Preview only. No address was saved or email sent.");
@@ -54,7 +72,7 @@ export async function POST(req: Request) {
   if (!(await session("super"))) return reply("Unauthorized", 403);
   const { subject, message, action } = data ?? {};
   if (
-    action !== "send" ||
+    (action !== "send" && action !== "test") ||
     typeof subject !== "string" ||
     !subject.trim() ||
     subject.length > 120 ||
@@ -64,7 +82,17 @@ export async function POST(req: Request) {
     message.length > 5000
   )
     return reply("Check your subject and message.", 400);
-  if (!enabled) return reply("Delivery disabled.", 503);
+  if (action === "test") {
+    if (!testEnabled()) return reply("Test delivery disabled.", 503);
+    if (limited("newsletter-test", 60000)) return reply("Wait a minute before testing again.", 429);
+    try {
+      await sendTest(subject, message);
+      return reply("Brevo accepted the test. Check " + testInbox + " for delivery.");
+    } catch {
+      return reply("Test delivery unconfirmed. Check Brevo before retrying.", 502);
+    }
+  }
+  if (!sendEnabled()) return reply("Delivery disabled.", 503);
   if (limited("campaign:" + JSON.stringify([subject, message]), 3600000))
     return reply("Already requested. Check Brevo before retrying.", 409);
   try {
