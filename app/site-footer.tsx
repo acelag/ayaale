@@ -51,7 +51,7 @@ export default function SiteFooter({ compact = false }: { compact?: boolean }) {
               </div>
               <div className="foot-group">
                 <h2>Hotel partners</h2>
-                <Link href="/account?role=hotel">Register your hotel</Link>
+                <Link href="/account?role=hotel&new=1">Register your hotel</Link>
                 <Link href="/admin">Manage offers</Link>
               </div>
             </div>

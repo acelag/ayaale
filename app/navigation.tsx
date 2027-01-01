@@ -3,7 +3,7 @@ import AyaaleLogo from "./ayaale-logo";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { useSavedAccount, useSavedCount } from "./saved";
+import { useHotelName, useSavedAccount, useSavedCount, useTraveller } from "./saved";
 import "./navigation.css";
 
 const paths = {
@@ -17,6 +17,7 @@ const paths = {
   Saved: "M12 21 3.7 12.5C-1 7 5 0 10.3 4.7L12 6l1.7-1.3C19 0 25 7 20.3 12.5Z",
   Menu: "M3 6h18M3 12h18M3 18h18",
   Close: "M5 5l14 14M5 19 19 5",
+  Down: "m6 9 6 6 6-6",
   Account: "M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21a8 7 0 0 1 16 0",
 };
 function Glyph({ name }: { name: keyof typeof paths }) {
@@ -36,6 +37,11 @@ function Glyph({ name }: { name: keyof typeof paths }) {
     </svg>
   );
 }
+/** The first letter as people see it, which in Sinhala and Tamil can be several characters. */
+const initial = (name: string) => {
+  const [first] = new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(name);
+  return first?.segment.toUpperCase() ?? "";
+};
 const links = [
   ["Offers", "/"],
   ["Map", "/map"],
@@ -71,9 +77,11 @@ export default function Navigation({
   const toggle = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const guest = role === "guest";
-  const hotel =
-    role === "hotel" ? "Hotel Admin" : role === "super" ? "Super Admin" : "Hotel owners";
-  const admin = role === "super" ? "/super-admin" : "/admin";
+  const traveller = useTraveller();
+  const hotelName = useHotelName();
+  // Empty until it is known, or if they haven't told us.
+  const name = role === "hotel" ? hotelName : role === "traveller" ? (traveller?.name ?? "") : "";
+  const close = () => setOpen(false);
   useEffect(() => {
     if (!open) return;
     function outside(e: Event) {
@@ -125,7 +133,13 @@ export default function Navigation({
                 onClick={() => setOpen(false)}
               >
                 <Glyph name={label} />
-                {label === "Offers" ? "Explore Offers" : label === "Trips" ? "Plan a Trip" : label}
+                {label === "Offers"
+                  ? "Explore Offers"
+                  : label === "Trips"
+                    ? role === "traveller"
+                      ? "My trips"
+                      : "Plan a Trip"
+                    : label}
                 {label === "Saved" && count > 0 && (
                   <span className="site-count">{count > 99 ? "99+" : count}</span>
                 )}
@@ -134,9 +148,11 @@ export default function Navigation({
           })}
         </nav>
         <div className="site-tools">
-          <Link className="site-business" href={admin}>
-            {hotel}
-          </Link>
+          {(guest || role === "hotel") && (
+            <Link className="site-business" href="/admin">
+              {guest ? "List your hotel" : "Hotel Admin"}
+            </Link>
+          )}
           {guest && (
             <Link href="/account" className="site-login">
               Sign in
@@ -144,46 +160,66 @@ export default function Navigation({
           )}
           <div className="site-menu" ref={menu}>
             <button
-              className="site-toggle"
+              className={guest ? "site-toggle" : "site-toggle site-who"}
               type="button"
               ref={toggle}
-              aria-label={open ? "Close menu" : "Open account menu"}
+              aria-label={
+                guest ? (open ? "Close menu" : "Open menu") : "Account menu" + (name && ", " + name)
+              }
               aria-expanded={open}
               aria-controls="site-options"
               onClick={() => setOpen(!open)}
             >
-              <Glyph name={open ? "Close" : guest ? "Menu" : "Account"} />
-            </button>
-            <div id="site-options" hidden={!open} className="site-options">
               {guest ? (
-                <Link href="/account" onClick={() => setOpen(false)}>
-                  Sign in or register
-                </Link>
+                <Glyph name={open ? "Close" : "Menu"} />
               ) : (
                 <>
-                  <Link href="/trips" onClick={() => setOpen(false)}>
-                    My Trips
-                  </Link>
-                  {role !== "super" && (
-                    <Link
-                      href={role === "traveller" ? "/trips#account" : "/account"}
-                      onClick={() => setOpen(false)}
-                    >
-                      Your account
-                    </Link>
-                  )}
+                  <span className="site-face" aria-hidden="true">
+                    {name ? initial(name) : <Glyph name="Account" />}
+                  </span>
+                  <span className="site-name">
+                    {role === "super" ? "Super Admin" : name || "Account"}
+                  </span>
+                  <Glyph name="Down" />
                 </>
               )}
-              <Link
-                className="dest-short"
-                href="/currency-converter"
-                onClick={() => setOpen(false)}
-              >
+            </button>
+            <div id="site-options" hidden={!open} className="site-options">
+              {name && <strong className="site-hello">{name}</strong>}
+              {guest && (
+                <Link href="/account" onClick={close}>
+                  Sign in or register
+                </Link>
+              )}
+              {role === "super" && (
+                <Link href="/super-admin" onClick={close}>
+                  Super Admin
+                </Link>
+              )}
+              {role === "hotel" && (
+                <Link href="/admin" onClick={close}>
+                  Hotel Admin
+                </Link>
+              )}
+              {(role === "traveller" || role === "super") && (
+                <Link href="/trips" onClick={close}>
+                  My trips
+                </Link>
+              )}
+              {/* The first hotel's own password has no account behind it. */}
+              {account && role !== "super" && (
+                <Link href={role === "traveller" ? "/trips#account" : "/account"} onClick={close}>
+                  Your account
+                </Link>
+              )}
+              <Link className="dest-short" href="/currency-converter" onClick={close}>
                 Currency converter
               </Link>
-              <Link href={admin} onClick={() => setOpen(false)}>
-                {hotel}
-              </Link>
+              {(guest || role === "traveller") && (
+                <Link className={guest ? undefined : "site-minor"} href="/admin" onClick={close}>
+                  {guest ? "List your hotel" : "For hotels"}
+                </Link>
+              )}
               {(preview || !guest) && (
                 <form action="/access" method="post">
                   <button name="action" value="logout">

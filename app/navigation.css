@@ -80,6 +80,7 @@
   gap: 12px;
 }
 .site-business {
+  white-space: nowrap;
   min-height: 44px;
   color: #105747;
   padding: 0 5px;
@@ -88,6 +89,7 @@
   text-decoration: underline;
 }
 .site-login {
+  white-space: nowrap;
   justify-content: center;
   padding: 0 20px;
   min-height: 44px;
@@ -107,6 +109,51 @@
   justify-content: center;
   border-radius: 50%;
   border: 1px solid var(--line);
+}
+.site-who {
+  gap: 8px;
+  width: auto;
+  padding: 0 12px 0 5px;
+  border-radius: 24px;
+}
+.site-who > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.site-who[aria-expanded="true"] > svg {
+  transform: rotate(180deg);
+}
+.site-face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #105747;
+  color: white;
+  font-size: 15px;
+}
+.site-face svg {
+  width: 18px;
+  height: 18px;
+}
+.site-name {
+  overflow: hidden;
+  max-width: 130px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Only where there is no room for the name beside the button. */
+.site-hello {
+  display: none;
+  padding: 10px 14px;
+  overflow-wrap: anywhere;
+}
+.site-options .site-minor {
+  color: #50685f;
+  font-size: 13px;
 }
 .site-options {
   position: absolute;
@@ -140,12 +187,24 @@
 .journey-loader {
   min-height: calc(100svh - 78px);
 }
+@media (min-width: 881px) {
+  .site-tabs a {
+    white-space: nowrap;
+  }
+  /* These leave less room, so the tabs do without their icons. */
+  .site-row:has(.site-business):has(.site-who, .site-preview) .site-tabs svg {
+    display: none;
+  }
+}
 @media (min-width: 1051px) {
   .site-tools:has(.site-login):not(:has(form)) .site-menu {
     display: none;
   }
 }
 @media (max-width: 1050px) {
+  .site-name {
+    max-width: 80px;
+  }
   .site-business {
     display: none;
   }
@@ -170,6 +229,16 @@
   }
   .site-logo {
     font-size: 26px;
+  }
+  .site-who {
+    padding: 0;
+    width: 44px;
+  }
+  .site-who > :is(.site-name, svg) {
+    display: none;
+  }
+  .site-hello {
+    display: block;
   }
   .site-tabs {
     position: fixed;

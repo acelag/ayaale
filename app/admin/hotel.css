@@ -1099,3 +1099,17 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.ha-register {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--green);
+  font-weight: 600;
+}
+.ha-register:hover {
+  border-color: var(--green);
+  background: #f2f6f3;
+}

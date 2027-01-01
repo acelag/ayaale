@@ -6,6 +6,8 @@ const guestKey = "ayaale.saved";
 let account = "";
 /** What they have told us about themselves. Only kept until the page closes. */
 let who: Traveller | null = null;
+/** The hotel's name, when it is a hotel that is signed in. */
+let hotelName = "";
 const key = () => guestKey + (account && "." + account);
 const endedKey = () => key() + ".ended";
 /** Set while the account hasn't got the latest list, such as without a connection. */
@@ -75,14 +77,17 @@ export async function openSaved(id: string) {
   if (id === account) return;
   account = id;
   who = null;
+  hotelName = "";
   window.dispatchEvent(new Event(changed));
   if (!id) return;
   try {
     const r = await fetch("/api/saved", { cache: "no-store" });
     if (!r.ok) return;
-    const data: { account: string; ids: string[]; details?: Traveller } = await r.json();
+    const data: { account: string; ids: string[]; details?: Traveller; hotel?: string } =
+      await r.json();
     if (data.account !== id || id !== account) return;
     who = data.details ?? null;
+    hotelName = data.hotel ?? "";
     window.dispatchEvent(new Event(changed));
     const waiting = parse(read(waitingKey())).length > 0;
     const guest = parse(read(guestKey));
@@ -129,6 +134,12 @@ export const useTraveller = () =>
     subscribe,
     () => who,
     () => null,
+  );
+export const useHotelName = () =>
+  useSyncExternalStore(
+    subscribe,
+    () => hotelName,
+    () => "",
   );
 export function useSavedCount() {
   const saved = useIds(key);
