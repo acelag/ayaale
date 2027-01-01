@@ -1,0 +1,369 @@
+.new-year {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: calc(100svh - 78px);
+  overflow: hidden;
+  background: white;
+  color: #105747;
+}
+body:has(.new-year) {
+  background: white;
+}
+.new-year + .site-footer {
+  background: white;
+  color: #50685f;
+}
+.new-year + .site-footer .foot-legal a {
+  color: inherit;
+}
+.ny-top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(1180px, 92%);
+  min-height: 64px;
+  margin-inline: auto;
+  padding-top: 20px;
+}
+.new-year .wordmark {
+  font-size: 34px;
+}
+.new-year .soon-pin summary {
+  border-color: #dfe8e3;
+  background: white;
+  backdrop-filter: none;
+  color: #50685f;
+}
+.new-year .soon-pin summary:hover {
+  border-color: #105747;
+}
+.ny-body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: min(820px, 92%);
+  margin-inline: auto;
+  padding-block: 20px 24px;
+  text-align: center;
+  /* Lets a press on the white around the words reach the sky. */
+  pointer-events: none;
+}
+.ny-body :is(form, a, button, input) {
+  pointer-events: auto;
+}
+.ny-body p {
+  margin: 0;
+}
+.ny-body .ny-wish {
+  color: #a8690d;
+  font-size: clamp(17px, 2vw, 22px);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.ny-2027 {
+  display: block;
+  width: min(680px, 100%);
+  margin: 22px 0 30px;
+  overflow: visible;
+}
+.ny-digits path {
+  fill: none;
+  stroke: #105747;
+  stroke-width: 46;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 1.2;
+  animation: ny-draw 1s 0.15s cubic-bezier(0.6, 0, 0.2, 1) both;
+}
+.ny-digits path:nth-child(2) {
+  animation-delay: 0.45s;
+}
+.ny-digits path:nth-child(3) {
+  animation-delay: 0.75s;
+}
+.ny-dot {
+  fill: #dd9b34;
+  transform-origin: 311px 238px;
+  animation: ny-squash 1.5s 0.5s both;
+}
+.ny-fall {
+  animation: ny-fall 1.5s 0.5s both;
+}
+/* Like the glow of a sunrise, spreading from where the dot landed. */
+.ny-ring {
+  fill: none;
+  stroke: #dd9b34;
+  stroke-width: 3;
+  transform-origin: 311px 126px;
+  opacity: 0;
+  animation: ny-ring 5s 1.1s ease-out infinite;
+}
+.ny-ring.late {
+  animation-delay: 1.45s;
+}
+.new-year h1 {
+  margin: 0;
+  font-size: clamp(32px, 5vw, 56px);
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.ny-body .ny-about {
+  max-width: 540px;
+  margin-top: 14px;
+  color: #50685f;
+  font-size: 17px;
+  line-height: 1.6;
+  text-wrap: balance;
+}
+.new-year .mailJoin {
+  display: block;
+  width: min(460px, 100%);
+  margin-top: 24px;
+  padding: 0;
+  border: 0;
+}
+/* The heading is clear from the box itself, so only screen readers need it. */
+.new-year .mailJoin h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.new-year .mailJoin p {
+  margin-inline: auto;
+  color: #50685f;
+  font-size: 14px;
+}
+.new-year .mailAbout {
+  display: inline;
+}
+.new-year .mailJoin form {
+  width: 100%;
+  margin-top: 10px;
+}
+.new-year .mailJoin form > div {
+  border: 1px solid #cfdcd5;
+}
+.new-year .mailJoin form > div:has(input:focus-visible) {
+  box-shadow: 0 0 0 3px #dd9b3466;
+}
+.new-year .mailJoin button {
+  background: #105747;
+  color: white;
+}
+.new-year .mailJoin button:hover {
+  background: #14624f;
+}
+.new-year .mailJoin [role="status"]:not(:empty) {
+  color: #105747;
+  font-weight: 600;
+}
+.ny-body .ny-wishes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 28px;
+  margin-top: 26px;
+  color: #a8690d;
+  font-size: 16px;
+  font-weight: 600;
+}
+.ny-body > :is(.ny-wish, h1, .ny-about, .mailJoin, .ny-wishes) {
+  animation: ny-rise 0.7s ease-out both;
+}
+.new-year .ny-body > h1 {
+  animation-delay: 1.3s;
+}
+.ny-body > .ny-about {
+  animation-delay: 1.45s;
+}
+.ny-body > .mailJoin {
+  animation-delay: 1.6s;
+}
+.ny-body > .ny-wishes {
+  animation-delay: 1.75s;
+}
+
+/* Fireworks */
+.fw-sky {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.fw {
+  position: absolute;
+  overflow: visible;
+  translate: -50% -50%;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+.fw line {
+  stroke-dasharray: 0.45 1.6;
+  animation: fw-fly 1.7s ease-out both;
+}
+.fw circle {
+  stroke: none;
+  animation: fw-spark 1.7s ease-out both;
+}
+.fw-again :is(line, circle) {
+  animation-duration: 8s;
+  animation-iteration-count: infinite;
+}
+.fw-again line {
+  animation-name: fw-fly-again;
+}
+.fw-again circle {
+  animation-name: fw-spark-again;
+}
+@keyframes ny-draw {
+  from {
+    stroke-dashoffset: 1.1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes ny-fall {
+  0% {
+    transform: translateY(-560px);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  38% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.1, 0.6, 0.4, 1);
+  }
+  58% {
+    transform: translateY(-92px);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  77% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.1, 0.6, 0.4, 1);
+  }
+  88% {
+    transform: translateY(-20px);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes ny-squash {
+  0%,
+  35%,
+  50%,
+  74%,
+  86%,
+  to {
+    transform: none;
+  }
+  40% {
+    transform: scale(1.14, 0.84);
+  }
+  78% {
+    transform: scale(1.06, 0.94);
+  }
+}
+@keyframes ny-ring {
+  0% {
+    transform: none;
+    opacity: 0.7;
+  }
+  45%,
+  to {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+@keyframes ny-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@keyframes fw-fly {
+  from {
+    stroke-dashoffset: 0.45;
+    opacity: 1;
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+@keyframes fw-spark {
+  0%,
+  30% {
+    opacity: 0;
+  }
+  55% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+/* The same, then a long rest before the next one. */
+@keyframes fw-fly-again {
+  from {
+    stroke-dashoffset: 0.45;
+    opacity: 1;
+  }
+  14% {
+    opacity: 1;
+  }
+  22%,
+  to {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+@keyframes fw-spark-again {
+  0%,
+  7% {
+    opacity: 0;
+  }
+  13% {
+    opacity: 1;
+  }
+  22%,
+  to {
+    opacity: 0;
+  }
+}
+@media (max-width: 600px) {
+  .ny-2027 {
+    margin: 16px 0 22px;
+  }
+  .ny-body .ny-about {
+    font-size: 16px;
+  }
+  .fw {
+    scale: 0.7;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .new-year *,
+  .ny-ring {
+    animation: none !important;
+  }
+  /* Without movement they would only be marks on the page. */
+  .fw-sky {
+    display: none;
+  }
+}

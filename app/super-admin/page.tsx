@@ -12,6 +12,7 @@ import Analytics from "./analytics";
 import SnowWidget from "./snow-widget";
 import Status from "./status";
 import { session, settings } from "../gate";
+import { screenFor, screens } from "../screens";
 import Login from "../login";
 export const metadata = { title: "Ayaale | Super Admin" };
 import Link from "next/link";
@@ -52,9 +53,37 @@ export default async function Admin({
             Maintenance mode
           </label>
           <p>
-            When enabled, visitors see the coming soon page and need a PIN. Turn it off to make
+            When enabled, visitors see the page you pick below and need a PIN. Turn it off to make
             offers public.
           </p>
+          <fieldset className="sa-screens">
+            <legend>What visitors see</legend>
+            {screens.map(({ id, name, about }) => (
+              <div key={id}>
+                <label>
+                  <input
+                    type="radio"
+                    name="screen"
+                    value={id}
+                    defaultChecked={screenFor(s.screen) === id}
+                  />
+                  <span className={"sa-look sa-look-" + id} aria-hidden="true">
+                    {id === "new-year" && (
+                      <>
+                        2<i />
+                        27
+                      </>
+                    )}
+                  </span>
+                  <strong>{name}</strong>
+                  <small>{about}</small>
+                </label>
+                <a href={"/super-admin/screen?look=" + id} target="_blank">
+                  Preview ↗
+                </a>
+              </div>
+            ))}
+          </fieldset>
           <label htmlFor="pin">New visitor PIN</label>
           <div className="pinrow">
             <input

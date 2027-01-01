@@ -21,6 +21,7 @@ export default async function Currency({
     return (
       <ComingSoon
         destination="currency-converter"
+        screen={s?.screen}
         snowfall={s?.snowfall}
         error={s ? (await searchParams).error : "offline"}
       />

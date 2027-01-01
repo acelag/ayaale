@@ -21,6 +21,7 @@ export default async function CalendarPage({
     return (
       <ComingSoon
         destination="calendar"
+        screen={s?.screen}
         snowfall={s?.snowfall}
         error={s ? (await searchParams).error : "offline"}
       />
