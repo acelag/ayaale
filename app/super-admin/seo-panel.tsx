@@ -55,7 +55,7 @@ export default function SeoPanel({ initial, locked }: { initial: SeoConfig; lock
           </label>
           <p>
             {locked
-              ? "While maintenance mode is on, only the Coming Soon page can be listed. The rest applies once you open the site."
+              ? "While maintenance mode is on, only the Coming Soon page can be listed, with words that don’t say what Ayaale does. The rest applies once you open the site."
               : "New public pages are added by themselves. Accounts and personal trips are never listed."}
           </p>
           <div className="seo-grid">

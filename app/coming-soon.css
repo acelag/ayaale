@@ -31,6 +31,13 @@
   background: #0c4037;
   color: white;
 }
+/* The maintenance page has no footer, so it only needs a little more sand. */
+.soon:not(.sign-in) {
+  --under-footer: 28px;
+}
+.soon:not(.sign-in):has(.train-scene) {
+  min-height: 100svh;
+}
 /* Snow falls behind the words, never over them. */
 .soon .snowfall {
   position: absolute;

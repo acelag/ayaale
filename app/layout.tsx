@@ -4,7 +4,7 @@ import "leaflet/dist/leaflet.css";
 import "./globals.css";
 
 export const metadata = {
-  title: "Ayaale | Hotel Offers",
+  title: "Ayaale",
   robots: { index: false, follow: false },
   icons: {
     apple: "/apple-icon.png",
