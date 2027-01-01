@@ -38,6 +38,24 @@ export async function publicOffers(now = Date.now()) {
       .map((h) => (h.sample ? { ...h, contact: undefined } : h))
   );
 }
+/**
+ * Photos of offers on people's trips, by offer. An offer that has ended keeps its photo there,
+ * but one that is paused, or from a partner who isn't approved, shows nothing.
+ */
+export async function offerPictures(ids: string[], now = Date.now()) {
+  const wanted = (await read()).filter((h) => ids.includes(h.id) && h.image && !h.test);
+  if (!wanted.length) return {};
+  const approved = await approvedHotels();
+  return Object.fromEntries(
+    wanted
+      .filter(
+        (h) =>
+          approved.has(h.accountId ?? originalHotel) &&
+          (published(h, now) || (h.enabled !== false && h.expires <= now)),
+      )
+      .map((h) => [h.id, h.image]),
+  );
+}
 /** One of a hotel's own offers, whether or not visitors may see it, and why they can't. */
 export async function ownOffer(id: string, owner: string | null, now = Date.now()) {
   const h = owner && (await read()).find((row) => row.id === id && assigned(row, owner));

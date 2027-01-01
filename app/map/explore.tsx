@@ -1,4 +1,5 @@
 "use client";
+import { placePhoto, starterPhotos } from "./photos";
 import HotelLogo from "../hotel-logo";
 import { offerLine } from "../offer-sold";
 import VisitorInfo from "./visitor-info";
@@ -382,35 +383,11 @@ function NearbyOffers({
     </section>
   );
 }
-const starterPhotos = new Map([
-  ["sigiriya-sigiriya-rock-fortress", "/sigiriya.webp"],
-  ["ella-nine-arch-bridge", "/map/ella-nine-arch-bridge.webp"],
-  ["galle-galle-fort-lighthouse", "/map/galle-galle-fort-lighthouse.webp"],
-  ["kandy-temple-of-the-sacred-tooth-relic", "/map/kandy-temple-of-the-sacred-tooth-relic.webp"],
-  ["galle-unawatuna-beach", "/map/galle-unawatuna-beach.webp"],
-  ["ella-ravana-falls-roadside-view", "/map/ella-ravana-falls-roadside-view.webp"],
-  ["nuwara-eliya-gregory-lake", "/map/nuwara-eliya-gregory-lake.webp"],
-  ["colombo-galle-face-green", "/map/colombo-galle-face-green.webp"],
-  ["colombo-pettah-market", "/map/colombo-pettah-market.webp"],
-  ["dambulla-dambulla-cave-temple", "/map/dambulla-dambulla-cave-temple.webp"],
-  ["anuradhapura-ruwanwelisaya", "/map/anuradhapura-ruwanwelisaya.webp"],
-  ["kandy-peradeniya-botanical-gardens", "/map/kandy-peradeniya-botanical-gardens.webp"],
-  ["kegalle-pinnawala-open-zoo", "/map/kegalle-pinnawala-open-zoo.webp"],
-  ["ella-little-adam-s-peak", "/map/ella-little-adam-s-peak.webp"],
-]);
 
 function Photo({ place }: { place: Place }) {
   // Locally compressed WebP photos are served through the preview gate.
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img
-      alt={place.name}
-      loading="lazy"
-      src={
-        place.photo
-          ? "/api/places?photo=" + encodeURIComponent(place.id) + "&v=" + place.revision
-          : starterPhotos.get(place.id)
-      }
-    />
+    <img alt={place.name} loading="lazy" src={placePhoto(place)} />
   );
 }

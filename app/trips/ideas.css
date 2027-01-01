@@ -1,0 +1,361 @@
+.idea-photo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(150deg, #d5ebe1, #b9dccd);
+  color: #3d8570;
+}
+.idea-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.idea-photo svg {
+  width: 30px;
+}
+/* A plan's own photo, where its sign would be. */
+.plan .plan-photo {
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  object-fit: cover;
+}
+.trips .plan:has(> .plan-photo) {
+  grid-template-columns: 60px 64px 1fr auto;
+}
+.plan-added {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 2px 14px;
+  margin: 0 0 2px;
+  padding: 4px 12px;
+  border-radius: 10px;
+  background: #e5f4ed;
+  color: #1d4239;
+}
+.trips .plan-added button {
+  min-height: 38px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.day-ideas {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #e8eeea;
+}
+.day-ideas h4 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+.day-ideas p {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+.day-ideas p a {
+  text-decoration: underline;
+}
+.day-ideas label {
+  display: grid;
+  gap: 8px;
+  max-width: 340px;
+}
+.day-ideas select {
+  min-height: 46px;
+  padding: 0 12px;
+  border: 1px solid #b1c4ba;
+  border-radius: 11px;
+  background-color: white;
+  font-size: 16px;
+}
+.day-ideas ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.day-ideas li {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #d3e4db;
+  border-radius: 14px;
+  background: white;
+}
+.day-ideas .idea-photo {
+  height: 104px;
+}
+.day-ideas li > div {
+  flex: 1;
+  padding: 10px 12px 6px;
+}
+.day-ideas strong {
+  display: block;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.day-ideas li small {
+  display: block;
+  margin-top: 2px;
+  color: #50685f;
+  font-size: 12.5px;
+}
+.trips .day-ideas li button {
+  justify-content: center;
+  min-height: 42px;
+  margin: 4px 8px 8px;
+  border-radius: 10px;
+  background: #e5f4ed;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+.trips .day-ideas li button:hover {
+  background: var(--green);
+  color: white;
+  text-decoration: none;
+}
+/* Quick add */
+.trips dialog.quick-add {
+  width: min(94%, 520px);
+  border: 0;
+  border-radius: 22px;
+  color: #163d33;
+}
+.quick-wants {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 16px 0;
+}
+.trips .quick-wants button {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 10px 4px;
+  border: 1.5px solid #c9ded5;
+  border-radius: 14px;
+  background: white;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+}
+.quick-wants span {
+  font-size: 22px;
+  line-height: 1.2;
+}
+.trips .quick-wants button:hover {
+  border-color: var(--green);
+  text-decoration: none;
+}
+.trips .quick-wants button[aria-pressed="true"] {
+  border-color: var(--green);
+  background: var(--green);
+  color: white;
+}
+.quick-when {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.quick-when label:first-child {
+  flex: 1;
+}
+.trips dialog .quick-search {
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 12px;
+}
+.trips .quick-own {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 46px;
+  margin-top: 8px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: #e5f4ed;
+  font-weight: 700;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.quick-note {
+  margin: 12px 2px 6px;
+  color: #50685f;
+  font-size: 13.5px;
+}
+.quick-found {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.trips .quick-found button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 7px;
+  border-radius: 12px;
+  color: #163d33;
+  text-align: left;
+}
+.trips .quick-found button:hover {
+  background: #eef7f3;
+  text-decoration: none;
+}
+.quick-found .idea-photo {
+  width: 54px;
+  height: 54px;
+  border-radius: 11px;
+}
+.quick-found button > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.quick-found strong {
+  display: block;
+  font-size: 15px;
+}
+.quick-found small {
+  display: block;
+  color: #50685f;
+  font-size: 13px;
+}
+.quick-found b {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #e5f4ed;
+  color: var(--green);
+  font-size: 18px;
+}
+.trips .quick-travel .primary {
+  grid-column: 1 / -1;
+  min-height: 48px;
+}
+.trips .quick-details {
+  justify-content: center;
+  width: 100%;
+  min-height: 42px;
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* A finished trip */
+.trip-memory {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin: 14px 0 20px;
+  padding: 20px;
+  border: 1px solid #cfe3d8;
+  border-radius: 18px;
+  background: linear-gradient(120deg, #fff6e3, #eff8f3 60%);
+}
+.trip-memory > div:last-child {
+  flex: 1 1 260px;
+}
+.memory-photos {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 248px;
+}
+.memory-photos img {
+  width: 120px;
+  height: 120px;
+  border-radius: 14px;
+  object-fit: cover;
+}
+.trip-memory p {
+  margin: 4px 0 0;
+  color: #3f5d54;
+}
+.trip-memory dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 26px;
+  margin: 14px 0;
+}
+.trip-memory dt {
+  color: #50685f;
+  font-size: 13px;
+}
+.trip-memory dd {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+}
+.trip-memory small {
+  display: block;
+  margin: -6px 0 12px;
+  color: #50685f;
+  font-size: 13px;
+}
+@media (max-width: 600px) {
+  .trips .plan:has(> .plan-photo) {
+    grid-template-rows: auto 1fr;
+    grid-template-columns: 56px 1fr;
+  }
+  .trips .plan:has(> .plan-photo):has(> .plan-added) {
+    grid-template-rows: auto auto 1fr;
+  }
+  .plan .plan-photo {
+    grid-row: 2;
+    width: 52px;
+    height: 52px;
+  }
+  .plan:has(> .plan-photo) .plan-body {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .plan:has(> .plan-added) .plan-photo {
+    grid-row: 3;
+  }
+  .plan:has(> .plan-photo):has(> .plan-added) .plan-body {
+    grid-row: 2 / span 2;
+  }
+  .day-ideas ul {
+    display: flex;
+    margin-inline: -14px;
+    padding: 0 14px 6px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+  }
+  .day-ideas li {
+    flex: 0 0 172px;
+    scroll-snap-align: center;
+  }
+  .trip-memory {
+    padding: 16px;
+  }
+  .memory-photos {
+    max-width: none;
+  }
+  .memory-photos img {
+    width: 84px;
+    height: 84px;
+  }
+}
+@media print {
+  .day-ideas,
+  .plan-added,
+  .trip-memory .primary {
+    display: none;
+  }
+}

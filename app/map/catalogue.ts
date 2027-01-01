@@ -1,10 +1,17 @@
 import type { Place } from "./place";
 import { spots, resolve, isCity } from "../trips/sri-lanka";
 import type { Visit } from "./visit";
-export type Destination = (typeof spots)[number] & { visit?: Visit; unknownFee?: boolean };
+import { placePhoto, starterPhotos } from "./photos";
+export type Destination = (typeof spots)[number] & {
+  visit?: Visit;
+  unknownFee?: boolean;
+  photo?: string;
+};
 export type Catalogue = Destination[];
 export function buildCatalogue(rows: Place[]): Catalogue {
-  const result = new Map<string, Destination>(spots.map((s) => [s.id, s]));
+  const result = new Map<string, Destination>(
+    spots.map((s) => [s.id, { ...s, photo: starterPhotos.get(s.id) }]),
+  );
   for (const p of rows) {
     const original = result.get(p.id);
     result.delete(p.id);
@@ -21,6 +28,7 @@ export function buildCatalogue(rows: Place[]): Catalogue {
       fee: v?.entryNotApplicable ? 0 : (v?.local ?? (v ? 0 : (original?.fee ?? 0))),
       unknownFee: !v?.entryNotApplicable && v?.local === undefined && (!!v || !original),
       visit: v,
+      photo: placePhoto(p),
     });
   }
   return [...result.values()];

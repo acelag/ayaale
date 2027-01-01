@@ -8,7 +8,11 @@ import { townPoints } from "./town-points";
 export const nearbyKm = 15;
 export type Nearby = { offer: Hotel; km: number; exact: boolean };
 /** Offers within reach of a place, nearest first and then cheapest. */
-export function nearbyOffers(place: { lat: number; lng: number }, offers: Hotel[]): Nearby[] {
+export function nearbyOffers(
+  place: { lat: number; lng: number },
+  offers: Hotel[],
+  within = nearbyKm,
+): Nearby[] {
   return offers
     .flatMap((offer) => {
       const venue = venuePoint(offer.coordinates);
@@ -17,7 +21,7 @@ export function nearbyOffers(place: { lat: number; lng: number }, offers: Hotel[
       const point = venue ?? townPoints[(offer.district || districtFor(city)) + "/" + city];
       if (!point) return [];
       const km = distance([place.lat, place.lng], point);
-      return km <= nearbyKm ? [{ offer, km, exact: !!venue }] : [];
+      return km <= within ? [{ offer, km, exact: !!venue }] : [];
     })
     .sort((a, b) => a.km - b.km || price(a.offer) - price(b.offer));
 }
