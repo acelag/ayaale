@@ -1,5 +1,6 @@
 "use client";
 import { wheelZoom } from "../map/wheel-zoom";
+import { spotlight } from "./spotlight";
 import { useEffect, useRef, useState, useMemo } from "react";
 import { roadSections, drivingRoute, type Road } from "./roads";
 import { cities, spots } from "./sri-lanka";
@@ -16,6 +17,8 @@ type Props = {
   onToggle?: (value: boolean) => void;
   onHomePin: (p: Point) => void;
   onPin: (id: string, field: Stop["field"], point: Point) => void;
+  /** A pin was pressed. */
+  onStop?: (id: string) => void;
 };
 const publicPins = new Set([...cities, ...spots].map((place) => place.pin.join(",")));
 const cache = new Map<string, { name: string; point: Point }[]>();
@@ -25,6 +28,7 @@ export default function RouteMap({
   trip,
   onPin,
   onHomePin,
+  onStop,
   initialDay = -1,
   open,
   onToggle,
@@ -41,6 +45,10 @@ export default function RouteMap({
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const markers = useRef<L.Marker[]>([]);
+  const pressed = useRef(onStop);
+  useEffect(() => {
+    pressed.current = onStop;
+  }, [onStop]);
   const search = useRef<AbortController | null>(null);
   const flights = useMemo(
     () =>
@@ -204,9 +212,10 @@ export default function RouteMap({
           iconAnchor: [13, 13],
         }),
       })
-        .bindPopup(label, { maxHeight: 145 })
+        .bindPopup(label, { maxHeight: 145, minWidth: 170 })
         .addTo(group);
       const stop = stops[indices[0]];
+      if (!stop.home) marker.on("click", () => pressed.current?.(stop.item.id));
       if (focus || transfer) {
         const badge = document.createElement("b");
         const time = stop.field === "from" ? stop.item.time : stop.item.end;
@@ -239,6 +248,22 @@ export default function RouteMap({
       group.remove();
     };
   }, [expanded, stops, focus, transfer, trip.start, trip.home, roads, enabled]);
+  // The pins of the plan under the mouse stand out.
+  useEffect(
+    () =>
+      spotlight.subscribe((id) => {
+        const lit = new Set(
+          id
+            ? stops.flatMap((s, i) => (!s.home && s.item.id === id ? [markers.current[i]] : []))
+            : [],
+        );
+        for (const marker of new Set(markers.current)) {
+          marker?.getElement()?.classList.toggle("lit", lit.has(marker));
+          marker?.setZIndexOffset(lit.has(marker) ? 1000 : 0);
+        }
+      }),
+    [stops],
+  );
   useEffect(() => {
     const m = map.current;
     if (!chosen || !m) return;
@@ -278,11 +303,10 @@ export default function RouteMap({
       }
       if (!controller.signal.aborted) {
         setResults(matches);
-        setMessage(matches.length ? "Choose a match" : "No matches. Tap the map to place the pin.");
+        setMessage(matches.length ? "Choose a match" : "No matches. Tap the map where it is.");
       }
     } catch {
-      if (!controller.signal.aborted)
-        setMessage("Search unavailable. Tap the map to place the pin.");
+      if (!controller.signal.aborted) setMessage("Search unavailable. Tap the map where it is.");
     }
   }
   return (
@@ -332,18 +356,16 @@ export default function RouteMap({
                 </option>
               ))}
             </select>
-            <button onClick={fit}>Fit route</button>
+            <button onClick={fit}>Show all places</button>
           </div>
           {routeKey !== "[]" && (
             <div className="road-option">
               {!routing && (
-                <button onClick={() => setApproved(routeKey)}>
-                  Show driving route with custom pins
-                </button>
+                <button onClick={() => setApproved(routeKey)}>Show driving route</button>
               )}
               <div role="status">
                 {!routing ? (
-                  "This shares your selected coordinates with OSRM."
+                  "This sends your places to OSRM, a free route service."
                 ) : !roads ? (
                   "Finding driving route…"
                 ) : result?.error ? (
@@ -360,12 +382,14 @@ export default function RouteMap({
                   </>
                 ) : (
                   <>
-                    Est. {roads.reduce((sum, r) => sum + r.km, 0).toFixed(1)} km ·{" "}
+                    About {roads.reduce((sum, r) => sum + r.km, 0).toFixed(1)} km ·{" "}
                     {Math.floor(minutes / 60) > 0 && Math.floor(minutes / 60) + " h "}
-                    {minutes % 60} min driving · No live traffic
+                    {minutes % 60} min driving, without traffic
                   </>
                 )}
-                {enabled && known.length < stops.length && " Unmapped stops interrupt the route."}
+                {enabled &&
+                  known.length < stops.length &&
+                  " Places without a location are left out."}
               </div>
             </div>
           )}
@@ -385,17 +409,19 @@ export default function RouteMap({
           />
           {failed && <small>Some map tiles could not load. Check your connection.</small>}
           <div className="route-legend">
-            {!!roads?.length && <span>Driving · OSRM</span>}
+            {!!roads?.length && <span>Driving route</span>}
             {stops.some((s) => s.flight) && <span className="flight-key">Flight</span>}
-            {known.length}/{stops.length} mapped
+            {known.length === stops.length
+              ? stops.length + (stops.length === 1 ? " place" : " places") + " on the map"
+              : known.length + " of " + stops.length + " places on the map"}
           </div>
           {chosen && (
             <div className="pin-editor">
               <b>{chosen.name}</b>
               <p>
                 {chosen.home
-                  ? "Tap the map to set your home pin."
-                  : "Tap the map to place this pin or search for this name with OpenStreetMap."}
+                  ? "Tap the map where your home is."
+                  : "Tap the map where this place is, or search for its name with OpenStreetMap."}
               </p>
               <div className="route-controls">
                 {!chosen.home && <button onClick={() => find(chosen)}>Search place</button>}
@@ -441,13 +467,13 @@ export default function RouteMap({
                 </button>
                 {!readOnly && (
                   <button
-                    aria-label={"Set pin for " + s.name}
+                    aria-label={(s.point ? "Change location of " : "Add location of ") + s.name}
                     onClick={() => {
                       cancel();
                       choose(s);
                     }}
                   >
-                    {s.point ? "Move pin" : "Set pin"}
+                    {s.point ? "Change location" : "Add location"}
                   </button>
                 )}
               </div>
@@ -456,8 +482,8 @@ export default function RouteMap({
           <p>
             {stops.length
               ? enabled
-                ? "Driving estimates follow the itinerary order and exclude stop time."
-                : "Pins follow your itinerary order."
+                ? "Driving times follow the order of your plans, without time at each stop."
+                : "The numbers follow the order of your plans."
               : "Add locations to your plans to see them here."}
           </p>
         </div>

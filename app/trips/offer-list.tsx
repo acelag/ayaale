@@ -16,15 +16,19 @@ export function SavedOffer({
   item,
   offers,
   now,
+  labelled = false,
 }: {
   trip: Trip;
   item: Item;
   offers?: Hotel[];
   now: number;
+  /** Whether the plan already says it is an offer, and not booked. */
+  labelled?: boolean;
 }) {
   if (!item.offerId) return null;
   const warning = savedWarning(trip, item, offers, now);
   const offer = offers?.find((h) => h.id === item.offerId);
+  if (labelled && !offer && !warning) return null;
   return (
     <div className="saved-deal">
       {offer ? (
@@ -32,9 +36,9 @@ export function SavedOffer({
           View offer ↗
         </Link>
       ) : (
-        "Saved offer"
+        !labelled && "Saved offer"
       )}
-      {!item.booked && " · Not booked"}
+      {!labelled && !item.booked && " · Not booked"}
       {warning && <strong role="status">{warning}</strong>}
     </div>
   );

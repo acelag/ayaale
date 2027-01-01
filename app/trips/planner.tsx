@@ -22,6 +22,8 @@ import DayIdeas from "./day-ideas";
 import QuickAdd from "./quick-add";
 import TripMemory from "./trip-memory";
 import { PhotoProvider, PlanPhoto } from "./photos";
+import { offerNote, placeOf } from "./offer-note";
+import { showPlan, spotlight } from "./spotlight";
 import { Overview, DayReview } from "./day-review";
 import { TripActions } from "./trip-actions";
 import { status, dayCity, protectedItem } from "./discovery";
@@ -608,7 +610,11 @@ export default function Planner({
       if (!removeTrip(draft.id)) return;
     } else {
       if (
-        !confirm(item.booked || item.locked ? "Remove this protected plan?" : "Remove this item?")
+        !confirm(
+          item.booked || item.locked
+            ? "Remove this plan? It is booked, or you chose to keep it."
+            : "Remove this item?",
+        )
       )
         return;
       if (current) update({ ...current, items: current.items.filter((x) => x.id !== item.id) });
@@ -1097,9 +1103,11 @@ export default function Planner({
                               <span>
                                 {plans.length} {plans.length === 1 ? "plan" : "plans"}
                               </span>
-                              <strong>
-                                {amount(plans.reduce((sum, plan) => sum + plan.cost, 0))}
-                              </strong>
+                              {plans.filter((plan) => plan.cost).length > 1 && (
+                                <strong>
+                                  {amount(plans.reduce((sum, plan) => sum + plan.cost, 0))} in all
+                                </strong>
+                              )}
                             </div>
                           )}
                           {timing.warnings.map((w, index) => (
@@ -1111,7 +1119,7 @@ export default function Planner({
                           {timing.journeys.length > 0 && (
                             <details className="my-3 text-sm">
                               <summary className="cursor-pointer font-semibold">
-                                Travel and parking estimates{timing.routed > 0 && " · OSRM"}
+                                Travel and parking times
                               </summary>
                               {timing.journeys.map((j, index) => (
                                 <p key={index}>{j}</p>
@@ -1129,132 +1137,154 @@ export default function Planner({
                             />
                           )}
                           {!plans.length && <p className="empty">No plans yet</p>}
-                          {plans.map((i) => (
-                            <div
-                              className="plan"
-                              key={i.id}
-                              data-fresh={fresh === i.id || undefined}
-                              draggable={!viewer && flexible(i)}
-                              onDragStart={(e) =>
-                                e.dataTransfer.setData("application/x-ayaale-plan", i.id)
-                              }
-                              onDragOver={(e) => {
-                                if (flexible(i)) e.preventDefault();
-                              }}
-                              onDrop={(e) => {
-                                e.preventDefault();
-                                const source = plans.find(
-                                  (p) =>
-                                    p.id === e.dataTransfer.getData("application/x-ayaale-plan"),
-                                );
-                                if (!viewer && source)
-                                  swap({ trip: current, plans, save: update }, source, i);
-                              }}
-                            >
-                              {fresh === i.id && !viewer && (
-                                <div className="plan-added" role="status">
-                                  <span>Added. Change anything you like.</span>
-                                  {history.at(-1)?.after === current && (
-                                    <button onClick={undo}>Undo</button>
-                                  )}
-                                  <button onClick={() => itemForm(i)}>Edit details</button>
+                          {plans.map((i) => {
+                            const note = offerNote(i);
+                            return (
+                              <div
+                                className="plan"
+                                key={i.id}
+                                data-fresh={fresh === i.id || undefined}
+                                data-plan={i.id}
+                                onPointerEnter={() => spotlight.show(i.id)}
+                                onPointerLeave={() => spotlight.show("")}
+                                onFocus={() => spotlight.show(i.id)}
+                                onBlur={() => spotlight.show("")}
+                                draggable={!viewer && flexible(i)}
+                                onDragStart={(e) =>
+                                  e.dataTransfer.setData("application/x-ayaale-plan", i.id)
+                                }
+                                onDragOver={(e) => {
+                                  if (flexible(i)) e.preventDefault();
+                                }}
+                                onDrop={(e) => {
+                                  e.preventDefault();
+                                  const source = plans.find(
+                                    (p) =>
+                                      p.id === e.dataTransfer.getData("application/x-ayaale-plan"),
+                                  );
+                                  if (!viewer && source)
+                                    swap({ trip: current, plans, save: update }, source, i);
+                                }}
+                              >
+                                {fresh === i.id && !viewer && (
+                                  <div className="plan-added" role="status">
+                                    <span>Added. Change anything you like.</span>
+                                    {history.at(-1)?.after === current && (
+                                      <button onClick={undo}>Undo</button>
+                                    )}
+                                    <button onClick={() => itemForm(i)}>Edit details</button>
+                                  </div>
+                                )}
+                                <div className="clock">
+                                  {i.time}
+                                  <small>
+                                    {i.type === "Flight"
+                                      ? "Departs"
+                                      : i.type === "Stay"
+                                        ? "Check-in"
+                                        : i.end && "– " + i.end}
+                                  </small>
                                 </div>
-                              )}
-                              <div className="clock">
-                                {i.time}
-                                <small>
-                                  {i.type === "Flight"
-                                    ? "Departs"
-                                    : i.type === "Stay"
-                                      ? "Check-in"
-                                      : i.end && "– " + i.end}
-                                </small>
-                              </div>
-                              <PlanPhoto item={i}>{icons[i.type]}</PlanPhoto>
-                              <div className="plan-body">
-                                <small>
-                                  {i.type}
-                                  {i.done ? " · Completed" : ""}
-                                  {i.confirmed ? " · Confirmed price" : " · Est."}
-                                  {groupConfirmed(i.id) && " · Group confirmed"}
-                                  {i.booked ? " · Booked" : ""}
-                                  {i.type !== "Stay" && i.until > day
-                                    ? " · Until " + display(dates[i.until])
-                                    : ""}
-                                </small>
-                                {viewer ? (
-                                  <strong>
-                                    {i.offerId && (
-                                      <HotelLogo
-                                        logo={offers?.find((h) => h.id === i.offerId)?.logo}
-                                      />
-                                    )}
-                                    {i.title}
-                                  </strong>
-                                ) : (
-                                  <button
-                                    data-stay={i.type === "Stay" ? i.id : undefined}
-                                    onClick={() => itemForm(i)}
-                                  >
-                                    {i.offerId && (
-                                      <HotelLogo
-                                        logo={offers?.find((h) => h.id === i.offerId)?.logo}
-                                      />
-                                    )}
-                                    {i.title}
-                                  </button>
-                                )}
-                                {i.type === "Flight" ? (
-                                  <FlightTimes item={i} start={current.start} />
-                                ) : i.type === "Stay" ? (
-                                  <HotelTimes item={i} start={current.start} />
-                                ) : (
-                                  <p>
-                                    {i.from}
-                                    {i.to && " → " + i.to}
-                                  </p>
-                                )}
-                                {i.notes && <p>{i.notes}</p>}
-                                {i.type === "Food" &&
-                                  i.area &&
-                                  restaurants[i.area] &&
-                                  !i.booked && (
-                                    <a
-                                      href={restaurants[i.area][1]}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
+                                <PlanPhoto item={i}>{icons[i.type]}</PlanPhoto>
+                                <div className="plan-body">
+                                  <small>
+                                    {i.type}
+                                    {i.done ? " · Completed" : ""}
+                                    {groupConfirmed(i.id) && " · Group confirmed"}
+                                    {i.booked ? " · Booked" : ""}
+                                    {i.type !== "Stay" && i.until > day
+                                      ? " · Until " + display(dates[i.until])
+                                      : ""}
+                                  </small>
+                                  {viewer ? (
+                                    <strong>
+                                      {i.offerId && (
+                                        <HotelLogo
+                                          logo={offers?.find((h) => h.id === i.offerId)?.logo}
+                                        />
+                                      )}
+                                      {i.title}
+                                    </strong>
+                                  ) : (
+                                    <button
+                                      data-stay={i.type === "Stay" ? i.id : undefined}
+                                      onClick={() => itemForm(i)}
                                     >
-                                      Restaurant idea · {restaurants[i.area][0]} ↗
-                                    </a>
+                                      {i.offerId && (
+                                        <HotelLogo
+                                          logo={offers?.find((h) => h.id === i.offerId)?.logo}
+                                        />
+                                      )}
+                                      {i.title}
+                                    </button>
                                   )}
-                                {!viewer && !groupConfirmed(i.id) && (
-                                  <PlanTools
+                                  {i.type === "Flight" ? (
+                                    <FlightTimes item={i} start={current.start} />
+                                  ) : i.type === "Stay" ? (
+                                    <HotelTimes item={i} start={current.start} />
+                                  ) : (
+                                    <p>{i.to ? i.from + " → " + i.to : placeOf(i)}</p>
+                                  )}
+                                  {note.labels.length > 0 && (
+                                    <ul className="plan-labels" aria-label="Offer terms">
+                                      {[...note.labels, i.booked ? "Booked" : "Not booked"].map(
+                                        (label) => (
+                                          <li key={label}>{label}</li>
+                                        ),
+                                      )}
+                                    </ul>
+                                  )}
+                                  {note.rest && <p>{note.rest}</p>}
+                                  {i.type === "Food" &&
+                                    i.area &&
+                                    restaurants[i.area] &&
+                                    !i.booked && (
+                                      <a
+                                        href={restaurants[i.area][1]}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                      >
+                                        Restaurant idea · {restaurants[i.area][0]} ↗
+                                      </a>
+                                    )}
+                                  {!viewer && !groupConfirmed(i.id) && (
+                                    <PlanTools
+                                      trip={current}
+                                      item={i}
+                                      plans={plans}
+                                      save={update}
+                                      edit={itemForm}
+                                    />
+                                  )}
+                                  <SavedOffer
                                     trip={current}
                                     item={i}
-                                    plans={plans}
-                                    save={update}
-                                    edit={itemForm}
+                                    offers={offers}
+                                    now={offerNow}
+                                    labelled={note.labels.length > 0}
                                   />
-                                )}
-                                <SavedOffer
-                                  trip={current}
-                                  item={i}
-                                  offers={offers}
-                                  now={offerNow}
-                                />
+                                </div>
+                                <div className="plan-cost">
+                                  {i.cost || i.confirmed ? (
+                                    <span>
+                                      {amount(i.cost)}
+                                      <small>
+                                        {i.confirmed ? "Confirmed price" : "Estimated price"}
+                                      </small>
+                                    </span>
+                                  ) : (
+                                    <small>No cost yet</small>
+                                  )}
+                                  <button
+                                    onClick={() => itemForm(i)}
+                                    aria-label={"Edit " + i.title}
+                                  >
+                                    Edit
+                                  </button>
+                                </div>
                               </div>
-                              <div className="plan-cost">
-                                {i.cost || i.confirmed ? (
-                                  amount(i.cost)
-                                ) : (
-                                  <small>No cost yet</small>
-                                )}
-                                <button onClick={() => itemForm(i)} aria-label={"Edit " + i.title}>
-                                  Edit
-                                </button>
-                              </div>
-                            </div>
-                          ))}
+                            );
+                          })}
                           {!viewer &&
                             date >= today &&
                             plans.filter((i) => ["Activity", "Other"].includes(i.type)).length <
@@ -1410,6 +1440,7 @@ export default function Planner({
                   {["Map", "Itinerary", "Hotels"].includes(panel) && (
                     <div className="route-slot">
                       <RouteMap
+                        onStop={showPlan}
                         key={current.id + ":" + (panel === "Itinerary" ? selectedDay : -1)}
                         readOnly={viewer}
                         initialDay={panel === "Itinerary" ? selectedDay : -1}
@@ -1925,7 +1956,7 @@ export default function Planner({
                     checked={!!item.locked}
                     onChange={(e) => changeItem({ locked: e.target.checked })}
                   />{" "}
-                  Lock during regeneration
+                  Keep this if the day is planned again
                 </label>
                 {groupConfirmed(item.id) && (
                   <small className="full">

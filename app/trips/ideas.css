@@ -359,3 +359,51 @@
     display: none;
   }
 }
+.plan-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 6px 0 2px;
+  padding: 0;
+  list-style: none;
+}
+.plan-labels li {
+  padding: 2px 9px;
+  border-radius: 20px;
+  background: #eef4f1;
+  color: #2c4d43;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.plan-cost {
+  text-align: right;
+}
+.plan-cost small {
+  display: block;
+  color: #50685f;
+  font-size: 12px;
+  font-weight: 500;
+}
+/* Shown by pressing its pin. */
+.plan-found {
+  border-radius: 14px;
+  animation: plan-found 2.4s ease-out;
+}
+@keyframes plan-found {
+  0%,
+  55% {
+    background: #fff1d3;
+    box-shadow: 0 0 0 8px #fff1d3;
+  }
+}
+.route-panel .route-pin.lit {
+  background: #b9601a;
+  box-shadow:
+    0 0 0 5px #f1b15c99,
+    0 2px 8px #1237;
+}
+@media (max-width: 600px) {
+  .plan-cost {
+    text-align: left;
+  }
+}
