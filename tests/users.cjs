@@ -35,6 +35,8 @@ test("account directory protects data and includes later pages, hotels without o
             id: String(i + start),
             email: "test" + (i + start) + "@example.invalid",
             user_metadata: { full_name: "Person " + (i + start), private: "not-for-display" },
+            app_metadata:
+              i + start === 200 ? { traveller: { name: "Nim", phone: "0771234567" } } : {},
           })),
         },
         { headers: { "x-total-count": "201" } },
@@ -74,6 +76,9 @@ test("account directory protects data and includes later pages, hotels without o
   assert.equal(users.find((u) => u.id === "0").offers, 0);
   assert.equal(users.find((u) => u.id === "0").approved, false);
   assert(users.find((u) => u.id === "200").traveller);
+  assert.equal(users.find((u) => u.id === "200").name, "Nim");
+  assert.equal(users.find((u) => u.id === "200").phone, "+94771234567");
+  assert.equal(both.phone, "");
   assert(users.find((u) => u.id === "profile-only").hotel);
   assert.equal(users.find((u) => u.id === "0").declined, false);
   // An approved hotel is never shown as declined, whatever an old record says.

@@ -7,7 +7,7 @@ import { track } from "../metrics";
 import { useSaved } from "../saved";
 import { useCatalogue } from "./catalogue-context";
 import { status } from "./discovery";
-import { countdown, inOrder, nextTrip, pictureOf, savedFits, toDo } from "./home-model";
+import { countdown, inOrder, pictureOf, savedFits, toDo } from "./home-model";
 import { saveMatch } from "./matches";
 import { amount, display, shift, type Trip } from "./model";
 import { MoreMenu } from "./more-menu";
@@ -160,38 +160,33 @@ function Menu({ trip, actions }: { trip: Trip; actions: Actions }) {
   );
 }
 
-/** The trip that matters now, then the others. */
+/** Every trip but the open one. */
 export function TripCards({
   trips,
   today,
-  lead,
+  title,
   actionsFor,
   role,
   children,
 }: {
   trips: Trip[];
   today: string;
-  /** Whether to put the next trip first, in a larger card. */
-  lead: boolean;
+  title?: string;
   actionsFor: (t: Trip) => Actions;
   /** What the traveller may do in a trip someone shared with them. */
   role: (t: Trip) => string | undefined;
-  /** Goes between the next trip and the others. */
+  /** Goes above the cards. */
   children?: ReactNode;
 }) {
-  const next = lead ? nextTrip(trips, today) : undefined;
-  const others = inOrder(trips, today).filter((t) => t !== next);
+  const others = inOrder(trips, today);
   const label = (t: Trip) => {
     const shared = role(t);
     return status(t) + (shared ? " · Shared with me · " + shared : "");
   };
   return (
     <div className="trip-home">
-      {next && (
-        <NextTrip trip={next} today={today} label={label(next)} actions={actionsFor(next)} />
-      )}
       {children}
-      {next && others.length > 0 && <h2>Other trips</h2>}
+      {title && others.length > 0 && <h2>{title}</h2>}
       {others.length > 0 && (
         <ul className="trip-cards">
           {others.map((t) => {
@@ -223,50 +218,58 @@ export function TripCards({
     </div>
   );
 }
-function NextTrip({
+/** The trip being looked at: what it is, then its parts in tabs. */
+export function OpenTrip({
   trip,
   today,
   label,
   actions,
+  tabs,
+  children,
 }: {
   trip: Trip;
   today: string;
   label: string;
-  actions: Actions;
+  actions: ReactNode;
+  tabs: ReactNode;
+  children: ReactNode;
 }) {
-  const left = actions.rename ? toDo(trip, today) : [];
+  const over = shift(trip.start, trip.days - 1) < today;
   return (
-    <section className="trip-next" aria-label="Your next trip">
-      <Picture src={pictureOf(trip)} />
-      <div className="trip-next-about">
-        <strong className="trip-countdown">{countdown(trip, today)}</strong>
-        <h2>{trip.name}</h2>
-        <p>
-          {datesOf(trip)} · {count(trip.days, "day")} · {count(trip.people, "traveller")}
-        </p>
-        <span className="lk-label">{label}</span>
-      </div>
-      {actions.rename && (
-        <div className="trip-left">
-          <strong>{left.length ? "Still to do" : "Looking good"}</strong>
-          {left.length ? (
-            <ul>
-              {left.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          ) : (
-            <p>There’s nothing left to arrange.</p>
-          )}
+    <section className="trip-next" id="open-trip" aria-label={trip.name}>
+      <div className="trip-next-top">
+        <Picture src={pictureOf(trip)} />
+        <div className="trip-next-about">
+          {!over && <strong className="trip-countdown">{countdown(trip, today)}</strong>}
+          <h2>{trip.name}</h2>
+          <p>
+            {datesOf(trip)} · {count(trip.days, "day")} · {count(trip.people, "traveller")}
+          </p>
+          <span className="lk-label">{label}</span>
         </div>
-      )}
-      <div className="trip-next-actions">
-        <button className="primary" onClick={() => actions.open(trip)}>
-          Open trip
-        </button>
-        <Menu trip={trip} actions={actions} />
+        <div className="trip-next-actions">{actions}</div>
       </div>
+      {tabs}
+      {children}
     </section>
+  );
+}
+export function ToDo({ trip, today }: { trip: Trip; today: string }) {
+  if (shift(trip.start, trip.days - 1) < today) return null;
+  const left = toDo(trip, today);
+  return (
+    <div className="trip-left">
+      <strong>{left.length ? "Still to do" : "Looking good"}</strong>
+      {left.length ? (
+        <ul>
+          {left.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      ) : (
+        <p>There’s nothing left to arrange.</p>
+      )}
+    </div>
   );
 }
 

@@ -6,8 +6,10 @@ import {
   writeFileSync,
   renameSync,
 } from "node:fs";
+import { localDetails } from "../account/details";
 import { declinedHotels, hotelAccounts, originalHotel, type HotelAccount } from "../hotels/store";
 import { logoAddress } from "../hotel-logo/logos";
+import { cleanTraveller } from "../../traveller";
 import { read } from "../offers/store";
 import { isTesterEmail } from "../testers/store";
 import { uuid } from "../trips/store";
@@ -19,6 +21,7 @@ type Login = {
   created_at?: string;
   email_confirmed_at?: string;
   last_sign_in_at?: string;
+  app_metadata?: { traveller?: unknown };
   user_metadata?: { full_name?: unknown; name?: unknown };
 };
 type Profile = { owner: string; name?: string; city?: string; district?: string; logo?: string };
@@ -28,6 +31,8 @@ export type Account = {
   id: string;
   name: string;
   email: string;
+  /** A traveller's own number, if they gave one. */
+  phone: string;
   location: string;
   logo?: string;
   hotel: boolean;
@@ -134,7 +139,7 @@ async function sources() {
   if (localTesting && !users.some((u) => u.id === test))
     users.push({ id: test, user_metadata: { name: "Test traveller" } });
   return Promise.allSettled([
-    Promise.resolve(users),
+    Promise.resolve(users.map((u) => ({ ...u, app_metadata: { traveller: localDetails(u.id) } }))),
     hotelAccounts(),
     Promise.resolve(profiles),
     read() as Promise<Listing[]>,
@@ -164,6 +169,7 @@ export async function directory() {
         id,
         name: "",
         email: "",
+        phone: "",
         location: "",
         offers: 0,
         hotel: false,
@@ -177,10 +183,12 @@ export async function directory() {
     return user;
   }
   for (const u of users) {
-    const name = u.user_metadata?.full_name || u.user_metadata?.name;
+    const details = cleanTraveller(u.app_metadata?.traveller);
+    const name = details.name || u.user_metadata?.full_name || u.user_metadata?.name;
     Object.assign(account(u.id), {
       name: typeof name === "string" ? name.slice(0, 120) : "",
       email: u.email || "",
+      phone: details.phone,
       joined: u.created_at,
       lastSeen: u.last_sign_in_at,
       confirmed: u.email ? !!u.email_confirmed_at : undefined,

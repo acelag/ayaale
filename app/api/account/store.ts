@@ -3,6 +3,7 @@ import { hotelAccounts, removeHotel } from "../hotels/store";
 import { hotelProfile } from "../hotel-profile/store";
 import { read, removeOffersOf } from "../offers/store";
 import { forgetSaved } from "../saved/store";
+import { forgetDetails } from "./details";
 import { deleteLogin, findTester, supabase } from "../testers/store";
 import { commit, rows, rowsRemembering, uuid, type Row } from "../trips/store";
 
@@ -93,4 +94,5 @@ export async function deleteAccount(id: string) {
   await deleteLogin(id);
   if (!production) forgetLocalLogin(id);
   forgetSaved(id);
+  forgetDetails(id);
 }

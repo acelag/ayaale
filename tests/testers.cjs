@@ -185,7 +185,7 @@ test("test logins open the locked site, and nothing else", async () => {
   const list = await (await saved.GET()).json();
   assert.deepEqual(list.ids, ["a", "b"]);
   assert.equal(
-    list.name,
+    list.details.name,
     require("../app/first-name.ts").firstName(hotel.name),
     "what to call them",
   );

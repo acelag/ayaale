@@ -105,7 +105,7 @@ export default function RouteMap({
         maxZoom: 13,
         animate: false,
       });
-    else map.current.setView([12, 93], 2);
+    else map.current.setView([7.8, 80.7], 7);
   }
   function cancel() {
     search.current?.abort();
@@ -231,7 +231,7 @@ export default function RouteMap({
         maxZoom: 13,
         animate: false,
       });
-    else m.setView([12, 93], 2);
+    else m.setView([7.8, 80.7], 7);
     return () => {
       group.remove();
     };

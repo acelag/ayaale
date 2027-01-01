@@ -9,17 +9,18 @@ export function TripActions({
   trip,
   shared,
   save,
-  viewMap,
   edit,
   duplicate,
+  remove,
   print,
 }: {
   trip: Trip;
   shared: boolean;
   save: (t: Trip) => void;
-  viewMap: () => void;
   edit?: () => void;
   duplicate: () => void;
+  /** Left out for trips that belong to someone else. */
+  remove?: () => void;
   print: () => void;
 }) {
   const roads = useRoadTimes();
@@ -76,9 +77,6 @@ export function TripActions({
   return (
     <>
       <div className="trip-actions">
-        <button className="trip-main" onClick={() => pick(viewMap)}>
-          View map
-        </button>
         {edit && <button onClick={() => pick(edit)}>Edit trip</button>}
         {!shared && trip.draft && (
           <button onClick={() => pick(() => setDraft(false))}>Finalize trip</button>
@@ -118,6 +116,11 @@ export function TripActions({
                 </option>
               ))}
             </select>
+          )}
+          {remove && (
+            <button className="trip-delete" onClick={() => pick(remove)}>
+              Delete
+            </button>
           )}
         </MoreMenu>
       </div>

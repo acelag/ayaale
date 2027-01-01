@@ -39,6 +39,11 @@ const sections: Section[] = [
             If you use Google, the basic profile Google shares with us, such as your name and
             picture. We never see your Google password.
           </li>
+          <li>
+            Anything you add to your details: a name, a phone number, the town your trips usually
+            start in, and how you usually travel. All of it is optional. We use the phone number
+            only to reach you about your account, and the rest to greet you and fill in new trips.
+          </li>
         </ul>
         <h3>When you plan a trip</h3>
         <ul>

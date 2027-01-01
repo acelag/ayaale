@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { firstName } from "../../first-name";
+import type { Traveller } from "../../traveller";
+import { detailsOn, localDetails } from "../account/details";
 import { supabase } from "../testers/store";
 
 const production = process.env.NODE_ENV === "production";
@@ -19,14 +20,17 @@ function keep(all: Record<string, string[]>) {
   renameSync(file + ".tmp", file);
 }
 /**
- * The offers an account has saved, and what to call its owner. The offers live with the login itself, where only the server can
- * write, so they go when the account does.
+ * The offers an account has saved, and its owner's details. The offers live with the login itself,
+ * where only the server can write, so they go when the account does. The phone number stays here,
+ * as no page needs it.
  */
-export async function savedOffers(id: string): Promise<{ ids: string[]; name: string }> {
-  if (!production) return { ids: local()[id] ?? [], name: "" };
+export async function savedOffers(id: string): Promise<{ ids: string[]; details: Traveller }> {
+  if (!production) return { ids: local()[id] ?? [], details: { ...localDetails(id), phone: "" } };
   const user = await (await supabase("/auth/v1/admin/users/" + id)).json();
-  const { full_name, name } = user.user_metadata ?? {};
-  return { ids: cleanIds(user.app_metadata?.saved) ?? [], name: firstName(full_name || name) };
+  return {
+    ids: cleanIds(user.app_metadata?.saved) ?? [],
+    details: { ...detailsOn(user), phone: "" },
+  };
 }
 export async function saveOffers(id: string, ids: string[]) {
   if (!production) return keep({ ...local(), [id]: ids });

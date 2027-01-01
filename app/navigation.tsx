@@ -165,7 +165,10 @@ export default function Navigation({
                     My Trips
                   </Link>
                   {role !== "super" && (
-                    <Link href="/account" onClick={() => setOpen(false)}>
+                    <Link
+                      href={role === "traveller" ? "/trips#account" : "/account"}
+                      onClick={() => setOpen(false)}
+                    >
                       Your account
                     </Link>
                   )}

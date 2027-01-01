@@ -28,12 +28,15 @@ export function Join({
   token,
   manage,
   account,
+  name,
   busy,
   dismiss,
 }: {
   token: string;
   manage: Manage;
   account?: string;
+  /** What they like to be called, to start the form with. */
+  name: string;
   busy: boolean;
   dismiss: () => void;
 }) {
@@ -87,8 +90,10 @@ export function Join({
           }}
         >
           <input
+            key={name}
             name="name"
             required
+            defaultValue={name}
             aria-label="Display name"
             placeholder="Your display name"
             maxLength={60}
