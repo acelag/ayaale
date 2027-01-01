@@ -3,6 +3,8 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 const guestKey = "ayaale.saved";
 // Signed-in people have their own list here, so two people can share a phone.
 let account = "";
+/** What to call them, if their sign-in says. Only kept until the page closes. */
+let who = "";
 const key = () => guestKey + (account && "." + account);
 const endedKey = () => key() + ".ended";
 /** Set while the account hasn't got the latest list, such as without a connection. */
@@ -71,13 +73,16 @@ function send() {
 export async function openSaved(id: string) {
   if (id === account) return;
   account = id;
+  who = "";
   window.dispatchEvent(new Event(changed));
   if (!id) return;
   try {
     const r = await fetch("/api/saved", { cache: "no-store" });
     if (!r.ok) return;
-    const data: { account: string; ids: string[] } = await r.json();
+    const data: { account: string; ids: string[]; name?: string } = await r.json();
     if (data.account !== id || id !== account) return;
+    who = data.name ?? "";
+    window.dispatchEvent(new Event(changed));
     const waiting = parse(read(waitingKey())).length > 0;
     const guest = parse(read(guestKey));
     const ids = [...new Set([...(waiting ? savedIds() : data.ids), ...guest])];
@@ -112,6 +117,12 @@ function useIds(name: () => string) {
   return useMemo(() => parse(raw), [raw]);
 }
 export const useSaved = () => useIds(key);
+export const useAccountName = () =>
+  useSyncExternalStore(
+    subscribe,
+    () => who,
+    () => "",
+  );
 export function useSavedCount() {
   const saved = useIds(key);
   const ended = useIds(endedKey);

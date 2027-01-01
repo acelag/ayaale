@@ -7,7 +7,7 @@ export async function GET() {
   const user = await member();
   if (!user) return reply(null, 401);
   try {
-    return reply({ account: user.value, ids: await savedOffers(user.value) });
+    return reply({ account: user.value, ...(await savedOffers(user.value)) });
   } catch {
     return reply(null, 503);
   }

@@ -182,7 +182,13 @@ test("test logins open the locked site, and nothing else", async () => {
       }),
     );
   assert.equal((await save({ account: hotel.id, ids: ["a", "b", "a"] })).status, 200);
-  assert.deepEqual((await (await saved.GET()).json()).ids, ["a", "b"]);
+  const list = await (await saved.GET()).json();
+  assert.deepEqual(list.ids, ["a", "b"]);
+  assert.equal(
+    list.name,
+    require("../app/first-name.ts").firstName(hotel.name),
+    "what to call them",
+  );
   assert.equal((await save({ account: guest.id, ids: [] })).status, 409, "not someone else's");
   assert.equal((await save({ account: hotel.id, ids: ["<x>"] })).status, 400);
   assert.equal((await store.findTester(hotel.id)).role, "hotel");
