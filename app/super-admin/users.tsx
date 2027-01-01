@@ -91,7 +91,7 @@ export default function Users({
     (u) =>
       matches(u, filter) &&
       !(filter === "Pending hotels" && without("hotel approvals")) &&
-      [u.name, u.email, u.location, u.id].some((v) => v.toLowerCase().includes(query)),
+      [u.name, u.email, u.phone, u.location, u.id].some((v) => v.toLowerCase().includes(query)),
   );
   // Accounts may have gone since this page was last open.
   const from = Math.min(page, Math.max(0, Math.ceil(results.length / pageSize) - 1)) * pageSize;
@@ -128,7 +128,7 @@ export default function Users({
           value={search}
           onChange={(e) => setView({ ...view, search: e.target.value, page: 0 })}
           aria-label="Search accounts"
-          placeholder="Search name, email, location or ID"
+          placeholder="Search name, email, phone, location or ID"
         />
         <button onClick={refresh}>Refresh</button>
         <a href="#hotels">Manage hotels →</a>
@@ -175,6 +175,11 @@ export default function Users({
                 <div>
                   <strong>{u.name}</strong>
                   {u.email && <small>{u.email}</small>}
+                  {u.phone && (
+                    <small>
+                      <a href={"tel:" + u.phone}>{u.phone}</a>
+                    </small>
+                  )}
                   {u.location && <small>{u.location}</small>}
                   {u.id !== "original-hotel" && !u.admin && (
                     <details>

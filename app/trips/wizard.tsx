@@ -6,6 +6,7 @@ import { city, search, resolve, interests, parties, transport } from "./sri-lank
 import { foundation, generateDay } from "./discovery";
 import { rankTrip } from "./ai";
 import type { StartDates } from "./start-dates";
+import { paces, type Traveller } from "../traveller";
 import "./wizard.css";
 
 function Place({ title, select }: { title: string; select: (id: string) => void }) {
@@ -58,12 +59,15 @@ import { useCatalogue } from "./catalogue-context";
 export function NewTrip({
   ready,
   ai,
+  usual,
   create,
   dates,
   closed,
 }: {
   ready: boolean;
   ai: boolean;
+  /** What the traveller said they usually choose, to start the form with. */
+  usual: Traveller;
   create: (trip: Trip) => void;
   /** Dates from a link. The form opens with them as soon as it is ready. */
   dates?: StartDates;
@@ -72,13 +76,15 @@ export function NewTrip({
   const catalogue = useCatalogue();
   const dialog = useRef<HTMLDialogElement>(null);
   const [mode, setMode] = useState("");
-  const [origin, setOrigin] = useState("");
+  const [picked, setOrigin] = useState("");
+  const origin = picked || usual.home;
   const [stops, choose] = useState<string[]>([]);
   const [start, date] = useState(
     () => dates?.start ?? new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Colombo" }),
   );
   const [days, duration] = useState(dates?.days ?? 3);
-  const [prefs, setPrefs] = useState<string[]>([]);
+  const [chosen, setPrefs] = useState<string[]>();
+  const prefs = chosen ?? usual.interests;
   const [preview, review] = useState<Trip>();
   const [error, warn] = useState("");
   const [busy, work] = useState(false);
@@ -273,11 +279,19 @@ export function NewTrip({
           </label>
           <label>
             Travellers
-            <input name="people" type="number" required min="1" max="100" defaultValue="1" />
+            <input
+              key={usual.people}
+              name="people"
+              type="number"
+              required
+              min="1"
+              max="100"
+              defaultValue={usual.people || 1}
+            />
           </label>
           <label>
             Travel party
-            <select name="party">
+            <select key={usual.party} name="party" defaultValue={usual.party || parties[0]}>
               {parties.map((x) => (
                 <option key={x}>{x}</option>
               ))}
@@ -285,7 +299,7 @@ export function NewTrip({
           </label>
           <label>
             Transport
-            <select name="mode">
+            <select key={usual.mode} name="mode" defaultValue={usual.mode || transport[0]}>
               {transport.map((x) => (
                 <option key={x}>{x}</option>
               ))}
@@ -297,10 +311,12 @@ export function NewTrip({
           </label>
           <label>
             Pace
-            <select name="pace" defaultValue="2">
-              <option value="1">Relaxed</option>
-              <option value="2">Balanced</option>
-              <option value="3">Active</option>
+            <select key={usual.pace} name="pace" defaultValue={usual.pace || 2}>
+              {paces.map((x, i) => (
+                <option key={x} value={i + 1}>
+                  {x}
+                </option>
+              ))}
             </select>
           </label>
           <fieldset className="full">

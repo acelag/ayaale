@@ -3,28 +3,12 @@ import TestLogin from "../test-login";
 import Link from "next/link";
 import { member, startedFlow } from "./session";
 import Forget from "./forget";
+import { messages } from "./messages";
 import Yours from "./yours";
+import { redirect } from "next/navigation";
+import { allowed, settings } from "../gate";
 import { testingOpen } from "../api/testers/store";
 import "./account.css";
-const messages: Record<string, string> = {
-  sent: "",
-  wrong: "That code didn’t work. Check it, or ask for a new email below.",
-  tries: "Too many tries. Wait ten minutes, then ask for a new email.",
-  elsewhere:
-    "That link only works in the browser that asked for it, and only once. Ask for a new email here and finish in this browser.",
-  google: "Google sign-in is not enabled yet. Continue with email instead.",
-  delivery: "We couldn’t send a link. Check the address or try again later.",
-  limit: "Too many requests. Wait a few minutes before requesting a new link.",
-  expired: "This sign-in has expired. Ask for a new email below.",
-  email: "Enter a valid email address.",
-  login: "That username or password isn’t right. Check it with the person who sent it.",
-  closed: "Test logins have finished. You can make your own account below.",
-  offline: "Sign-in is temporarily unavailable. Please try again.",
-  deleted: "Your account has been deleted, with everything in it.",
-  unconfirmed: "Nothing was deleted. Type the word “delete” to confirm.",
-  undeleted:
-    "We couldn’t delete everything just now. Your account is still here, so please try again.",
-};
 export const metadata = { title: "Account | Ayaale", robots: { index: false, follow: false } };
 export default async function Account({
   searchParams,
@@ -36,7 +20,21 @@ export default async function Account({
     return <TestSignIn message={status && messages[status]} />;
   // Signed-in people see their account, unless they came to sign in another way.
   const user = role ? null : await member();
-  if (user) return <Yours user={user} message={status && messages[status]} />;
+  // Travellers have theirs beside their trips, once they can see that page.
+  if (user?.role === "traveller" && (await allowed(await settings())))
+    redirect(
+      "/trips" +
+        (status && Object.hasOwn(messages, status) ? "?status=" + status : "") +
+        "#account",
+    );
+  if (user)
+    return (
+      <Yours
+        user={user}
+        message={status && messages[status]}
+        deleting={status === "unconfirmed" || status === "undeleted"}
+      />
+    );
   const hotel = role === "hotel";
   const flow = ["sent", "wrong"].includes(status ?? "") ? await startedFlow() : null;
   const email = flow?.email;
