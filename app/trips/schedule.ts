@@ -41,7 +41,7 @@ export function schedule(plans: Item[], mode = "Car", roads?: LegTimes) {
       if (driving && !road) missing.push([a, b]);
       travel = road?.minutes ?? transit(a, b, mode, 1).duration;
       journeys.push(
-        `${prev.title} → ${i.title} · ~${travel} min by ${mode.toLowerCase()} · ${road ? road.km.toFixed(1) + " km by road (OSRM, no live traffic)" : km(a, b).toFixed(1) + " km straight-line · rough estimate"}${parking ? " + " + parking + " min parking" : ""}`,
+        `${prev.title} → ${i.title} · ~${travel} min by ${mode.toLowerCase()} · ${road ? road.km.toFixed(1) + " km by road, without traffic" : km(a, b).toFixed(1) + " km straight-line · rough estimate"}${parking ? " + " + parking + " min parking" : ""}`,
       );
     } else if (travel || parking)
       journeys.push(`${i.title} · ${travel ?? 0} min travel + ${parking} min parking`);

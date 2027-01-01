@@ -104,7 +104,7 @@ export function DayReview({
       <div className="day-tools">
         <button onClick={() => begin("Suggest activities")}>Suggest activities</button>
         <MoreMenu label={"More for day " + (day + 1)}>
-          {["Regenerate day", "Adjust with AI"].map((name) => (
+          {["Plan this day again", "Adjust with AI"].map((name) => (
             <button key={name} onClick={() => begin(name)}>
               {name}
             </button>
@@ -247,8 +247,8 @@ export function DayReview({
         ) : (
           <>
             <p>
-              Keep these activities. Bookings, meals, transport, recorded spending and locked or
-              completed stops are preserved.
+              Tick any activities to keep. Bookings, meals, journeys, recorded spending, and plans
+              you’ve finished or chosen to keep always stay.
             </p>
             {plans
               .filter((i) => i.type === "Activity" && changeable(i))
@@ -280,12 +280,12 @@ export function DayReview({
             <small>
               {ai
                 ? "AI receives your request, route, preferences, timings and costs. Omit personal details."
-                : "AI unavailable. Local suggestions use a limited set of preferences."}
+                : "Suggestions come from Ayaale’s own list of places."}
             </small>
             {error && <p role="alert">{error}</p>}
             <div className="lk-buttons">
               <button disabled={busy} onClick={() => preview(false)}>
-                Preview locally
+                See suggestions
               </button>
               {ai && (
                 <button disabled={busy} className="primary" onClick={() => preview(true)}>

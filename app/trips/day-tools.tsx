@@ -19,9 +19,7 @@ export function PlanTools(props: Context & { item: Item; edit: (i: Item) => void
   const choices = flexible(item) ? nearby(trip, [item], catalogue)?.choices : [];
   return (
     <details className="plan-tools">
-      <summary>
-        {item.booked ? "Booked · Protected" : item.locked ? "Locked" : "Change plan"}
-      </summary>
+      <summary>{item.booked ? "Booked" : item.locked ? "Keeping this" : "Change plan"}</summary>
       <div>
         {!item.booked && (
           <button
@@ -32,7 +30,7 @@ export function PlanTools(props: Context & { item: Item; edit: (i: Item) => void
               })
             }
           >
-            {item.locked ? "Unlock" : "Lock"}
+            {item.locked ? "Allow changes" : "Keep as it is"}
           </button>
         )}
         {item.booked && <small>Use Edit to change booking details.</small>}

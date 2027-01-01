@@ -164,4 +164,38 @@ assert.equal(
 );
 assert.deepEqual(placesOf(beach), ["Bentota"]);
 assert.equal(shift(start, 1), "2031-01-11");
+
+// An offer's terms become labels, as written now and before, and notes of one's own stay.
+const { offerNote, placeOf } = require("../app/trips/offer-note.ts");
+const added = (more) => ideas.itemFor(beach, { offer: offer(more) }, 1);
+const until = Date.parse("2031-02-28T23:00:00+05:30");
+let note = offerNote(added({ expires: until, sample: true }));
+assert.deepEqual(note.labels, [
+  "Sample offer",
+  "10% off",
+  "LKR 2,700 per person",
+  "Valid until 28 Feb 2031",
+]);
+assert.equal(note.rest, "");
+note = offerNote(added({ kind: "Stays", expires: until }));
+assert.deepEqual(note.labels, ["10% off", "1 room × 1 night", "Stay by 28 Feb 2031"]);
+const old =
+  "Ayaale sample offer: 25% off, LKR 4,350 per person. Valid until 31 Dec 2026. Not booked. Confirm with the venue.";
+assert(!offerNote({ offerId: "20", notes: old, cost: 4350 }).labels.some((l) => l.includes("LKR")));
+note = offerNote({ offerId: "20", notes: old + " Bring towels." });
+assert.deepEqual(note.labels, [
+  "Sample offer",
+  "25% off",
+  "LKR 4,350 per person",
+  "Valid until 31 Dec 2026",
+]);
+assert.equal(note.rest, "Bring towels.");
+assert.deepEqual(offerNote({ offerId: "20", notes: "Call first" }), {
+  labels: [],
+  rest: "Call first",
+});
+assert.equal(offerNote({ notes: old }).rest, old, "only offers have terms");
+assert.equal(placeOf({ title: "Galle Fort", from: "Galle Fort, Galle" }), "Galle");
+assert.equal(placeOf({ title: "Lunch", from: "Galle" }), "Galle");
+
 console.log("trip ideas ok");

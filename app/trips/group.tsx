@@ -329,7 +329,7 @@ export default function Group({
                         confirm(
                           reopen
                             ? `Reopen voting for “${a.title}”? Previous votes will be kept.`
-                            : `Confirm “${a.title}” for everyone on day ${a.day + 1}? This closes voting and protects the stop during regeneration. It does not make a booking.`,
+                            : `Confirm “${a.title}” for everyone on day ${a.day + 1}? This closes voting and keeps it if the day is planned again. It does not make a booking.`,
                         )
                       )
                         void run({

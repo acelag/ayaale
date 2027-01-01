@@ -58,7 +58,7 @@ export function RoadCheck({
       </button>
       <small role="status">
         {!busy && failed === key ? "Road times unavailable. Using rough estimates. " : ""}This sends
-        the stop coordinates to OSRM for driving estimates.
+        your stops to OSRM, a free route service, to work out driving times.
       </small>
     </div>
   );
