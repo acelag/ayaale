@@ -34,8 +34,9 @@ main.sa-shell {
   color: white;
   letter-spacing: -0.055em;
 }
-.sa-brand .wordmark span:last-child {
-  color: #f1b651;
+.sa-brand .ayaale-symbol {
+  display: none;
+  height: 40px;
 }
 .sa-brand > span {
   color: #b6d5cb;
@@ -126,6 +127,12 @@ main.sa-shell {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+  [data-menu="small"] .sa-brand .ayaale-logo {
+    display: none;
+  }
+  [data-menu="small"] .sa-brand .ayaale-symbol {
+    display: block;
   }
   .sa-shell[data-menu="small"] .sa-brand {
     justify-items: center;

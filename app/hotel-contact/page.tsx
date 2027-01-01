@@ -1,4 +1,5 @@
 "use client";
+import AyaaleLogo from "../ayaale-logo";
 import { useEffect, useState } from "react";
 import { ContactFields } from "../contact-fields";
 import { initialContact, type Contact } from "../contact";
@@ -34,7 +35,9 @@ export default function HotelContact() {
   }, []);
   return (
     <main className="launch">
-      <div className="wordmark">ayaale.</div>
+      <div className="wordmark">
+        <AyaaleLogo />
+      </div>
       <h1>Contact settings</h1>
       <p>{title}</p>
       {title && (

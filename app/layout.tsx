@@ -6,7 +6,10 @@ import "./globals.css";
 export const metadata = {
   title: "Ayaale | Hotel Offers",
   robots: { index: false, follow: false },
-  icons: { icon: { url: "/ayaale-icon.svg", type: "image/svg+xml", sizes: "any" } },
+  icons: {
+    apple: "/apple-icon.png",
+    icon: { url: "/ayaale-icon.svg?v=2", type: "image/svg+xml", sizes: "any" },
+  },
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

@@ -2,84 +2,22 @@
   display: grid;
   place-content: center;
   justify-items: center;
+  gap: 16px;
   min-height: 100svh;
 }
 .loader-mark {
-  width: 104px;
-  height: 104px;
-  stroke-width: 11;
-  stroke-linecap: round;
-  /* A short wait, so quick page changes don't flash the logo. */
-  animation: loader-in 0.3s ease-out 0.12s both;
-}
-.loader-ring {
-  stroke: #d3e8de;
-}
-.loader-sweep {
-  stroke: #105747;
-  stroke-dasharray: 32 68;
-  transform-origin: 40px 49px;
-  animation: loader-sweep 1.2s cubic-bezier(0.5, 0.2, 0.5, 0.8) infinite;
-}
-.loader-stem {
-  stroke: #105747;
-}
-.loader-dot {
-  fill: #edaa42;
-  transform-origin: 77px 68px;
-  animation: loader-dot 1.2s ease-in-out infinite;
+  font-size: 72px;
 }
 .loader-name {
-  color: #105747;
   font-size: 34px;
-  font-weight: 750;
-  letter-spacing: -0.055em;
-  line-height: 1.2;
-  animation: loader-in 0.3s ease-out 0.2s both;
 }
-.loader-name span {
-  display: inline-block;
-  animation: loader-wave 2.4s ease-in-out infinite;
-}
-.loader-name span:last-child {
-  color: #edaa42;
-}
-/* Each letter lifts in turn, then the name rests before the next wave. */
-@keyframes loader-wave {
-  0%,
-  30%,
-  100% {
-    transform: none;
-  }
-  14% {
-    transform: translateY(-6px);
+@media (prefers-reduced-motion: no-preference) {
+  .loader-mark {
+    animation: loader-pulse 1.4s ease-in-out infinite;
   }
 }
-@keyframes loader-in {
-  from {
-    opacity: 0;
-    transform: scale(0.94);
-  }
-}
-@keyframes loader-sweep {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes loader-dot {
+@keyframes loader-pulse {
   50% {
-    transform: scale(0.72);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .loader-mark,
-  .loader-sweep,
-  .loader-dot,
-  .loader-name,
-  .loader-name span {
-    animation: none;
-  }
-  .loader-sweep {
-    stroke-dasharray: none;
+    transform: translateY(-5px);
   }
 }

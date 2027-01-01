@@ -1,3 +1,4 @@
+import AyaaleLogo from "../ayaale-logo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -58,7 +59,7 @@ export default async function LegalPage({
       ) : (
         <header className="legal-top">
           <Link className="wordmark" href="/">
-            ayaale<span aria-hidden="true">.</span>
+            <AyaaleLogo />
           </Link>
         </header>
       )}

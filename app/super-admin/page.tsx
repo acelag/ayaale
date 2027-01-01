@@ -1,3 +1,4 @@
+import AyaaleLogo from "../ayaale-logo";
 import TestLogin from "../test-login";
 import BannerPanel from "./banner-panel";
 import PlanningNote from "./planning-note";
@@ -27,7 +28,7 @@ export default async function Admin({
     return (
       <main className="launch admin-login">
         <Link className="wordmark" href="/">
-          ayaale.
+          <AyaaleLogo />
         </Link>
         <h1>Super Admin sign in</h1>
         <TestLogin role={"super"} />

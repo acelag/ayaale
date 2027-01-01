@@ -1,3 +1,4 @@
+import AyaaleLogo from "../ayaale-logo";
 import TestLogin from "../test-login";
 import { emailsOn } from "../api/hotels/email";
 import { declinedHotels, hotelAccounts, originalHotel } from "../api/hotels/store";
@@ -20,7 +21,7 @@ export default async function Admin({
     return (
       <main className="ha-login">
         <Link className="wordmark" href="/">
-          ayaale<span aria-hidden="true">.</span>
+          <AyaaleLogo />
         </Link>
         <div className="admin-login">
           <h1>Hotel sign in</h1>

@@ -71,11 +71,7 @@ body:has(> .foot-full) {
   font-weight: 750;
   letter-spacing: -0.055em;
   line-height: 1;
-  /* Lines the tall "l" up with the column headings. */
-  margin-top: -0.12em;
-}
-.foot-mark span {
-  color: #ffda94;
+  max-width: 100%;
 }
 .foot-brand p {
   max-width: 300px;

@@ -1,7 +1,8 @@
 "use client";
+import AyaaleLogo from "./ayaale-logo";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSavedAccount, useSavedCount } from "./saved";
 import "./navigation.css";
 
@@ -101,11 +102,7 @@ export default function Navigation({
           className={settling ? "site-logo settling" : "site-logo"}
           aria-label="Ayaale home"
         >
-          {Array.from("ayaale.", (letter, i) => (
-            <span key={i} style={{ "--i": i } as CSSProperties}>
-              {letter}
-            </span>
-          ))}
+          <AyaaleLogo />
         </Link>
         {preview && (
           <span className="site-preview" title="Private preview">

@@ -1855,3 +1855,10 @@ dialog.call-dialog {
   color: var(--green);
   font-weight: 650;
 }
+
+.ayaale-logo,
+.ayaale-symbol {
+  display: block;
+  width: auto;
+  height: 1em;
+}

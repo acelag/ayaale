@@ -1,4 +1,5 @@
 "use client";
+import AyaaleLogo from "../ayaale-logo";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import Users, { wholeDirectory } from "./users";
@@ -164,8 +165,8 @@ export default function Dashboard(props: Props) {
       >
         <div className="sa-brand">
           <Link href="/" className="wordmark" aria-label="Ayaale home">
-            a<span className="sa-label">yaale</span>
-            <span aria-hidden="true">.</span>
+            <AyaaleLogo white />
+            <AyaaleLogo compact />
           </Link>
           <span className="sa-label">Super Admin</span>
           <MenuButton className="sa-resize" small={small} resize={resize} />
