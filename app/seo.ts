@@ -44,6 +44,11 @@ export const builtins = {
       "Compare one amount in multiple currencies, including USD, LKR, MYR, THB, AUD and VND. Choose currencies and see daily exchange rates for your trip.",
   },
 };
+/** For the closed home page: nothing here may say what Ayaale offers. */
+const closed = {
+  title: "Ayaale | Something new is on the horizon",
+  description: "Stay close, and you’ll be the first to see it.",
+};
 const legal = {
   "/privacy": {
     title: "Privacy | Ayaale",
@@ -62,12 +67,11 @@ export const routes = [
   ...(JSON.parse(process.env.AYAALE_PUBLIC_ROUTES || "[]") as string[]),
 ];
 export function copy(path: string, seo: SeoConfig, locked: boolean) {
+  if (path === "/" && locked) return closed;
   if (path === "/")
     return {
       title: seo.title || builtins["/"].title,
-      description: locked
-        ? "Coming soon to Sri Lanka. Discover hotel deals, dining offers and day packages with Ayaale, and plan your next getaway in one place."
-        : seo.description || builtins["/"].description,
+      description: seo.description || builtins["/"].description,
     };
   if (Object.hasOwn(builtins, path)) return builtins[path as keyof typeof builtins];
   if (Object.hasOwn(legal, path)) return legal[path as keyof typeof legal];
@@ -106,7 +110,9 @@ export function pageMeta(
   if (!site || (site.locked && path !== "/")) return privateMeta;
   const { title, description } = offer ?? copy(path, site.seo ?? defaults, site.locked);
   const url = base + path;
-  const images = [offer?.image ? new URL(offer.image, base).href : base + "/share-image"];
+  // An address of its own, as apps keep the picture they first saw at each one.
+  const picture = site.locked ? "/share-image/soon" : "/share-image";
+  const images = [new URL(offer?.image || picture, base).href];
   const visible = eligible(site, path, !!offer);
   return {
     title,

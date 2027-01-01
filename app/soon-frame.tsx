@@ -28,7 +28,8 @@ export default function SoonFrame({
         <TravelScene />
         {sky && <div className="si-light" aria-hidden="true" />}
       </main>
-      <SiteFooter compact />
+      {/* Only on sign-in. The maintenance page stands on its own. */}
+      {sky && <SiteFooter compact />}
     </>
   );
 }

@@ -3,7 +3,7 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  min-height: calc(100svh - 78px);
+  min-height: 100svh;
   overflow: hidden;
   background: white;
   color: #105747;
@@ -11,26 +11,24 @@
 body:has(.new-year) {
   background: white;
 }
-.new-year + .site-footer {
-  background: white;
-  color: #50685f;
-}
-.new-year + .site-footer .foot-legal a {
-  color: inherit;
-}
 .ny-top {
   position: relative;
   z-index: 2;
-  display: flex;
+  /* The logo is in the middle, whatever the width of the button beside it. */
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
   width: min(1180px, 92%);
   min-height: 64px;
   margin-inline: auto;
   padding-top: 20px;
 }
 .new-year .wordmark {
-  font-size: 34px;
+  grid-column: 2;
+  font-size: 40px;
+}
+.new-year .soon-pin {
+  justify-self: end;
 }
 .new-year .soon-pin summary {
   border-color: #dfe8e3;
@@ -347,6 +345,13 @@ body:has(.new-year) {
   }
 }
 @media (max-width: 600px) {
+  .new-year .wordmark {
+    font-size: 32px;
+  }
+  .new-year .soon-pin summary {
+    padding: 0 12px;
+    font-size: 13px;
+  }
   .ny-2027 {
     margin: 16px 0 22px;
   }
