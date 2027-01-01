@@ -17,7 +17,7 @@ type Login = Tester & { password: string };
 type Data = { open: boolean; testers: Tester[]; login?: Login };
 type Asking =
   { kind: "login"; login: Login } | { kind: "offers" | "remove"; tester: Tester } | { kind: "all" };
-const kinds = { hotel: "Hotel admin", traveller: "Traveller" };
+const kinds = { hotel: "Partner", traveller: "Traveller" };
 const day = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Asia/Colombo" });
 /** Everything a tester needs, ready to paste into a chat. */
 const message = (t: Login) =>
@@ -27,7 +27,7 @@ const message = (t: Login) =>
     `Username: ${t.username}`,
     `Password: ${t.password}`,
     t.role === "hotel"
-      ? "You’re a hotel: add and change offers, then press View to see them as a guest."
+      ? "You’re a partner: add and change offers, then press View to see them as a guest."
       : "You’re a traveller: look for offers, save some and plan a trip.",
   ].join("\n");
 
@@ -104,7 +104,7 @@ export default function Testers() {
         <label>
           Testing as
           <select value={role} onChange={(e) => setRole(e.target.value as Tester["role"])}>
-            <option value="hotel">Hotel admin</option>
+            <option value="hotel">Partner</option>
             <option value="traveller">Traveller</option>
           </select>
         </label>
@@ -261,7 +261,7 @@ export default function Testers() {
         >
           <p>
             {asking.kind === "all" ? "Every test login" : "The login"} will be removed for good,
-            with any offers, hotel profile and trips. Real accounts aren’t touched.
+            with any offers, business profile and trips. Real accounts aren’t touched.
           </p>
           {notice?.bad && <p role="alert">{notice.text}</p>}
           <div className="ha-choices">

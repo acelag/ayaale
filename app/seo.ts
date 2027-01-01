@@ -53,12 +53,12 @@ const legal = {
   "/privacy": {
     title: "Privacy | Ayaale",
     description:
-      "What Ayaale collects when you browse, plan a trip or list a hotel, who handles it, and how to see or delete it.",
+      "What Ayaale collects when you browse, plan a trip or list your offers, who handles it, and how to see or delete it.",
   },
   "/terms": {
     title: "Terms | Ayaale",
     description:
-      "The rules for using Ayaale: how offers and prices work, what the planning tools are for, and what we ask of hotels.",
+      "The rules for using Ayaale: how offers and prices work, what the planning tools are for, and what we ask of partners.",
   },
 };
 export const routes = [

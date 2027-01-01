@@ -25,14 +25,14 @@ const groups = [
     sections: [
       {
         id: "users",
-        label: "Users & hotels",
-        about: "Find registered travellers, hotel accounts and site administrators.",
+        label: "Users & partners",
+        about: "Find registered travellers, partner accounts and site administrators.",
         path: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM17 4a4 4 0 0 1 0 7.5M22 21v-2a4 4 0 0 0-3-3.9",
       },
       {
         id: "hotels",
-        label: "Hotels & offers",
-        about: "Approve hotels and look after every offer on the site.",
+        label: "Partners & offers",
+        about: "Approve partners and look after every offer on the site.",
         path: "M4 21V4h10v17M14 9h6v12M2 21h20M8 8h2M8 12h2M8 16h2",
       },
       {
@@ -246,7 +246,7 @@ export default function Dashboard(props: Props) {
         {active === "analytics" && waiting > 0 && (
           <a className="sa-todo" href="#hotels">
             <strong>
-              {waiting} {waiting === 1 ? "hotel is" : "hotels are"} waiting for your approval.
+              {waiting} {waiting === 1 ? "partner is" : "partners are"} waiting for your approval.
             </strong>{" "}
             Their offers stay hidden until then. <span>Review now</span>
           </a>

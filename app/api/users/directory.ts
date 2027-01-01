@@ -146,7 +146,7 @@ async function sources() {
     Promise.resolve(trips),
   ]);
 }
-const parts = ["sign-ins", "hotel approvals", "hotel profiles", "offers", "trips"] as const;
+const parts = ["sign-ins", "partner approvals", "business profiles", "offers", "trips"] as const;
 export type Part = (typeof parts)[number];
 
 export async function directory() {
@@ -160,7 +160,8 @@ export async function directory() {
     listings = rowsOf(results[3]),
     trips = rowsOf(results[4]);
   // Without the full list of hotels, an account that isn't one can't be called a traveller.
-  const allHotels = !missing.includes("hotel approvals") && !missing.includes("hotel profiles");
+  const allHotels =
+    !missing.includes("partner approvals") && !missing.includes("business profiles");
   const byId = new Map<string, Account>();
   function account(id: string) {
     let user = byId.get(id);
@@ -218,7 +219,7 @@ export async function directory() {
     const original = account(originalHotel);
     original.hotel = true;
     original.approved = true;
-    original.name ||= "Original hotel login";
+    original.name ||= "Original partner login";
   }
   for (const trip of trips) {
     account(trip.user_id).traveller = true;
@@ -228,7 +229,7 @@ export async function directory() {
     if (!row.hotel && allHotels) row.traveller = true;
     row.tester = isTesterEmail(row.email);
     if (row.tester) row.deletable = false;
-    row.name ||= row.hotel ? "Unnamed hotel" : row.traveller ? "Traveller" : "Unnamed account";
+    row.name ||= row.hotel ? "Unnamed partner" : row.traveller ? "Traveller" : "Unnamed account";
   }
   const admin = account("site-super-admin");
   admin.admin = true;

@@ -169,7 +169,7 @@ export function restriction(
       (t?.opens && (start < w.start || finish > w.finish)) ||
       (t?.duration && finish - start < t.duration)
     )
-      return "Outside the hotel's service hours or required duration.";
+      return "Outside the venue's service hours or required duration.";
   }
   return "";
 }

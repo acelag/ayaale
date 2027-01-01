@@ -64,11 +64,11 @@ const sections: Section[] = [
         </ul>
         <h3>When you join the newsletter</h3>
         <p>Your email address. We only add it after you confirm by email.</p>
-        <h3>When you list a hotel</h3>
+        <h3>When you list a business</h3>
         <p>
-          Your account email, and the hotel’s name, address, map pin, logo, photos, facilities,
-          offers and phone or WhatsApp numbers. Once your hotel is approved, everything except your
-          account email can be seen by anyone who visits the site.
+          Your account email, and the business’s name, address, map pin, logo, photos, facilities,
+          offers and phone or WhatsApp numbers. Once your business is approved, everything except
+          your account email can be seen by anyone who visits the site.
         </p>
       </>
     ),
@@ -81,7 +81,7 @@ const sections: Section[] = [
         <tbody>
           <tr>
             <th scope="row">To provide what you ask for</th>
-            <td>Accounts, sign-in codes, saved trips, shared trips and hotel listings.</td>
+            <td>Accounts, sign-in codes, saved trips, shared trips and partner listings.</td>
           </tr>
           <tr>
             <th scope="row">With your consent</th>
@@ -90,7 +90,7 @@ const sections: Section[] = [
           <tr>
             <th scope="row">To run the site well</th>
             <td>
-              Keeping it secure, preventing misuse, checking new hotels and seeing which pages and
+              Keeping it secure, preventing misuse, checking new partners and seeing which pages and
               offers are useful.
             </td>
           </tr>
@@ -115,7 +115,7 @@ const sections: Section[] = [
           <tbody>
             <tr>
               <th scope="row">Supabase</th>
-              <td>Stores accounts, trips, hotels and offers, and handles sign-in.</td>
+              <td>Stores accounts, trips, partner details and offers, and handles sign-in.</td>
             </tr>
             <tr>
               <th scope="row">Render</th>
@@ -173,7 +173,7 @@ const sections: Section[] = [
               <th scope="row">Needed to sign in</th>
               <td>
                 Cookies that keep you signed in, for up to 24 hours for travellers and 8 hours for
-                hotels. Another lasts up to one hour while you wait for your sign-in email. A
+                partners. Another lasts up to one hour while you wait for your sign-in email. A
                 preview PIN is also remembered for up to 24 hours.
               </td>
             </tr>
@@ -182,8 +182,8 @@ const sections: Section[] = [
               <td>
                 Your browser remembers saved offers, trips made without an account, your currency
                 and your analytics choice until you clear them. If you’re signed in, saved offers
-                are also kept with your account. For hotels, it also remembers the menu size, and an
-                unfinished offer for up to a week.
+                are also kept with your account. For partners, it also remembers the menu size, and
+                an unfinished offer for up to a week.
               </td>
             </tr>
             <tr>
@@ -209,8 +209,8 @@ const sections: Section[] = [
     body: (
       <ul>
         <li>
-          Accounts, trips and hotel details: until you delete them or ask us to. Expenses you added
-          to someone else’s trip stay there without your name.
+          Accounts, trips and business details: until you delete them or ask us to. Expenses you
+          added to someone else’s trip stay there without your name.
         </li>
         <li>Newsletter address: until you unsubscribe or ask us to remove it.</li>
         <li>

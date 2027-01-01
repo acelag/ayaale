@@ -150,7 +150,7 @@ export default function Navigation({
         <div className="site-tools">
           {(guest || role === "hotel") && (
             <Link className="site-business" href="/admin">
-              {guest ? "List your hotel" : "Hotel Admin"}
+              {guest ? "List your offers" : "Partner Admin"}
             </Link>
           )}
           {guest && (
@@ -198,7 +198,7 @@ export default function Navigation({
               )}
               {role === "hotel" && (
                 <Link href="/admin" onClick={close}>
-                  Hotel Admin
+                  Partner Admin
                 </Link>
               )}
               {(role === "traveller" || role === "super") && (
@@ -217,7 +217,7 @@ export default function Navigation({
               </Link>
               {(guest || role === "traveller") && (
                 <Link className={guest ? undefined : "site-minor"} href="/admin" onClick={close}>
-                  {guest ? "List your hotel" : "For hotels"}
+                  {guest ? "List your offers" : "For partners"}
                 </Link>
               )}
               {(preview || !guest) && (

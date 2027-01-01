@@ -46,7 +46,7 @@ const sections: Section[] = [
           <li>Offers marked “Sample” are examples and can’t be booked.</li>
         </ul>
         <p>
-          We check new hotels before their offers appear, but we don’t inspect venues or guarantee
+          We check new partners before their offers appear, but we don’t inspect venues or guarantee
           what they provide. If an offer looks wrong, tell us at <Detail of="email" />.
         </p>
       </>
@@ -102,10 +102,13 @@ const sections: Section[] = [
   },
   {
     id: "hotels",
-    title: "For hotels and venues",
+    title: "For partners",
     body: (
       <>
-        <p>If you list a venue, you confirm that:</p>
+        <p>
+          Partners are the hotels, villas, resorts, restaurants and other venues that add offers. If
+          you list a venue, you confirm that:
+        </p>
         <ul>
           <li>you are allowed to act for it, and it holds the licences it needs;</li>
           <li>
@@ -187,12 +190,12 @@ export default function Terms() {
   return (
     <LegalPage
       title="Terms"
-      intro={<p>These are the rules for using Ayaale, for travellers and for hotels.</p>}
+      intro={<p>These are the rules for using Ayaale, for travellers and for partners.</p>}
       short={[
         "Ayaale shows offers. You book and pay with the venue, not with us.",
         "Always confirm the price, dates and conditions with the venue first.",
         "Trip plans, maps, holidays and exchange rates are guides, so check anything important.",
-        "Hotels must keep their offers true and up to date.",
+        "Partners must keep their offers true and up to date.",
       ]}
       sections={sections}
     />

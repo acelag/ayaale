@@ -223,7 +223,7 @@ export default function PlanningNote({
         <h3>Let travellers decide</h3>
         {control("booking")}
         <p>
-          Let the group save, dismiss or contact the hotel by phone or WhatsApp. Preview the effect
+          Let the group save, dismiss or contact the venue by phone or WhatsApp. Preview the effect
           on the route and budget before adding a stop. Keep a saved offer separate from a confirmed
           booking.
         </p>

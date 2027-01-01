@@ -1,5 +1,5 @@
 import { localTesting } from "./local-testing";
-const labels = { hotel: "Hotel Admin", super: "Super Admin", traveller: "Traveller" };
+const labels = { hotel: "Partner Admin", super: "Super Admin", traveller: "Traveller" };
 export default function TestLogin({ role }: { role: keyof typeof labels }) {
   if (!localTesting) return null;
   return (

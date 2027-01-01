@@ -97,7 +97,7 @@ test("account directory protects data and includes later pages, hotels without o
   assert.deepEqual(partial.missing, ["trips"]);
   assert.equal(partial.users.length, users.length);
   const guess = await failing("ayaale_hotel_accounts");
-  assert.deepEqual(guess.missing, ["hotel approvals"]);
+  assert.deepEqual(guess.missing, ["partner approvals"]);
   assert.equal(guess.users.find((u) => u.id === "0").traveller, false, "never guesses a role");
   assert(guess.users.find((u) => u.id === "1").hotel);
   assert.deepEqual((await failing("/auth/")).missing, ["sign-ins"]);

@@ -85,14 +85,14 @@ export default async function Account({
         !hotel
           ? "Your island is waiting."
           : fresh
-            ? "Put your hotel on the map."
+            ? "Put your business on the map."
             : "Good to see you again."
       }
       about={
         !hotel
           ? "Plan a trip, save the offers you love and pick up where you left off, on any device."
           : fresh
-            ? "Start with a free account, then add your hotel’s details. We check each hotel before guests can see its offers."
+            ? "For hotels, villas, resorts, restaurants and day-out venues. Start with a free account, then add your details. We check each business before guests can see its offers."
             : "Add offers, see how many guests view them and keep your details up to date."
       }
       back={
@@ -108,7 +108,7 @@ export default async function Account({
           Traveller
         </Link>
         <Link href="/account?role=hotel" aria-current={hotel ? "page" : undefined}>
-          Hotel
+          Partner
         </Link>
       </nav>
       <h2>
@@ -124,7 +124,7 @@ export default async function Account({
           {status === "elsewhere" && !hotel && (
             <>
               {" "}
-              <Link href="/account?role=hotel&status=elsewhere">I’m a hotel owner</Link>
+              <Link href="/account?role=hotel&status=elsewhere">I’m a partner</Link>
             </>
           )}
         </div>

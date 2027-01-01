@@ -8,10 +8,10 @@ import "./users.css";
 
 const filters = [
   "All accounts",
-  "Hotels",
+  "Partners",
   "Travellers",
   "Administrators",
-  "Pending hotels",
+  "Pending partners",
 ] as const;
 type Filter = (typeof filters)[number];
 const pageSize = 25;
@@ -21,9 +21,9 @@ export const wholeDirectory: DirectoryView = { filter: "All accounts", search: "
 type Directory = { users: Account[]; missing: Part[]; local: boolean };
 function matches(u: Account, filter: Filter) {
   switch (filter) {
-    case "Hotels":
+    case "Partners":
       return u.hotel;
-    case "Pending hotels":
+    case "Pending partners":
       return u.hotel && !u.approved && !u.declined;
     case "Travellers":
       return u.traveller;
@@ -90,7 +90,7 @@ export default function Users({
   const results = data.users.filter(
     (u) =>
       matches(u, filter) &&
-      !(filter === "Pending hotels" && without("hotel approvals")) &&
+      !(filter === "Pending partners" && without("partner approvals")) &&
       [u.name, u.email, u.phone, u.location, u.id].some((v) => v.toLowerCase().includes(query)),
   );
   // Accounts may have gone since this page was last open.
@@ -101,7 +101,7 @@ export default function Users({
       ? "Approved"
       : u.declined
         ? "Declined"
-        : without("hotel approvals")
+        : without("partner approvals")
           ? "Approval unknown"
           : "Pending approval";
   return (
@@ -115,7 +115,7 @@ export default function Users({
           >
             {f}{" "}
             <b>
-              {f === "Pending hotels" && without("hotel approvals")
+              {f === "Pending partners" && without("partner approvals")
                 ? "–"
                 : data.users.filter((u) => matches(u, f)).length}
             </b>
@@ -131,7 +131,7 @@ export default function Users({
           placeholder="Search name, email, phone, location or ID"
         />
         <button onClick={refresh}>Refresh</button>
-        <a href="#hotels">Manage hotels →</a>
+        <a href="#hotels">Manage partners →</a>
       </div>
       <p role="status" className="directory-notice">
         {notice}
@@ -192,7 +192,7 @@ export default function Users({
               <div>
                 {u.hotel && (
                   <span>
-                    Hotel
+                    Partner
                     {!without("offers") &&
                       " · " + u.offers + (u.offers === 1 ? " offer" : " offers")}
                   </span>
@@ -355,7 +355,7 @@ function DeleteAccount({
               )}
               {holds.hotel && (
                 <li>
-                  their hotel’s profile
+                  their business profile
                   {holds.offers > 0 && " and " + count(holds.offers, "offer")}
                 </li>
               )}

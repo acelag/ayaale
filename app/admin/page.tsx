@@ -24,7 +24,7 @@ export default async function Admin({
           <AyaaleLogo />
         </Link>
         <div className="admin-login">
-          <h1>Your hotel on Ayaale</h1>
+          <h1>Your business on Ayaale</h1>
           <p>Add offers, see how many guests view them and keep your contact details up to date.</p>
           <TestLogin role="hotel" />
           <Link className="publish inline-flex" href="/account?role=hotel">
@@ -32,10 +32,10 @@ export default async function Admin({
           </Link>
           <p className="mt-5 text-center text-sm">New to Ayaale?</p>
           <Link className="ha-register" href="/account?role=hotel&new=1">
-            Register your hotel
+            Register your business
           </Link>
           <details open={!!error}>
-            <summary>Use the original hotel password</summary>
+            <summary>Use the original partner password</summary>
             <Login role="hotel" error={error} />
           </details>
         </div>

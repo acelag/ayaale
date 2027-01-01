@@ -377,7 +377,7 @@ export default function OfferForm({
                   </strong>
                   <small>
                     {profile.city}, {profile.district} ·{" "}
-                    {draft.coordinates ? "own map pin" : "from your hotel profile"}
+                    {draft.coordinates ? "own map pin" : "from your business profile"}
                   </small>
                 </div>
                 <button type="button" onClick={() => setChoosePlace(true)}>
@@ -411,7 +411,7 @@ export default function OfferForm({
                   !matchesVenue(profile, draft) && (
                     <small className="wide ha-logo-gap" role="status">
                       Your logo won’t show on this offer, because the venue name, town or district
-                      differs from your hotel profile.
+                      differs from your business profile.
                     </small>
                   )}
                 <label className="wide">
@@ -494,7 +494,7 @@ export default function OfferForm({
                 />
                 {atHotel(draft) && !draft.coordinates && (
                   <small className="wide">
-                    Your hotel profile’s pin is used unless you set one here.
+                    Your business profile’s pin is used unless you set one here.
                   </small>
                 )}
               </>

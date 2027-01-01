@@ -65,7 +65,7 @@ export default function Hotels({ onWaiting }: { onWaiting: (count: number) => vo
       })
       .catch((e) => {
         if (!c.signal.aborted)
-          setNotice(e instanceof Error ? e.message : "Could not load hotels. Refresh to retry.");
+          setNotice(e instanceof Error ? e.message : "Could not load partners. Refresh to retry.");
       });
     return () => c.abort();
   }, []);
@@ -87,7 +87,7 @@ export default function Hotels({ onWaiting }: { onWaiting: (count: number) => vo
       setBusy(false);
     }
   }
-  const label = (h: HotelRow) => h.name || h.email || "Unnamed hotel";
+  const label = (h: HotelRow) => h.name || h.email || "Unnamed partner";
   function approve(h: HotelRow, approved: boolean) {
     setAsking(undefined);
     void send({ action: "approval", id: h.id, approved }, ({ emailed }) =>
@@ -194,7 +194,7 @@ export default function Hotels({ onWaiting }: { onWaiting: (count: number) => vo
   );
   return (
     <section className="hotels-admin">
-      <p role="status">{notice || (data ? "" : "Loading hotels…")}</p>
+      <p role="status">{notice || (data ? "" : "Loading partners…")}</p>
       {data && (
         <>
           <h2>
@@ -203,15 +203,15 @@ export default function Hotels({ onWaiting }: { onWaiting: (count: number) => vo
           {waiting.length ? (
             <ul className="waiting">{waiting.map(row)}</ul>
           ) : (
-            <p className="none">You’re up to date. New hotels will appear here.</p>
+            <p className="none">You’re up to date. New partners will appear here.</p>
           )}
           <h2>
-            Approved hotels <small>{approved.length}</small>
+            Approved partners <small>{approved.length}</small>
           </h2>
           {approved.length ? (
             <ul>{approved.map(row)}</ul>
           ) : (
-            <p className="none">No approved hotels yet.</p>
+            <p className="none">No approved partners yet.</p>
           )}
           {declined.length > 0 && (
             <>
@@ -240,7 +240,7 @@ export default function Hotels({ onWaiting }: { onWaiting: (count: number) => vo
             <input
               type="search"
               aria-label="Search all offers"
-              placeholder="Search offer, hotel or town"
+              placeholder="Search offer, partner or town"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
@@ -292,7 +292,7 @@ export default function Hotels({ onWaiting }: { onWaiting: (count: number) => vo
         />
       )}
       {asking && "hotel" in asking && asking.remove && (
-        <Dialog title="Remove this hotel?" close={() => setAsking(undefined)}>
+        <Dialog title="Remove this partner?" close={() => setAsking(undefined)}>
           <p>
             {label(asking.hotel)}
             {asking.hotel.offers === 1
@@ -304,15 +304,15 @@ export default function Hotels({ onWaiting }: { onWaiting: (count: number) => vo
           </p>
           <p>
             {asking.hotel.approved && "To hide it for now, withdraw approval instead. "}
-            Their sign-in and any trips they’ve planned stay. If they sign in as a hotel again, they
-            will have to wait for your approval.
+            Their sign-in and any trips they’ve planned stay. If they sign in as a partner again,
+            they will have to wait for your approval.
           </p>
           <div className="ha-choices">
             <button type="button" onClick={() => setAsking(undefined)}>
               Cancel
             </button>
             <button type="button" className="danger" onClick={() => removeHotel(asking.hotel)}>
-              Remove hotel
+              Remove partner
             </button>
           </div>
         </Dialog>
@@ -384,7 +384,7 @@ function Review({
   return (
     <Dialog wide title={name} close={close}>
       <div className="review-hotel">
-        {!profile && <p>This hotel hasn’t filled in its profile yet.</p>}
+        {!profile && <p>This partner hasn’t filled in its profile yet.</p>}
         <dl>
           {facts.map(([title, value]) => (
             <div key={title}>
@@ -415,7 +415,7 @@ function Review({
         <h3>
           {offers.length
             ? "Offers, as guests will see them"
-            : "This hotel hasn’t added an offer yet."}
+            : "This partner hasn’t added an offer yet."}
         </h3>
         <div className="review-offers">
           {offers.map((o) => (

@@ -29,7 +29,7 @@ import BackLink from "./back-link";
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> };
 /** What a hotel is told about its own offer when guests can't see it. */
 const reasons = {
-  Published: "Guests will see it once your hotel is approved.",
+  Published: "Guests will see it once your business is approved.",
   Scheduled: "Guests will see it from its start date.",
   Paused: "This offer is paused, so guests can’t see it.",
   Expired: "This offer has ended, so guests can’t see it.",
@@ -45,7 +45,7 @@ const lookup = cache(async (id: string) => {
     const preview = !own.hidden
       ? "Guests will see it when Ayaale opens."
       : own.hidden === "Scheduled" && !own.approved
-        ? "Guests will see it from its start date, once your hotel is approved."
+        ? "Guests will see it from its start date, once your business is approved."
         : reasons[own.hidden];
     return { locked: false as const, h: own.h, site: s, privateView: true, now, preview };
   }
@@ -102,7 +102,7 @@ export default async function Offer({ params, searchParams }: Props) {
             <span>
               <strong>Preview.</strong> {preview}
             </span>
-            <Link href="/admin">Back to Hotel Admin</Link>
+            <Link href="/admin">Back to Partner Admin</Link>
           </p>
         ) : (
           <BackLink key={h.id} id={h.id} />
@@ -171,7 +171,7 @@ export default async function Offer({ params, searchParams }: Props) {
             )}
             {!!profile?.facilities.length && (
               <section className="mt-5">
-                <h2 className="text-base">Hotel facilities</h2>
+                <h2 className="text-base">Facilities</h2>
                 <ul className="venue-facilities">
                   {profile.facilities.map((f) => (
                     <li key={f}>{f}</li>
