@@ -1,0 +1,67 @@
+/* Sits over the plans, under the phone menu. Its place on screen is set while it is dragged. */
+.trip-widget {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 44;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #a9cbbd;
+  border-radius: 18px;
+  background: white;
+  box-shadow: 0 10px 34px #10392d33;
+  color: #163b34;
+}
+.trip-widget[data-open="true"] {
+  width: min(330px, calc(100vw - 16px));
+}
+.trip-widget[data-open="false"] {
+  overflow: hidden;
+  border-color: var(--green);
+  border-radius: 50%;
+}
+.trips .trip-widget-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  background: var(--green);
+  color: white;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.trips .trip-widget-icon:hover {
+  background: #0d5444;
+  text-decoration: none;
+}
+.trips .trip-widget-icon:focus-visible {
+  outline: 3px solid #ffcc73;
+  outline-offset: -5px;
+  border-radius: 50%;
+}
+.trip-widget .trip-calendar-top {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.trip-widget:active :is(.trip-calendar-top, .trip-widget-icon),
+.trip-widget:active [data-grip] {
+  cursor: grabbing;
+}
+.trips .trip-widget [data-grip] {
+  min-width: 32px;
+  border-color: transparent;
+  color: #567068;
+  cursor: grab;
+}
+.trip-day {
+  scroll-margin-top: 12px;
+}
+@media print {
+  .trip-widget {
+    display: none;
+  }
+}

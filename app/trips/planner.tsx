@@ -15,6 +15,8 @@ import { startDates, type StartDates } from "./start-dates";
 import { RoadCheck, useRoadTimes } from "./road-check";
 import { schedule } from "./schedule";
 import { PlanTools, flexible, swap } from "./day-tools";
+import { tripHolidays, weekdayOf } from "./day-notes";
+import TripWidget from "./trip-widget";
 import { Overview, DayReview } from "./day-review";
 import { TripActions } from "./trip-actions";
 import { status, dayCity, protectedItem } from "./discovery";
@@ -971,7 +973,18 @@ export default function Planner({
                         onClick={() => setSelectedDay(day)}
                       >
                         Day {day + 1}
-                        <small>{display(date).slice(0, -5)}</small>
+                        <small>
+                          {weekdayOf(date)} {display(date).slice(0, -5)}
+                          {tripHolidays(current, day).map((h) => (
+                            <i
+                              key={h.name}
+                              className={h.poya ? "moon" : ""}
+                              role="img"
+                              aria-label={h.name}
+                              title={h.name}
+                            />
+                          ))}
+                        </small>
                       </button>
                     ))}
                   </div>
@@ -1014,12 +1027,14 @@ export default function Planner({
                       .sort((a, b) => a.time.localeCompare(b.time));
                     const timing = schedule(plans, current.guide?.mode, roads);
                     return (
-                      <section className="trip-day" key={day}>
+                      <section className="trip-day" key={day} data-trip-day={day}>
                         <div className="section-top">
                           <h3>
                             Day {day + 1}{" "}
                             {dayCity(current, day) && "· " + city(dayCity(current, day)!).name}{" "}
-                            <span>{display(date)}</span>
+                            <span>
+                              {weekdayOf(date)} {display(date)}
+                            </span>
                           </h3>
                           <button
                             aria-label={"Add plan to day " + (day + 1)}
@@ -1034,6 +1049,14 @@ export default function Planner({
                             ＋ Add activity
                           </button>
                         </div>
+                        {tripHolidays(current, day).map((h) => (
+                          <p key={h.name} className={"day-holiday" + (h.poya ? " moon" : "")}>
+                            <i className={h.poya ? "moon" : ""} />
+                            <span>
+                              <b>{h.name}.</b> {h.advice}
+                            </span>
+                          </p>
+                        ))}
                         {plans.length > 0 && (
                           <div className="day-stats">
                             <span>
@@ -1185,6 +1208,16 @@ export default function Planner({
                     );
                   })}
                 </section>
+                {panel === "Itinerary" && !yours && (
+                  <TripWidget
+                    key={current.id}
+                    trip={current}
+                    today={today}
+                    selected={selectedDay}
+                    select={setSelectedDay}
+                    changeDates={viewer ? undefined : () => tripForm(current)}
+                  />
+                )}
                 <div className="packing-pane" data-active={panel === "Packing"}>
                   <Packing
                     key={current.id}
