@@ -7,12 +7,12 @@ import { track } from "../metrics";
 import { useSaved } from "../saved";
 import { useCatalogue } from "./catalogue-context";
 import { status } from "./discovery";
-import { countdown, inOrder, pictureOf, savedFits, toDo } from "./home-model";
+import { countdown, inOrder, pictureOf, placesOf, savedFits, toDo } from "./home-model";
+import { usePhotos } from "./photos";
 import { saveMatch } from "./matches";
 import { amount, display, shift, type Trip } from "./model";
 import { MoreMenu } from "./more-menu";
 import { makeSample, samples } from "./samples";
-import { city } from "./sri-lanka";
 import "./trip-home.css";
 
 const tripDates = new Intl.DateTimeFormat("en-GB", {
@@ -27,11 +27,19 @@ const count = (n: number, one: string, many = one + "s") => n + " " + (n === 1 ?
 
 /** Our photos are small, so they are shown small, where they stay sharp. */
 function Picture({ src }: { src?: string }) {
+  const [broken, setBroken] = useState<string>();
   return (
     <span className="trip-picture">
-      {src ? (
+      {src && src !== broken ? (
         // eslint-disable-next-line @next/next/no-img-element -- Already a small thumbnail.
-        <img src={src} alt="" width={160} height={160} loading="lazy" />
+        <img
+          src={src}
+          alt=""
+          width={160}
+          height={160}
+          loading="lazy"
+          onError={() => setBroken(src)}
+        />
       ) : (
         <svg aria-hidden="true" viewBox="0 0 80 80">
           <circle cx="56" cy="24" r="8" />
@@ -42,32 +50,16 @@ function Picture({ src }: { src?: string }) {
   );
 }
 function Summary({ trip }: { trip: Trip }) {
-  const plans = [...trip.items].sort((a, b) => a.day - b.day || a.time.localeCompare(b.time));
-  const places = new Set<string>(trip.guide?.stops.map((id) => city(id).name));
-  for (const plan of trip.guide ? [] : plans) {
-    const place =
-      plan.type === "Stay"
-        ? plan.from.split(",").at(-1)?.trim()
-        : plan.type === "Transport"
-          ? plan.to.trim()
-          : "";
-    if (place && plan.type === "Stay" && [...places].some((name) => place.endsWith(" " + name)))
-      continue;
-    if (place && !/airport|pier|\([a-z]{3}\)$/i.test(place)) places.add(place);
-  }
-  if (!places.size)
-    for (const plan of plans) {
-      const place = (plan.to || plan.from).replace(/\s*\([a-z]{3}\)$/i, "").trim();
-      if (place) places.add(place);
-    }
+  const plans = trip.items;
+  const places = placesOf(trip);
   const total = plans.reduce((sum, i) => sum + i.cost, 0);
   const of = (type: string) => plans.filter((i) => i.type === type).length;
   return (
     <>
       <p className="summary-route">
-        {[...places].slice(0, 4).join(" → ") ||
+        {places.slice(0, 4).join(" → ") ||
           (plans.length ? "Locations to be added" : "Start planning your itinerary")}
-        {places.size > 4 && " +" + (places.size - 4)}
+        {places.length > 4 && " +" + (places.length - 4)}
       </p>
       <p className="summary-counts">
         <span>{count(trip.people, "traveller")}</span>
@@ -179,6 +171,7 @@ export function TripCards({
   children?: ReactNode;
 }) {
   const others = inOrder(trips, today);
+  const photoOf = usePhotos();
   const label = (t: Trip) => {
     const shared = role(t);
     return status(t) + (shared ? " · Shared with me · " + shared : "");
@@ -194,7 +187,7 @@ export function TripCards({
             return (
               <li key={t.id} className="trip-card">
                 <div className="trip-card-top">
-                  <Picture src={pictureOf(t)} />
+                  <Picture src={pictureOf(t, photoOf)} />
                   <div>
                     <h3>
                       {/* Covers the whole card, so all of it opens the trip. */}
@@ -235,10 +228,11 @@ export function OpenTrip({
   children: ReactNode;
 }) {
   const over = shift(trip.start, trip.days - 1) < today;
+  const photoOf = usePhotos();
   return (
     <section className="trip-next" id="open-trip" aria-label={trip.name}>
       <div className="trip-next-top">
-        <Picture src={pictureOf(trip)} />
+        <Picture src={pictureOf(trip, photoOf)} />
         <div className="trip-next-about">
           {!over && <strong className="trip-countdown">{countdown(trip, today)}</strong>}
           <h2>{trip.name}</h2>

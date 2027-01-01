@@ -6,6 +6,7 @@ import { dayCity, protectedItem, transit } from "./discovery";
 import { shift, type Item, type Trip } from "./model";
 import { locate, type Point } from "./route-points";
 import { city, km } from "./sri-lanka";
+import { whereabouts } from "./where";
 import { chooseOffer, stayOffers, type OpenStay } from "./stay-offers";
 import { routeKey, type LegTimes } from "./roads";
 
@@ -61,7 +62,9 @@ export function matches(
   if (date < localDate(now)) return [];
   const area = dayCity(t, day) ?? stay?.area;
   const plans = t.items.filter((i) => i.day === day).sort(byTime);
-  const center = area ? city(area).pin : plans.map(from).find(Boolean);
+  const center = area
+    ? city(area).pin
+    : (plans.map(from).find(Boolean) ?? whereabouts(t, day)?.pin);
   if (!center) return [];
   const list = offers.filter(
     (h) =>

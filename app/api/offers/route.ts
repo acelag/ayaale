@@ -17,6 +17,7 @@ import {
   dropCover,
   localCover,
   pathFor,
+  offerPictures,
   publicOffers,
   read,
   save,
@@ -68,7 +69,9 @@ export async function GET(req: Request) {
       !(
         assigned(row, await hotelAccount()) ||
         (await session("super")) ||
-        ((await publicOffers()).some((h) => h.id === row.id) && (await allowed(await settings())))
+        (((await publicOffers()).some((h) => h.id === row.id) ||
+          (await offerPictures([row.id]))[row.id]) &&
+          (await allowed(await settings())))
       )
     )
       return new Response(null, { status: 404 });
@@ -94,6 +97,11 @@ export async function GET(req: Request) {
     return new Response(null, { status: 401, headers: { "Cache-Control": "no-store" } });
   if (!manage && new URL(req.url).searchParams.has("homepage"))
     return Response.json(await homepage(site), { headers: { "Cache-Control": "no-store" } });
+  const pictures = new URL(req.url).searchParams.get("pictures");
+  if (!manage && pictures !== null)
+    return Response.json(await offerPictures(pictures.split(",").slice(0, 100)), {
+      headers: { "Cache-Control": "no-store" },
+    });
   const offers = manage
     ? await managedOffers()
     : (await withProfiles(await publicOffers())).map((h) => ({ ...h, accountId: undefined }));

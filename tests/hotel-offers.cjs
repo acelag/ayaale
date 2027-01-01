@@ -270,6 +270,19 @@ async function test() {
   assert.equal(offerStatus({ ...h, starts: now }, now), "Published");
   assert.equal(offerStatus(h, h.expires), "Expired");
   save([{ ...h, expires: now - 100 }]);
+  // Someone's trip keeps the photo of an offer that has ended, but not of one that is hidden.
+  const pictures = () => req(offers.GET, "GET", undefined, 200, "?pictures=x," + h.id);
+  const approvedBefore = (await accounts.hotelAccounts()).find(
+    (a) => a.id === h.accountId,
+  ).approved;
+  await accounts.setApproval(h.accountId, true);
+  assert.deepEqual(await pictures(), { [h.id]: h.image });
+  save([{ ...h, expires: now - 100, enabled: false }]);
+  assert.deepEqual(await pictures(), {});
+  save([{ ...h, expires: now - 100 }]);
+  await accounts.setApproval(h.accountId, false);
+  assert.deepEqual(await pictures(), {});
+  await accounts.setApproval(h.accountId, approvedBefore);
   assert.equal((await list()).length, 0);
   await req(offers.POST, "POST", toggle(true), 400);
   const [expired] = await req(offers.GET, "GET", undefined, 200, "?manage=1");

@@ -1,4 +1,5 @@
 "use client";
+import { wheelZoom } from "../map/wheel-zoom";
 import { useEffect, useRef, useState, useMemo } from "react";
 import { roadSections, drivingRoute, type Road } from "./roads";
 import { cities, spots } from "./sri-lanka";
@@ -116,8 +117,9 @@ export default function RouteMap({
   useEffect(() => {
     if (!container.current || !expanded) return;
     const el = container.current;
-    const m = L.map(el, { scrollWheelZoom: false, zoomSnap: 0.5, attributionControl: true });
+    const m = L.map(el, { zoomSnap: 0.5, attributionControl: true });
     map.current = m;
+    const stopWheel = wheelZoom(m);
     m.attributionControl.setPrefix(false);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
@@ -133,6 +135,7 @@ export default function RouteMap({
     observer.observe(el);
     return () => {
       observer.disconnect();
+      stopWheel();
       m.remove();
       map.current = null;
       search.current?.abort();

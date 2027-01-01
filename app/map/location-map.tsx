@@ -2,6 +2,7 @@
 import "./location-map.css";
 
 import { useEffect, useRef, useState } from "react";
+import { wheelZoom } from "./wheel-zoom";
 
 export default function LocationMap({
   lat,
@@ -26,6 +27,7 @@ export default function LocationMap({
     const el = box.current!;
     let disposed = false;
     let map: import("leaflet").Map | undefined;
+    let stopWheel: (() => void) | undefined;
     const observer = new ResizeObserver(() => {
       if (map && el.clientWidth) map.invalidateSize({ pan: true, animate: false });
     });
@@ -34,11 +36,11 @@ export default function LocationMap({
         if (disposed) return;
         const centre: [number, number] = [lat, lng];
         map = L.map(el, {
-          scrollWheelZoom: false,
           minZoom: 6,
           maxZoom: 18,
           dragging: !!pick.current || !L.Browser.mobile,
         }).setView(centre, exact ? 16 : !city ? 7 : 13);
+        stopWheel = wheelZoom(map);
         if (pick.current) {
           map.on("click", ({ latlng }) =>
             pick.current?.(latlng.lat.toFixed(6) + ", " + latlng.lng.toFixed(6)),
@@ -85,6 +87,7 @@ export default function LocationMap({
     return () => {
       disposed = true;
       observer.disconnect();
+      stopWheel?.();
       map?.remove();
     };
   }, [lat, lng, exact, city]);

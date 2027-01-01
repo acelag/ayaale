@@ -1,8 +1,8 @@
 import type { Hotel } from "../card";
 import { matches, type Match } from "./matches";
-import { distance, shift, type Trip } from "./model";
+import { distance, shift, type Item, type Trip } from "./model";
 import { samples } from "./samples";
-import { cities } from "./sri-lanka";
+import { cities, city } from "./sri-lanka";
 import { openStays } from "./stay-offers";
 
 const lastDay = (t: Trip) => shift(t.start, t.days - 1);
@@ -71,8 +71,11 @@ const pictures: Record<string, string> = {
   "nuwara-eliya": "/map/nuwara-eliya-gregory-lake.webp",
   sigiriya: "/sigiriya.webp",
 };
-/** A small square photo of somewhere on the trip, if there is one. */
-export function pictureOf(t: Trip): string | undefined {
+/** A small square photo of somewhere on the trip, or of something planned, if there is one. */
+export function pictureOf(
+  t: Trip,
+  photoOf: (i: Item) => string | undefined = () => undefined,
+): string | undefined {
   const sample = t.sample && samples.find((s) => s.name === t.name);
   if (sample) return "/map/" + sample.image + ".webp";
   const places = t.guide
@@ -83,7 +86,29 @@ export function pictureOf(t: Trip): string | undefined {
           cities.find((c) => pictures[c.id] && (i.to || i.from).includes(c.name))?.id ??
           "",
       );
-  return places.map((id) => pictures[id]).find(Boolean);
+  return places.map((id) => pictures[id]).find(Boolean) ?? t.items.map(photoOf).find(Boolean);
+}
+/** The towns and places a trip goes to, in order. */
+export function placesOf(trip: Trip) {
+  const plans = [...trip.items].sort((a, b) => a.day - b.day || a.time.localeCompare(b.time));
+  const places = new Set<string>(trip.guide?.stops.map((id) => city(id).name));
+  for (const plan of trip.guide ? [] : plans) {
+    const place =
+      plan.type === "Stay"
+        ? plan.from.split(",").at(-1)?.trim()
+        : plan.type === "Transport"
+          ? plan.to.trim()
+          : "";
+    if (place && plan.type === "Stay" && [...places].some((name) => place.endsWith(" " + name)))
+      continue;
+    if (place && !/airport|pier|\([a-z]{3}\)$/i.test(place)) places.add(place);
+  }
+  if (!places.size)
+    for (const plan of plans) {
+      const place = (plan.to || plan.from).replace(/\s*\([a-z]{3}\)$/i, "").trim();
+      if (place) places.add(place);
+    }
+  return [...places];
 }
 export type Fit = { trip: Trip; day: number; match: Match };
 /** Saved offers that suit a coming trip: near a town, on a day it is there, with time for it. */
