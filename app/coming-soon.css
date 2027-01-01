@@ -4,7 +4,7 @@
   flex-direction: column;
   width: 100%;
   /* The footer's one line lies over the end of the beach. */
-  --under-footer: 58px;
+  --under-footer: 78px;
   min-height: 100svh;
   padding-bottom: var(--under-footer);
   overflow: hidden;
@@ -13,14 +13,17 @@
 .soon + .site-footer {
   position: relative;
   z-index: 1;
-  min-height: 58px;
-  margin-top: -58px;
+  min-height: 78px;
+  margin-top: -78px;
   background: none;
   color: #2b2a1c;
 }
+.soon + .site-footer .foot-legal a {
+  color: inherit;
+}
 /* The flat scene has no sand to lie on, so its footer stays green. */
 .soon:has(.train-scene) {
-  min-height: calc(100svh - 58px);
+  min-height: calc(100svh - 78px);
   padding-bottom: 0;
 }
 .soon:has(.train-scene) + .site-footer {
