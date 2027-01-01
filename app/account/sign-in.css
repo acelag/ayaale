@@ -1,0 +1,314 @@
+/* The sky is behind everything. The light lies over the bay, and under the words. */
+.sign-in {
+  --ink: #10302b;
+  --soft-ink: #2c4245;
+}
+.si-sky,
+.si-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.si-light {
+  display: none;
+  mix-blend-mode: multiply;
+}
+.sign-in .wordmark {
+  display: block;
+}
+.si-back {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid #ffffffc0;
+  border-radius: 99px;
+  background: #ffffff99;
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 600;
+}
+.si-back:hover {
+  background: white;
+}
+.sign-in .soon-body {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+  align-items: start;
+  padding-block: 20px 0;
+}
+.si-words {
+  padding-top: clamp(8px, 5vh, 56px);
+}
+.sign-in .si-words :is(h1, .eyebrow) {
+  color: var(--ink);
+}
+.sign-in .si-words p {
+  max-width: 440px;
+  color: var(--soft-ink);
+}
+.si-words > * {
+  animation: si-rise 0.7s ease-out both;
+}
+.si-words > :nth-child(2) {
+  animation-delay: 0.08s;
+}
+.si-words > :nth-child(3) {
+  animation-delay: 0.16s;
+}
+/* Keeps the plane clear of the words. */
+.sign-in .tv-plane {
+  margin-top: 5cqh;
+}
+/* The card stands on the beach, so the train and the boat go by behind it. */
+.sign-in > :is(.travel-scene, .train-scene) {
+  margin-top: max(-300px, -21vw);
+}
+.member.si-card {
+  position: relative;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  animation: si-rise 0.7s 0.12s ease-out both;
+}
+.member.si-card section {
+  margin: 0;
+  padding: 24px 28px;
+  border: 1px solid #ffffffd0;
+  border-radius: 28px;
+  background: white;
+  box-shadow: 0 24px 60px #0d2f3a38;
+}
+.si-card h2 {
+  margin: 20px 0 16px;
+  font-size: 22px;
+  letter-spacing: -0.03em;
+}
+.member.si-card .message {
+  margin: 0 0 16px;
+}
+.member.si-card .divider {
+  margin: 12px 0;
+}
+.member.si-card .si-note {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.si-again {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.si-again summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 6px;
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.si-again[open] summary {
+  margin-bottom: 8px;
+}
+.si-who {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: auto;
+  height: auto;
+  padding: 4px;
+  border-radius: 14px;
+  background: #e9f1ed;
+}
+.member.si-card .si-who a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border-radius: 11px;
+  color: #456159;
+  text-decoration: none;
+}
+.member.si-card .si-who a[aria-current] {
+  background: white;
+  color: var(--green);
+  box-shadow: 0 1px 4px #10292126;
+}
+.sign-in :is(a, button):focus-visible {
+  outline: 3px solid #bf8528;
+  outline-offset: 2px;
+}
+
+/* An email on its way: a paper plane leaves the card and climbs out of sight. */
+.si-post {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 12px;
+  width: 46px;
+  pointer-events: none;
+  offset-path: path(
+    "M0 0C-90 60 -210 50 -250 -30S-190 -170 -130 -120 -260 -60 -420 -240 -640 -420 -820 -520"
+  );
+  offset-rotate: auto 38deg;
+  filter: drop-shadow(0 6px 8px #0d2f3a40);
+  animation: si-post 3.6s 0.5s cubic-bezier(0.45, 0.05, 0.6, 1) both;
+}
+.si-post svg {
+  display: block;
+}
+
+/* Morning is the picture as it was painted. */
+.sign-in[data-sky="day"] {
+  background: linear-gradient(#6fb9e6, #a9d8ef 36%, #dcf0f3 60%, #f6efd9 78%);
+}
+.sign-in[data-sky="sunset"] {
+  background: linear-gradient(#6b6fa8, #c98aa6 26%, #f6a67e 46%, #ffc98a 62%);
+}
+.sign-in[data-sky="sunset"] .si-light {
+  display: block;
+  background: linear-gradient(#fff 20%, #ffc7a0 60%, #f0a890);
+}
+.sign-in[data-sky="sunset"] {
+  --ink: #24163a;
+  --soft-ink: #2f1f42;
+}
+.sign-in[data-sky="night"] {
+  --ink: #fff;
+  --soft-ink: #dbe7f5;
+  background: linear-gradient(#0a1738, #172c5a 40%, #33507f 68%, #4d6b93 80%);
+}
+.sign-in[data-sky="night"] .si-light {
+  display: block;
+  background: linear-gradient(#fff 12%, #6f83b8 45%, #4b62a0);
+}
+.sign-in[data-sky="night"] .travel-sky {
+  opacity: 0.16;
+}
+/* The sun has set, and a moon is up instead. */
+.sign-in[data-sky="night"] .tv-sun,
+.sign-in[data-sky="night"] .train-scene :is(.sun, .sun-glow) {
+  visibility: hidden;
+}
+.sign-in[data-sky="night"] .si-sky {
+  background:
+    radial-gradient(circle at 46% 66px, #fffbe9 0 25px, #fffbe900 26px),
+    radial-gradient(circle at 46% 66px, #dfe9ff66, #dfe9ff00 130px);
+}
+.sign-in[data-sky="night"] .si-sky::before,
+.sign-in[data-sky="night"] .si-sky::after {
+  position: absolute;
+  inset: 0 0 40%;
+  background-image:
+    radial-gradient(circle at 24px 38px, #fff 0 1.2px, #fff0 1.8px),
+    radial-gradient(circle at 132px 92px, #ffffffd0 0 0.9px, #fff0 1.5px),
+    radial-gradient(circle at 208px 24px, #ffeec8 0 1.4px, #fff0 2px),
+    radial-gradient(circle at 76px 158px, #ffffffb0 0 0.8px, #fff0 1.4px);
+  background-size: 260px 210px;
+  content: "";
+  mask-image: linear-gradient(#000, #0000);
+  animation: si-twinkle 4s ease-in-out infinite alternate;
+}
+.sign-in[data-sky="night"] .si-sky::after {
+  background-position: 97px 61px;
+  background-size: 330px 250px;
+  animation-delay: -2.2s;
+  animation-duration: 5.5s;
+}
+/* Lit from inside, so the night doesn't darken them as much. */
+.sign-in[data-sky="night"] .tv-train canvas {
+  filter: brightness(1.7) sepia(0.35) saturate(1.3) drop-shadow(0 0 5px #ffd98a);
+}
+.sign-in[data-sky="night"] .tv-train::after {
+  position: absolute;
+  top: -20%;
+  left: 92%;
+  width: 34%;
+  height: 150%;
+  background: radial-gradient(ellipse at 0 50%, #fff3c4 0, #ffe08a80 22%, #ffe08a00 70%);
+  content: "";
+}
+.sign-in[data-sky="night"] + .site-footer {
+  color: white;
+}
+.sign-in[data-sky="night"] .si-back {
+  border-color: #ffffff50;
+  background: #ffffff1f;
+  color: white;
+}
+.sign-in[data-sky="night"] .si-back:hover {
+  background: #ffffff3d;
+}
+@keyframes si-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@keyframes si-twinkle {
+  from {
+    opacity: 0.35;
+  }
+}
+@keyframes si-post {
+  from {
+    offset-distance: 0%;
+    opacity: 0;
+    scale: 0.4;
+  }
+  12% {
+    opacity: 1;
+    scale: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  to {
+    offset-distance: 100%;
+    opacity: 0;
+    scale: 0.5;
+  }
+}
+@media (max-width: 800px) {
+  .sign-in .soon-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding-top: 14px;
+  }
+  .si-words {
+    padding-top: 0;
+  }
+  .sign-in h1 {
+    font-size: clamp(32px, 9.5vw, 46px);
+  }
+  .sign-in .si-words p {
+    margin-top: 10px;
+  }
+  .member.si-card section {
+    padding: 18px 18px 20px;
+  }
+  .sign-in > :is(.travel-scene, .train-scene) {
+    margin-top: -130px;
+  }
+  .sign-in[data-sky="night"] .si-sky {
+    background:
+      radial-gradient(circle at 39% 42px, #fffbe9 0 14px, #fffbe900 15px),
+      radial-gradient(circle at 39% 42px, #dfe9ff66, #dfe9ff00 80px);
+  }
+  .si-post {
+    top: 6px;
+    left: 8px;
+    width: 38px;
+    offset-path: path("M0 0C60 -34 170 -6 240 -46S210 -150 130 -112 170 -196 420 -250");
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .si-words > *,
+  .member.si-card,
+  .si-sky::before,
+  .si-sky::after {
+    animation: none !important;
+  }
+  .si-post {
+    display: none;
+  }
+}

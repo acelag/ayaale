@@ -2,6 +2,7 @@ import AyaaleLogo from "../ayaale-logo";
 import Link from "next/link";
 import { travellerDetails } from "../api/account/details";
 import { summary } from "../api/account/store";
+import "./account.css";
 import DeleteAccount from "./delete-account";
 import DetailsForm from "./details-form";
 import type { Member } from "./session";

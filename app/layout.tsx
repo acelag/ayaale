@@ -23,7 +23,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 bg-emerald-950 px-3 py-2 text-xs text-white"
           >
             <strong>Local testing</strong>
-            <a href="/account">Traveller</a>
+            <form action="/access" method="post">
+              <button name="action" value="test-traveller">
+                Traveller
+              </button>
+            </form>
             <a href="/admin">Hotel Admin</a>
             <a href="/super-admin">Super Admin</a>
             {!skipLocalPin && (
