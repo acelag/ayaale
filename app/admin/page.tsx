@@ -24,13 +24,16 @@ export default async function Admin({
           <AyaaleLogo />
         </Link>
         <div className="admin-login">
-          <h1>Hotel sign in</h1>
+          <h1>Your hotel on Ayaale</h1>
           <p>Add offers, see how many guests view them and keep your contact details up to date.</p>
           <TestLogin role="hotel" />
           <Link className="publish inline-flex" href="/account?role=hotel">
-            Sign in or register
+            Sign in
           </Link>
-          <p className="mt-2 text-center text-sm">With your email or Google account</p>
+          <p className="mt-5 text-center text-sm">New to Ayaale?</p>
+          <Link className="ha-register" href="/account?role=hotel&new=1">
+            Register your hotel
+          </Link>
           <details open={!!error}>
             <summary>Use the original hotel password</summary>
             <Login role="hotel" error={error} />

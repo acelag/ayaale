@@ -1,4 +1,5 @@
 import { member } from "../../account/session";
+import { hotelProfile } from "../hotel-profile/store";
 import { cleanIds, savedOffers, saveOffers } from "./store";
 
 const reply = (value: unknown, status = 200) =>
@@ -7,7 +8,12 @@ export async function GET() {
   const user = await member();
   if (!user) return reply(null, 401);
   try {
-    return reply({ account: user.value, ...(await savedOffers(user.value)) });
+    const [saved, profile] = await Promise.all([
+      savedOffers(user.value),
+      // Only for the header, so saved offers still load without it.
+      user.role === "hotel" ? hotelProfile(user.value).catch(() => null) : null,
+    ]);
+    return reply({ account: user.value, ...saved, hotel: profile?.name ?? "" });
   } catch {
     return reply(null, 503);
   }

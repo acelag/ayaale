@@ -13,9 +13,9 @@ export const metadata = { title: "Account | Ayaale", robots: { index: false, fol
 export default async function Account({
   searchParams,
 }: {
-  searchParams: Promise<{ role?: string; status?: string; test?: string }>;
+  searchParams: Promise<{ role?: string; status?: string; test?: string; new?: string }>;
 }) {
-  const { role, status, test } = await searchParams;
+  const { role, status, test, new: fresh } = await searchParams;
   if (test === "1" && status !== "closed" && (await testingOpen()))
     return <TestSignIn message={status && messages[status]} />;
   // Signed-in people see their account, unless they came to sign in another way.
@@ -47,12 +47,20 @@ export default async function Account({
       <section>
         {status === "deleted" && <Forget />}
         <div className="eyebrow">{hotel ? "Hotel owner" : "Traveller"}</div>
-        <h1>{hotel ? "Manage your offers" : "Take your trips with you"}</h1>
+        <h1>
+          {!hotel
+            ? "Take your trips with you"
+            : fresh
+              ? "Register your hotel"
+              : "Manage your offers"}
+        </h1>
         <TestLogin role={hotel ? "hotel" : "traveller"} />
         <p>
-          Sign in or create a free account.{" "}
+          {hotel && fresh ? "Start with a free account." : "Sign in or create a free account."}{" "}
           {hotel
-            ? "Each account manages its own hotel offers."
+            ? fresh
+              ? "Then add your hotel’s details. We check each hotel before guests can see its offers."
+              : "Each account manages its own hotel offers."
             : "Access your private plans across devices. Guest trips stay in this browser until you import them."}
         </p>
         {status && Object.hasOwn(messages, status) && messages[status] && (
