@@ -8,6 +8,7 @@ Object.assign(process.env, {
   AYAALE_KEY: "test-key",
   NEXT_PUBLIC_SUPABASE_URL: "https://auth.invalid",
   SUPABASE_SECRET_KEY: "test",
+  TRANSACTIONAL_EMAIL_ENABLED: "true",
   BREVO_API_KEY: "test",
   BREVO_SENDER_EMAIL: "hello@example.invalid",
   AYAALE_ALERT_EMAIL: "owner@example.invalid",
@@ -181,6 +182,10 @@ test("the approval email is safe and never gets in the way", async () => {
   assert.equal(sent.to[0].email, email);
   assert.equal(sent.replyTo.email, "owner@example.invalid");
   assert(!sent.htmlContent.includes("<b>Inn") && sent.htmlContent.includes("your 2 offers"));
+  process.env.TRANSACTIONAL_EMAIL_ENABLED = "false";
+  assert.equal(await emailApproved(email, "Inn", 0), false);
+  assert.equal(mail.at(-1), sent);
+  process.env.TRANSACTIONAL_EMAIL_ENABLED = "true";
   brevoWorks = false;
   assert.equal(await emailApproved(email, "Inn", 0), false);
   delete process.env.BREVO_API_KEY;
