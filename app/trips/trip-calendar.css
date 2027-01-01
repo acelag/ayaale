@@ -1,0 +1,179 @@
+.trips .types button small i {
+  margin-left: 5px;
+}
+/* Holiday colours match the Calendar page. */
+.trip-widget i,
+.trip-day .day-holiday i,
+.trips .types i {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #15816a;
+}
+.trip-widget i.moon,
+.trip-day .day-holiday i.moon,
+.trips .types i.moon {
+  background: #dfa039;
+}
+.trips .types button[aria-pressed="true"] i {
+  box-shadow: 0 0 0 1.5px white;
+}
+.trip-calendar {
+  padding: 8px 12px 12px;
+}
+.trip-calendar-top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 -4px 4px;
+}
+.trip-calendar-top strong {
+  flex: 1;
+  font-size: 16px;
+  text-align: center;
+}
+.trips .trip-calendar-top button {
+  justify-content: center;
+  min-width: 42px;
+  min-height: 42px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  font-size: 23px;
+  line-height: 1;
+  text-align: center;
+}
+.trips .trip-calendar-top button:hover {
+  background: #e5f4ed;
+  text-decoration: none;
+}
+.trip-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.trip-calendar-grid > small {
+  justify-content: center;
+  padding: 0 0 2px;
+  color: #567068;
+  font-size: 12px;
+}
+.trip-calendar-grid > :is(div, button) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0;
+  border: 1.5px solid transparent;
+  border-radius: 10px;
+  color: #61766e;
+}
+.trips .trip-calendar-grid > button {
+  background: #dff1e8;
+  color: #163b34;
+  font-weight: 700;
+}
+.trips .trip-calendar-grid > button[data-planned="false"] {
+  border: 1.5px dashed #b0702a;
+  background: #fffaf2;
+}
+.trips .trip-calendar-grid > button:hover {
+  border-color: var(--green);
+  text-decoration: none;
+}
+.trips .trip-calendar-grid > button[aria-pressed="true"] {
+  border: 1.5px solid var(--green);
+  background: var(--green);
+  color: white;
+}
+.trip-calendar-grid > button[aria-pressed="true"] i {
+  box-shadow: 0 0 0 1.5px white;
+}
+.trip-calendar-day {
+  position: relative;
+  font-size: 15px;
+}
+.trip-calendar-grid > [data-today] .trip-calendar-day {
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.trip-calendar-day i {
+  position: absolute;
+  bottom: -5px;
+  left: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+}
+.trip-calendar-day i + i {
+  margin-left: 8px;
+}
+.trip-calendar-places,
+.trip-calendar-key,
+.trip-calendar ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 14px;
+  margin: 10px 0 0;
+  padding: 0;
+  color: #445c53;
+  font-size: 13px;
+  list-style: none;
+}
+.trip-calendar-key span,
+.trip-calendar li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.trip-calendar-key {
+  align-items: center;
+}
+.trips .trip-calendar-dates {
+  min-height: 40px;
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.trip-calendar-key i.planned,
+.trip-calendar-key i.open {
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid #a9cbbd;
+  border-radius: 4px;
+  background: #dff1e8;
+}
+.trip-calendar-key i.open {
+  border: 1.5px dashed #b0702a;
+  background: #fffaf2;
+}
+.trip-calendar-unknown {
+  margin: 10px 0 0;
+  color: #445c53;
+  font-size: 13px;
+}
+.trip-day .day-holiday {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  margin: 10px 0 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #e8f4ee;
+  color: #1d4239;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.trip-day .day-holiday.moon {
+  background: #fff4dd;
+  color: #4d3a12;
+}
+@media (pointer: coarse) {
+  .trip-calendar-grid > :is(div, button) {
+    min-height: 42px;
+  }
+}
