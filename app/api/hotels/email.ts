@@ -5,24 +5,24 @@ const site = "https://ayaale.com";
 type Email = { subject: string; lines: string[]; button: string; link: string };
 
 export const registeredEmail = (email: string): Email => ({
-  subject: "A new hotel is waiting for your approval",
+  subject: "A new partner is waiting for your approval",
   lines: [
-    email + " has just registered a hotel on Ayaale.",
-    "They can fill in their profile and offers now. Guests won’t see anything until you approve the hotel.",
+    email + " has just registered a business on Ayaale.",
+    "They can fill in their profile and offers now. Guests won’t see anything until you approve them.",
   ],
-  button: "Review hotels",
+  button: "Review partners",
   link: site + "/super-admin#hotels",
 });
 export const approvedEmail = (name: string, live: number): Email => ({
-  subject: "Your hotel is approved on Ayaale",
+  subject: "Your business is approved on Ayaale",
   lines: [
-    "Good news! " + (name || "Your hotel") + " is approved.",
+    "Good news! " + (name || "Your business") + " is approved.",
     live
       ? "Guests can now see your " + (live === 1 ? "offer" : live + " offers") + "."
       : "Add your first offer and guests can see it as soon as it starts.",
     "Any questions? Just reply to this email.",
   ],
-  button: "Open Hotel Admin",
+  button: "Open Partner Admin",
   link: site + "/admin",
 });
 export const emailHTML = ({ subject, lines, button, link }: Email) =>

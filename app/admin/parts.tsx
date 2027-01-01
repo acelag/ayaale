@@ -79,7 +79,7 @@ export function MenuButton({
 export function SignInAgain() {
   return (
     <p role="alert">
-      You’ve been signed out of this hotel.{" "}
+      You’ve been signed out of Partner Admin.{" "}
       <Link href="/admin" target="_blank" rel="noopener">
         Sign in again
       </Link>

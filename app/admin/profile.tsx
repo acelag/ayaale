@@ -57,7 +57,8 @@ export default function ProfilePanel({
   async function save(updateOffers?: boolean) {
     ask(false);
     const profile = cleanProfile(draft);
-    if (!profile) return notify("Check the hotel name, district, town, map pin and phone numbers.");
+    if (!profile)
+      return notify("Check the business name, district, town, map pin and phone numbers.");
     if (updateOffers === undefined && mine && saved && place(saved) !== place(profile))
       return ask(true);
     saving(true);
@@ -89,8 +90,8 @@ export default function ProfilePanel({
       onSave(result);
       notify(
         updateOffers
-          ? `Hotel profile and ${mine === 1 ? "1 offer" : mine + " offers"} saved.`
-          : "Hotel profile saved.",
+          ? `Business profile and ${mine === 1 ? "1 offer" : mine + " offers"} saved.`
+          : "Business profile saved.",
       );
     } catch {
       notify("Could not save the profile. Check your connection and try again.");
@@ -119,28 +120,28 @@ export default function ProfilePanel({
         }}
       >
         <fieldset disabled={busy}>
-          <Group title="Your hotel">
+          <Group title="Your business">
             <div className="wide hotel-logo-field">
               <div className="hotel-logo-preview">
                 {logo ? <HotelLogo logo={logo} size={76} /> : <Glyph kind="hotel" size={32} />}
               </div>
               <div>
-                <strong>Hotel logo</strong>
+                <strong>Business logo</strong>
                 <small className="block">
-                  Shown on offers with the same hotel name, town and district as this profile. JPG,
-                  PNG or WebP up to 5 MB.
+                  Shown on offers with the same business name, town and district as this profile.
+                  JPG, PNG or WebP up to 5 MB.
                 </small>
                 {others > 0 && (
                   <small className="block ha-logo-gap" role="status">
                     {others === 1 ? "1 offer won’t" : others + " offers won’t"} show this logo,
-                    because the hotel name, town or district is different.
+                    because the business name, town or district is different.
                   </small>
                 )}
                 <input
                   hidden
                   ref={input}
                   type="file"
-                  aria-label="Hotel logo"
+                  aria-label="Business logo"
                   accept="image/jpeg,image/png,image/webp"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
@@ -187,7 +188,7 @@ export default function ProfilePanel({
               </div>
             </div>
             <label className="wide">
-              Hotel name
+              Business name
               <input
                 required
                 maxLength={100}
@@ -254,7 +255,7 @@ export default function ProfilePanel({
           </Group>
           <Group
             title="Facilities"
-            hint="Shown on offers with the same hotel name, town and district."
+            hint="Shown on offers with the same business name, town and district."
           >
             <div className="ha-chips wide">
               {facilities.map((f) => (

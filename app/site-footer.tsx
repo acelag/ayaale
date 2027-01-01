@@ -29,7 +29,7 @@ export default function SiteFooter({ compact = false }: { compact?: boolean }) {
                 <h2>Explore</h2>
                 {/* Phones hide the links that are already in their bottom menu. */}
                 <Link href="/#offers" className="foot-tabbed">
-                  Hotel offers
+                  All offers
                 </Link>
                 <Link href="/trips" className="foot-tabbed">
                   Trip planner
@@ -50,8 +50,8 @@ export default function SiteFooter({ compact = false }: { compact?: boolean }) {
                 </Link>
               </div>
               <div className="foot-group">
-                <h2>Hotel partners</h2>
-                <Link href="/account?role=hotel&new=1">Register your hotel</Link>
+                <h2>Partners</h2>
+                <Link href="/account?role=hotel&new=1">List your offers</Link>
                 <Link href="/admin">Manage offers</Link>
               </div>
             </div>

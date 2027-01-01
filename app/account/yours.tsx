@@ -29,7 +29,7 @@ export default async function Yours({
         <AyaaleLogo />
       </Link>
       <section>
-        <div className="eyebrow">{hotel ? "Hotel owner" : "Traveller"}</div>
+        <div className="eyebrow">{hotel ? "Partner" : "Traveller"}</div>
         <h1>Your account</h1>
         {message && (
           <div className="message" role="status">
@@ -46,7 +46,7 @@ export default async function Yours({
           )}
         </p>
         <Link className="yours-main" href={hotel ? "/admin" : "/trips"}>
-          {hotel ? "Open Hotel Admin" : "Open My trips"}
+          {hotel ? "Open Partner Admin" : "Open My trips"}
         </Link>
         {details && <DetailsForm account={user.value} details={details} />}
         {!hotel && !details && (

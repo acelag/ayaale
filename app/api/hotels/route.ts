@@ -80,8 +80,8 @@ async function overview() {
         hotel:
           profile?.name ??
           (owner === originalHotel
-            ? "Original hotel login"
-            : (accounts.find((a) => a.id === owner)?.email ?? "Unnamed hotel")),
+            ? "Original partner login"
+            : (accounts.find((a) => a.id === owner)?.email ?? "Unnamed partner")),
         status: status === "Published" && !approved.has(owner) ? "Awaiting approval" : status,
       };
     }),
@@ -92,7 +92,7 @@ export async function GET() {
   try {
     return reply(await overview());
   } catch {
-    return fail("Could not load hotels. Check the hotel approval migration.", 503);
+    return fail("Could not load partners. Check the hotel approval migration.", 503);
   }
 }
 export async function POST(req: Request) {
@@ -119,11 +119,11 @@ export async function POST(req: Request) {
       return reply({ ...data, emailed: await emailApproved(before.email, name, live.length) });
     } else if (action === "decline" && typeof declined === "boolean" && id !== originalHotel) {
       if ((await hotelAccounts()).find((a) => a.id === id)?.approved)
-        return fail("This hotel is already approved. Refresh and try again.", 409);
+        return fail("This partner is already approved. Refresh and try again.", 409);
       await setDeclined(id, declined);
     } else if (action === "remove-hotel" && id !== originalHotel) {
       const email = (await hotelAccounts()).find((a) => a.id === id)?.email;
-      if (isTesterEmail(email ?? "")) return fail("Remove this test hotel under Testers.", 409);
+      if (isTesterEmail(email ?? "")) return fail("Remove this test partner under Testers.", 409);
       // Offers go first, so nothing is left on the site if a later step fails.
       await removeOffersOf(id);
       await removeHotel(id);

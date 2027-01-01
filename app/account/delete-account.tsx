@@ -9,7 +9,7 @@ function contents(s: Summary & { details: boolean }) {
       (s.shared === 1 ? "One of them is" : s.shared + " of them are") +
         " shared, so the other members lose it too",
     s.joined && "Your place in " + count(s.joined, "trip") + " shared by other people",
-    s.hotel && "Your hotel’s profile, logo and photos",
+    s.hotel && "Your business profile, logo and photos",
     s.offers && count(s.offers, "offer") + ", which guests will no longer see",
     s.details ? "Your details and saved offers" : "Your saved offers",
     "Your sign-in" + (s.email && ", " + s.email),

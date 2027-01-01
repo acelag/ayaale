@@ -55,7 +55,7 @@ export async function POST(req: Request) {
     if (action === "create") {
       const label = typeof name === "string" ? name.trim() : "";
       if (!label || label.length > 60 || (role !== "hotel" && role !== "traveller"))
-        return fail("Enter a name and choose hotel or traveller.");
+        return fail("Enter a name and choose partner or traveller.");
       const { tester, password } = await createTester(label, role);
       if (role === "hotel") {
         try {

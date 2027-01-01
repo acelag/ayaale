@@ -28,7 +28,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 Traveller
               </button>
             </form>
-            <a href="/admin">Hotel Admin</a>
+            <a href="/admin">Partner Admin</a>
             <a href="/super-admin">Super Admin</a>
             {!skipLocalPin && (
               <form action="/access" method="post">

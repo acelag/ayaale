@@ -207,7 +207,7 @@ export default function Editor({
       setHotels(data);
       catchUp(data);
       setNotice({
-        text: `${h.room} is ${enabled ? (waiting ? "on. Guests will see it once your hotel is approved." : "on.") : "paused. Guests can’t see it."}`,
+        text: `${h.room} is ${enabled ? (waiting ? "on. Guests will see it once your business is approved." : "on.") : "paused. Guests can’t see it."}`,
       });
     } catch {
       setNotice({ text: "Could not change the offer. Refresh and try again.", bad: true });
@@ -247,7 +247,7 @@ export default function Editor({
             : offerStatus(draft, now) === "Scheduled"
               ? " is scheduled."
               : waiting
-                ? " is saved. Guests will see it once your hotel is approved."
+                ? " is saved. Guests will see it once your business is approved."
                 : draft.id
                   ? " is updated."
                   : " is live."),
@@ -306,10 +306,10 @@ export default function Editor({
   const tabs = [
     { id: "offers", label: "Offers", icon: "offers", act: () => go("offers") },
     { id: "offer", label: "New offer", icon: "add", act: () => open() },
-    { id: "profile", label: "Hotel profile", icon: "hotel", act: () => go("profile") },
+    { id: "profile", label: "Business profile", icon: "hotel", act: () => go("profile") },
   ] as const;
   const steps = [
-    { done: !!profile, label: "Fill in your hotel profile", act: () => go("profile") },
+    { done: !!profile, label: "Fill in your business profile", act: () => go("profile") },
     { done: !!hotels?.some((h) => !h.sample), label: "Add your first offer", act: () => open() },
   ];
   return (
@@ -320,10 +320,10 @@ export default function Editor({
             <AyaaleLogo white />
             <AyaaleLogo compact />
           </Link>
-          <span className="ha-label">Hotel Admin</span>
+          <span className="ha-label">Partner Admin</span>
           <MenuButton className="ha-resize" small={small} resize={resize} />
         </div>
-        <nav aria-label="Hotel Admin">
+        <nav aria-label="Partner Admin">
           {tabs.map((t) => (
             <button
               key={t.id}
@@ -360,13 +360,13 @@ export default function Editor({
           <p role="status" className="ha-note">
             {declined ? (
               <>
-                <strong>Your hotel hasn’t been approved.</strong> Guests can’t see your offers on
+                <strong>Your business hasn’t been approved.</strong> Guests can’t see your offers on
                 Ayaale.
               </>
             ) : (
               <>
                 <strong>Waiting for Ayaale’s approval.</strong> You can set up your profile and
-                offers now. Guests will see them once your hotel is approved.
+                offers now. Guests will see them once your business is approved.
                 {emailed && " We’ll email " + emailed + " when it is."}
               </>
             )}
@@ -491,7 +491,7 @@ export default function Editor({
         <div hidden={view !== "profile"}>
           <div className="ha-top">
             <div>
-              <h1>Hotel profile</h1>
+              <h1>Business profile</h1>
               <p>
                 Fill this in once and new offers start with your name, town, map pin and phone
                 numbers.
