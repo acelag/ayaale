@@ -15,7 +15,8 @@ export const metadata = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body>
+      {/* Browser extensions such as Grammarly add their own labels here before React starts. */}
+      <body suppressHydrationWarning>
         {localTesting && (await session("guest")) && (
           <div
             role="navigation"

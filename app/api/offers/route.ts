@@ -1,4 +1,5 @@
 import { termsError } from "../../offer-terms";
+import { cleanDeal, percentOff } from "../../offer-price";
 import { cleanSold } from "../../offer-sold";
 import { homepage } from "./homepage";
 import { venuePoint } from "../../venue-point";
@@ -194,10 +195,13 @@ export async function POST(req: Request) {
   } else if (body.remove === true && index >= 0) rows.splice(index, 1);
   else {
     if (index >= 0 && body.version && body.version !== versionOf(rows[index])) return outdated();
-    if (!contact) return fail("Enter a valid number for each selected method.");
+    if (!contact) return fail("Check your phone and WhatsApp numbers.");
     const kind = body.kind ?? "Stays";
     if (!kinds.includes(kind)) return fail("Invalid offer type.");
-    const { name, city, room, meal, category, rate, discount, expires } = body;
+    const { name, city, room, meal, category, rate, expires } = body;
+    const deal = cleanDeal(rate, body.deal);
+    if (deal === null) return fail("The offer price has to be at least 1% below the normal price.");
+    const discount = deal === undefined ? body.discount : percentOff(rate, deal);
     const starts = body.starts ?? 0;
     const enabled = body.enabled ?? rows[index]?.enabled ?? true;
     if (
@@ -245,7 +249,7 @@ export async function POST(req: Request) {
       (enabled && expires <= Date.now()) ||
       expires > 8640000000000000
     )
-      return fail("Check the details, HTTPS photo URL and future expiry date.");
+      return fail("Something is missing. Check the photo, prices and end date, then save again.");
     const coordinates =
       body.coordinates ?? (rows[index]?.city === city ? (rows[index]?.coordinates ?? "") : "");
     if (
@@ -278,6 +282,7 @@ export async function POST(req: Request) {
       category,
       image,
       rate,
+      deal,
       discount,
       expires,
     };

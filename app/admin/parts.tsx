@@ -88,6 +88,15 @@ export function SignInAgain() {
   );
 }
 
+/** What to fix in a field, right under it. */
+export function FieldProblem({ id, text }: { id: string; text?: string }) {
+  return text ? (
+    <small id={"problem-" + id} className="field-problem">
+      {text}
+    </small>
+  ) : null;
+}
+
 /** A titled white card that groups a few related fields. */
 export function Group({
   title,

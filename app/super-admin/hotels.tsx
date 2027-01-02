@@ -12,6 +12,10 @@ type HotelRow = {
   logo?: string;
   approved: boolean;
   declined: boolean;
+  /** Has asked to be checked. Missing until the database can record it. */
+  submitted?: boolean;
+  /** Why it was turned down. */
+  reason: string;
   /** Removed under Testers instead, together with its login. */
   tester: boolean;
   review?: { profile?: Omit<Profile, "name" | "logo">; offers: Hotel[] };
@@ -27,6 +31,7 @@ type OfferRow = {
   room: string;
   meal: string;
   rate: number;
+  price: number;
   discount: number;
   phone: string;
   sample: boolean;
@@ -38,7 +43,7 @@ type Data = {
   offers: OfferRow[];
   /** False until the database can record it. */
   canDecline: boolean;
-  /** Whether a newly approved hotel was told by email. */
+  /** Whether a partner was told by email that it was approved or declined. */
   emailed?: boolean;
 };
 const joined = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Asia/Colombo" });
@@ -53,7 +58,10 @@ export default function Hotels({ onWaiting }: { onWaiting: (count: number) => vo
   const [state, setState] = useState("");
   const [asking, setAsking] = useState<Asking>();
   useEffect(() => {
-    if (data) onWaiting(data.hotels.filter((h) => !h.approved && !h.declined).length);
+    if (data)
+      onWaiting(
+        data.hotels.filter((h) => !h.approved && !h.declined && h.submitted !== false).length,
+      );
   }, [data, onWaiting]);
   useEffect(() => {
     const c = new AbortController();
@@ -102,12 +110,16 @@ export default function Hotels({ onWaiting }: { onWaiting: (count: number) => vo
               : " No email was sent, so let them know yourself."),
     );
   }
-  function decline(h: HotelRow, declined: boolean) {
+  function decline(h: HotelRow, declined: boolean, reason = "") {
     setAsking(undefined);
-    void send(
-      { action: "decline", id: h.id, declined },
-      label(h) +
-        (declined ? " declined. They weren’t emailed." : " is waiting for approval again."),
+    void send({ action: "decline", id: h.id, declined, reason }, ({ emailed }) =>
+      !declined
+        ? label(h) + " is waiting for approval again."
+        : label(h) +
+          " declined." +
+          (emailed
+            ? " We’ve emailed them your reason."
+            : " No email was sent, so let them know yourself."),
     );
   }
   function remove(o: OfferRow) {
@@ -134,6 +146,7 @@ export default function Hotels({ onWaiting }: { onWaiting: (count: number) => vo
             .filter(Boolean)
             .join(" · ")}
         </small>
+        {h.declined && h.reason && <small>You asked for: {h.reason}</small>}
       </div>
       {h.approved ? (
         <button
@@ -177,7 +190,9 @@ export default function Hotels({ onWaiting }: { onWaiting: (count: number) => vo
       )}
     </li>
   );
-  const waiting = data?.hotels.filter((h) => !h.approved && !h.declined) ?? [];
+  const open = data?.hotels.filter((h) => !h.approved && !h.declined) ?? [];
+  const waiting = open.filter((h) => h.submitted !== false);
+  const unsent = open.filter((h) => h.submitted === false);
   const declined = data?.hotels.filter((h) => h.declined) ?? [];
   const approved = data?.hotels.filter((h) => h.approved) ?? [];
   const term = query.trim().toLowerCase();
@@ -204,6 +219,15 @@ export default function Hotels({ onWaiting }: { onWaiting: (count: number) => vo
             <ul className="waiting">{waiting.map(row)}</ul>
           ) : (
             <p className="none">You’re up to date. New partners will appear here.</p>
+          )}
+          {unsent.length > 0 && (
+            <>
+              <h2>
+                Still setting up <small>{unsent.length}</small>
+              </h2>
+              <p className="none">They haven’t asked to be checked yet.</p>
+              <ul>{unsent.map(row)}</ul>
+            </>
           )}
           <h2>
             Approved partners <small>{approved.length}</small>
@@ -257,7 +281,7 @@ export default function Hotels({ onWaiting }: { onWaiting: (count: number) => vo
                     {o.name}
                   </strong>
                   <small>
-                    {o.room} · {o.meal} · LKR {money(o.rate)} less {o.discount}%
+                    {o.room} · {o.meal} · LKR {money(o.price)}, {o.discount}% off
                   </small>
                   <small>
                     {[o.kind, o.city, o.hotel !== o.name && o.hotel, o.phone, o.sample && "Sample"]
@@ -288,7 +312,7 @@ export default function Hotels({ onWaiting }: { onWaiting: (count: number) => vo
           name={label(asking.review)}
           close={() => setAsking(undefined)}
           approve={() => approve(asking.review, true)}
-          decline={data?.canDecline ? () => decline(asking.review, true) : undefined}
+          decline={data?.canDecline ? (reason) => decline(asking.review, true, reason) : undefined}
         />
       )}
       {asking && "hotel" in asking && asking.remove && (
@@ -363,8 +387,10 @@ function Review({
   name: string;
   close: () => void;
   approve: () => void;
-  decline?: () => void;
+  decline?: (reason: string) => void;
 }) {
+  const [declining, setDeclining] = useState(false);
+  const [reason, setReason] = useState("");
   const { profile, offers = [] } = hotel.review ?? {};
   const [now] = useState(Date.now);
   const phones = [
@@ -423,19 +449,50 @@ function Review({
           ))}
         </div>
       </div>
-      <div className="ha-choices">
-        <button type="button" onClick={close}>
-          Close
-        </button>
-        {decline && (
-          <button type="button" className="danger" onClick={decline}>
-            Decline
+      {declining && decline ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            decline(reason.trim());
+          }}
+        >
+          <label className="decline-reason">
+            What do they need to change?
+            <textarea
+              required
+              autoFocus
+              rows={3}
+              maxLength={500}
+              placeholder="e.g. Please add your street address and a photo of the room."
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+            />
+            <small>The partner sees this, and can send their business for approval again.</small>
+          </label>
+          <div className="ha-choices">
+            <button type="button" onClick={() => setDeclining(false)}>
+              Back
+            </button>
+            <button className="danger" disabled={!reason.trim()}>
+              Decline partner
+            </button>
+          </div>
+        </form>
+      ) : (
+        <div className="ha-choices">
+          <button type="button" onClick={close}>
+            Close
           </button>
-        )}
-        <button type="button" className="approve" onClick={approve}>
-          Approve
-        </button>
-      </div>
+          {decline && (
+            <button type="button" className="danger" onClick={() => setDeclining(true)}>
+              Decline
+            </button>
+          )}
+          <button type="button" className="approve" onClick={approve}>
+            Approve
+          </button>
+        </div>
+      )}
     </Dialog>
   );
 }

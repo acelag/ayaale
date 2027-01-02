@@ -24,6 +24,7 @@ export default function ProfilePanel({
   signedOut,
   onSignedOut,
   onSave,
+  next,
 }: {
   account: string;
   signedOut: boolean;
@@ -31,6 +32,8 @@ export default function ProfilePanel({
   offers?: Hotel[];
   saved: Profile | null | undefined;
   onSave: (p: Profile) => void;
+  /** Where to go once the profile is saved. */
+  next?: { label: string; act: () => void };
 }) {
   const [draft, set] = useState<Profile>(saved ?? blank);
   const input = useRef<HTMLInputElement>(null);
@@ -46,9 +49,11 @@ export default function ProfilePanel({
   const others = logo ? (offers ?? []).filter((h) => !matchesVenue(draft, h)).length : 0;
   const [notice, notify] = useState("");
   const [busy, saving] = useState(false);
+  const [done, finish] = useState(false);
   function change(patch: Partial<Profile>) {
     set({ ...draft, ...patch });
     notify("");
+    finish(false);
   }
   const [asking, ask] = useState(false);
   // Offers that carry the name and place this profile has now.
@@ -88,6 +93,7 @@ export default function ProfilePanel({
       setUpload(undefined);
       set(result);
       onSave(result);
+      finish(true);
       notify(
         updateOffers
           ? `Business profile and ${mine === 1 ? "1 offer" : mine + " offers"} saved.`
@@ -286,9 +292,15 @@ export default function ProfilePanel({
           ) : (
             <div role="status">{notice || (unsaved && "You have unsaved changes")}</div>
           )}
-          <button className="ha-main" disabled={busy}>
-            {busy ? "Saving…" : "Save profile"}
-          </button>
+          {done && next && !unsaved ? (
+            <button type="button" className="ha-main" onClick={next.act}>
+              {next.label}
+            </button>
+          ) : (
+            <button className="ha-main" disabled={busy}>
+              {busy ? "Saving…" : "Save profile"}
+            </button>
+          )}
         </div>
       </form>
       {asking && saved && (

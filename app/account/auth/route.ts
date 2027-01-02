@@ -13,7 +13,7 @@ import {
 } from "../session";
 import { cookieName } from "../../gate";
 import { emailOwner } from "../../api/hotels/email";
-import { registerHotel } from "../../api/hotels/store";
+import { hotelReviews, registerHotel } from "../../api/hotels/store";
 import { checkTester, testingOpen } from "../../api/testers/store";
 const base = process.env.NEXT_PUBLIC_SUPABASE_URL + "/auth/v1";
 const redirect = (location: string) =>
@@ -53,7 +53,12 @@ async function finish(role: Role, user?: User) {
   if (!user?.email_confirmed_at || !user.email || !/^[a-f0-9-]{36}$/i.test(user.id))
     return fail(role, "expired");
   const { id, email } = user;
-  if (role === "hotel" && (await registerHotel(id, email))) after(() => emailOwner(email));
+  // Ayaale hears about a new partner when it asks to be checked. Until the database can record
+  // that, it hears straight away.
+  if (role === "hotel" && (await registerHotel(id, email)))
+    after(async () => {
+      if (!(await hotelReviews())) await emailOwner(email);
+    });
   if (process.env.NODE_ENV !== "production") {
     try {
       rememberLocalLogin(user);

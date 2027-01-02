@@ -7,7 +7,12 @@ export type HotelAccount = {
   created_at: string;
   /** Only on this computer. The live site asks declinedHotels. */
   declined?: boolean;
+  /** Only on this computer too. The live site asks hotelReviews. */
+  submitted_at?: string | null;
+  decline_reason?: string | null;
 };
+/** How far a partner has got with being checked. */
+export type Review = { submitted: boolean; reason: string };
 // The password login belongs to the site owner, so it never waits for approval.
 export const originalHotel = "original-hotel";
 const file = ".stayday/hotels.json";
@@ -15,12 +20,12 @@ const production = process.env.NODE_ENV === "production";
 export const hotelIdOK = (id: unknown): id is string =>
   typeof id === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(id);
 
-async function db(path: string, body?: object, prefer = "") {
+async function db(path: string, body?: object, prefer = "", method = body ? "POST" : "GET") {
   const key = process.env.SUPABASE_SECRET_KEY,
     url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!key || !url) throw Error("Missing hotel storage");
   const res = await fetch(url + "/rest/v1/" + path, {
-    method: body ? "POST" : "GET",
+    method,
     headers: {
       apikey: key,
       ...(key.startsWith("eyJ") ? { Authorization: "Bearer " + key } : {}),
@@ -99,19 +104,62 @@ export async function declinedHotels(): Promise<Set<string> | null> {
     return null;
   }
 }
-export async function setDeclined(id: string, declined: boolean) {
+/**
+ * Who has asked to be checked, and why anyone was turned down, or null until the database has
+ * the columns for it.
+ */
+export async function hotelReviews(): Promise<Map<string, Review> | null> {
+  try {
+    const rows: Pick<HotelAccount, "id" | "submitted_at" | "decline_reason">[] = production
+      ? await db(
+          "ayaale_hotel_accounts?select=id,submitted_at,decline_reason" +
+            "&or=(submitted_at.not.is.null,decline_reason.not.is.null)",
+        )
+      : await hotelAccounts();
+    return new Map(
+      rows.map((r) => [r.id, { submitted: !!r.submitted_at, reason: r.decline_reason ?? "" }]),
+    );
+  } catch {
+    return null;
+  }
+}
+/** Asks for a partner to be checked. False if it was already asked, or is approved. */
+export async function submitHotel(id: string) {
+  const asked = { submitted_at: new Date().toISOString(), declined: false, decline_reason: null };
+  if (production) {
+    const changed = await db(
+      `ayaale_hotel_accounts?id=eq.${encodeURIComponent(id)}&approved=is.false&submitted_at=is.null`,
+      asked,
+      "",
+      "PATCH",
+    );
+    return Array.isArray(changed) && changed.length > 0;
+  }
+  const rows = await hotelAccounts();
+  const row = rows.find((r) => r.id === id);
+  if (!row || row.approved || row.submitted_at) return false;
+  Object.assign(row, asked);
+  saveLocal(rows);
+  return true;
+}
+/** Turns a registration down, so it can be sent again, or moves it back to waiting. */
+export async function setDeclined(id: string, declined: boolean, reason = "") {
+  const review = {
+    submitted_at: declined ? null : new Date().toISOString(),
+    decline_reason: (declined && reason) || null,
+  };
   if (production) {
     await db(
       "ayaale_hotel_accounts?on_conflict=id",
-      { id, declined },
+      { id, declined, ...((await hotelReviews()) && review) },
       "resolution=merge-duplicates,",
     );
     return;
   }
   const rows = await hotelAccounts();
   const row = rows.find((r) => r.id === id);
-  if (row) row.declined = declined;
-  else rows.unshift({ ...blank(id), declined });
+  if (row) Object.assign(row, { declined, ...review });
+  else rows.unshift({ ...blank(id), declined, ...review });
   saveLocal(rows);
 }
 export async function approvedHotels() {

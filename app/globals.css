@@ -1044,6 +1044,10 @@ button:disabled {
   border-top: 1px solid var(--line);
   padding: 18px 0;
 }
+.contact-fields .field-problem {
+  color: #b42318;
+  font-weight: 600;
+}
 .contact-fields button {
   color: var(--green);
   text-decoration: underline;

@@ -30,13 +30,15 @@ export type Hotel = {
   room: string;
   meal: string;
   rate: number;
+  /** What guests pay, when it was typed in. The discount is worked out from it. */
+  deal?: number;
   discount: number;
   enabled?: boolean;
   starts?: number;
   expires: number;
   image: string;
 };
-export const price = (h: Hotel) => Math.round(h.rate * (100 - h.discount)) / 100;
+export const price = (h: Hotel) => h.deal ?? Math.round(h.rate * (100 - h.discount)) / 100;
 const paths = {
   call: "M5 3h4l2 5-3 2a15 15 0 0 0 6 6l2-3 5 2v4q0 2-3 2A18 18 0 0 1 3 6q0-3 2-3Z",
   chat: "M4 16a9 9 0 1 1 4 4l-5 1Z M8 8l2 3-1 1 3 3 1-1 3 2",

@@ -1,15 +1,49 @@
-import { blankContact, type Contact, initialContact } from "./contact";
+import { useState } from "react";
+import { blankContact, type Contact, contactProblems, initialContact } from "./contact";
 export function ContactFields({
   value = initialContact,
   change,
   optional,
+  checked,
 }: {
   value?: Contact;
   change: (c: Contact) => void;
   /** Numbers may be left out, but not half of them. */
   optional?: boolean;
+  /** Shows what is missing, not only what was typed wrongly. */
+  checked?: boolean;
 }) {
   const required = !optional || !blankContact(value);
+  const [left, setLeft] = useState({ phone: false, whatsapp: false });
+  const problems = required ? contactProblems(value) : {};
+  /** A number is judged once the person has moved on from it. */
+  const box = (key: "phone" | "whatsapp") => {
+    const text = problems[key];
+    const shown = !!text && (checked || (left[key] && !!value[key].trim()));
+    return {
+      input: {
+        required,
+        type: "tel",
+        autoComplete: "tel",
+        maxLength: 30,
+        value: value[key],
+        "data-field": key,
+        "aria-invalid": shown || undefined,
+        "aria-describedby": shown ? "problem-" + key : undefined,
+        onBlur: () => setLeft((l) => ({ ...l, [key]: true })),
+        // An empty box already has the browser's own message.
+        ref: (el: HTMLInputElement | null) =>
+          el?.setCustomValidity(value[key].trim() ? (text ?? "") : ""),
+      },
+      note: shown && (
+        <small id={"problem-" + key} className="field-problem">
+          {text}
+        </small>
+      ),
+    };
+  };
+  const phone = box("phone"),
+    whatsapp = box("whatsapp");
   return (
     <div className="contact-fields wide">
       <label>
@@ -27,26 +61,22 @@ export function ContactFields({
         <label>
           Phone number
           <input
-            required={required}
-            type="tel"
-            maxLength={30}
+            {...phone.input}
             placeholder="0XX XXX XXXX"
-            value={value.phone}
             onChange={(e) => change({ ...value, phone: e.target.value })}
           />
+          {phone.note}
         </label>
       )}
       {value.method !== "phone" && (
         <label>
           WhatsApp number
           <input
-            required={required}
-            type="tel"
-            maxLength={30}
-            placeholder="+94 XX XXX XXXX"
-            value={value.whatsapp}
+            {...whatsapp.input}
+            placeholder="0XX XXX XXXX"
             onChange={(e) => change({ ...value, whatsapp: e.target.value })}
           />
+          {whatsapp.note}
         </label>
       )}
       {value.method === "both" && value.phone && value.phone !== value.whatsapp && (

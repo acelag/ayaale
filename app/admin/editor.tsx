@@ -3,7 +3,9 @@ import AyaaleLogo from "../ayaale-logo";
 import HotelLogo from "../hotel-logo";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import type { Review } from "../api/hotels/store";
 import type { Hotel } from "../card";
+import { blankContact } from "../contact";
 import { matchesVenue, type Profile } from "../hotel-profile";
 import { citiesFor, districtFor } from "../offer-locations";
 import { offerStatus } from "../offer-status";
@@ -13,6 +15,7 @@ import OfferList from "./offer-list";
 import { Dialog, Glyph, MenuButton, SignInAgain, useMenuSize } from "./parts";
 import { copyOf, face, forgetDraft, keepDraft, keptDraft, merge } from "./draft";
 import { hotelMenu } from "./menu";
+import { forgetPhoto, keepPhoto, keptPhoto } from "./photo";
 import ProfilePanel from "./profile";
 
 const blank: Hotel = {
@@ -59,6 +62,7 @@ export default function Editor({
   initialProfile,
   waiting,
   declined,
+  review: reviewed,
   emailed,
   smallMenu,
 }: {
@@ -67,6 +71,8 @@ export default function Editor({
   waiting: boolean;
   /** Turned down by a Super Admin. Its offers stay hidden, as when waiting. */
   declined: boolean;
+  /** How far it has got with being checked. Missing when that can’t be recorded, or is over. */
+  review?: Review;
   /** Where the news of its approval goes, if emails are set up. */
   emailed?: string | null;
   smallMenu: boolean;
@@ -82,22 +88,48 @@ export default function Editor({
   const [notice, setNotice] = useState<{ text: string; bad?: boolean }>();
   const [formError, setFormError] = useState("");
   const [asking, setAsking] = useState<Asking>();
-  const unsaved = !!photo || JSON.stringify(draft) !== JSON.stringify(edit.saved);
-  const written = JSON.stringify(draft) !== JSON.stringify(edit.saved);
+  const [photoKept, setPhotoKept] = useState(false);
+  // While the photo of an unfinished offer is being fetched from this browser.
+  const [restoring, setRestoring] = useState(false);
+  const [review, setReview] = useState(reviewed);
+  const unsaved = !!photo || restoring || JSON.stringify(draft) !== JSON.stringify(edit.saved);
   const [ready, setReady] = useState(false);
   useEffect(() => {
     if (!ready) return;
-    const keep = () => keepDraft(account, { draft, before: face(edit.saved), photo: !!photo });
-    if (written) keep();
-    else forgetDraft(account);
-    if (!unsaved) return;
-    // A photo can't be kept, so only then, or if the browser keeps nothing, is there a warning.
+    const keep = () =>
+      keepDraft(account, { draft, before: face(edit.saved), photo: !!photo || restoring });
+    if (!unsaved) return forgetDraft(account);
+    keep();
+    // There is only a warning when the browser can't keep everything.
     const warn = (e: BeforeUnloadEvent) => {
-      if (photo || !keep()) e.preventDefault();
+      if ((photo && !photoKept) || !keep()) e.preventDefault();
     };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [account, ready, written, unsaved, draft, edit.saved, photo]);
+  }, [account, ready, unsaved, draft, edit.saved, photo, photoKept, restoring]);
+  useEffect(() => {
+    if (!ready || restoring) return;
+    if (!photo) return void forgetPhoto(account);
+    let active = true;
+    void keepPhoto(account, photo.file).then((ok) => active && setPhotoKept(ok));
+    return () => {
+      active = false;
+      setPhotoKept(false);
+    };
+  }, [account, ready, photo, restoring]);
+  useEffect(() => {
+    if (!restoring) return;
+    let active = true;
+    void keptPhoto(account).then((file) => {
+      if (!active) return;
+      setRestoring(false);
+      if (file) setPhoto({ file, url: URL.createObjectURL(file) });
+      else setNotice({ text: "We kept your unfinished offer. Please choose the photo again." });
+    });
+    return () => {
+      active = false;
+    };
+  }, [account, restoring]);
 
   const [page, routeId = ""] = route.split("=");
   const view = page === "offer" || page === "profile" ? page : "offers";
@@ -106,6 +138,7 @@ export default function Editor({
     setEdit({ key: edit.key + 1, saved });
     setDraft(saved);
     setPhoto(undefined);
+    setRestoring(false);
     setFormError("");
   }
   /** Brings back an offer that was still being written, such as before a refresh. */
@@ -124,9 +157,9 @@ export default function Editor({
       text:
         "We kept your unfinished " +
         (h ? "changes." : "offer.") +
-        (changed ? " The offer was also changed elsewhere, so check it before saving." : "") +
-        (kept.photo ? " Please choose the photo again." : ""),
+        (changed ? " The offer was also changed elsewhere, so check it before saving." : ""),
     });
+    setRestoring(kept.photo);
     return true;
   }
   /** Starts a new offer from an existing one. */
@@ -247,7 +280,9 @@ export default function Editor({
             : offerStatus(draft, now) === "Scheduled"
               ? " is scheduled."
               : waiting
-                ? " is saved. Guests will see it once your business is approved."
+                ? review && !review.submitted
+                  ? " is saved. Send your business for approval when you’re ready."
+                  : " is saved. Guests will see it once your business is approved."
                 : draft.id
                   ? " is updated."
                   : " is live."),
@@ -293,14 +328,53 @@ export default function Editor({
     }
   }
   function profileSaved(p: Profile) {
-    // An offer still being written moves with the hotel too.
-    if (!draft.id && profile && unsaved && matchesVenue(profile, draft)) {
-      const place = { name: p.name, city: p.city, district: p.district };
-      setEdit({ ...edit, saved: { ...edit.saved, ...place } });
-      setDraft({ ...draft, ...place });
+    // An offer still being written gets the place and numbers it hasn't been given yet, and
+    // moves with the business if it had the old ones.
+    if (!draft.id) {
+      const saved = fresh(p, hotels);
+      const { name, city, district } = saved;
+      const empty = !draft.name.trim() && !draft.city.trim();
+      const same = !!profile && matchesVenue(profile, draft);
+      const number = draft.contact;
+      const numberless =
+        !number ||
+        blankContact(number) ||
+        JSON.stringify(number) === JSON.stringify(profile?.contact);
+      setEdit({ key: edit.key + 1, saved });
+      setDraft(
+        unsaved
+          ? {
+              ...draft,
+              ...((empty || same) && { name, city, district }),
+              ...(same && city !== draft.city && { coordinates: "" }),
+              ...(numberless && { contact: saved.contact }),
+              category: draft.category || saved.category,
+            }
+          : saved,
+      );
     }
     setProfile(p);
     reload();
+  }
+  /** Asks Ayaale to check the business. */
+  async function sendForApproval() {
+    setBusy(true);
+    setNotice(undefined);
+    try {
+      const res = await fetch("/api/hotel-approval", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ account }),
+      });
+      if (res.status === 401) return setSignedOut(true);
+      if (!res.ok) return setNotice({ text: String((await res.json()).message), bad: true });
+      setReview({ submitted: true, reason: "" });
+      window.scrollTo({ top: 0, behavior: "instant" });
+    } catch {
+      setNotice({ text: "Could not send it. Check your connection and try again.", bad: true });
+    } finally {
+      setBusy(false);
+    }
   }
   const close = () => setAsking(undefined);
   const tabs = [
@@ -308,10 +382,16 @@ export default function Editor({
     { id: "offer", label: "New offer", icon: "add", act: () => open() },
     { id: "profile", label: "Business profile", icon: "hotel", act: () => go("profile") },
   ] as const;
+  const started = !!hotels?.some((h) => !h.sample);
+  const unsent = waiting && !!review && !review.submitted;
+  const refused = waiting && declined && !review?.submitted;
+  const sendable = unsent && !!profile && started;
   const steps = [
     { done: !!profile, label: "Fill in your business profile", act: () => go("profile") },
-    { done: !!hotels?.some((h) => !h.sample), label: "Add your first offer", act: () => open() },
+    { done: started, label: "Add your first offer", act: () => open() },
+    ...(unsent ? [{ done: false, label: "Send for approval", act: undefined }] : []),
   ];
+  const toApprove = refused ? "Not approved" : unsent ? "Not live yet" : "Awaiting approval";
   return (
     <div className="ha-shell" data-view={view} data-menu={small ? "small" : undefined}>
       <div className="ha-rail">
@@ -356,17 +436,29 @@ export default function Editor({
         </div>
       </div>
       <main>
-        {waiting && (
+        {/* While an offer is being written, only bad news is worth the room. */}
+        {waiting && (refused || (view !== "offer" && !(sendable && view === "offers"))) && (
           <p role="status" className="ha-note">
-            {declined ? (
+            {refused ? (
               <>
-                <strong>Your business hasn’t been approved.</strong> Guests can’t see your offers on
-                Ayaale.
+                <strong>Your business hasn’t been approved yet.</strong>{" "}
+                {review?.reason && "What Ayaale needs: " + review.reason + " "}
+                {review
+                  ? "Make the changes, then send it for approval again."
+                  : "Guests can’t see your offers on Ayaale."}
+              </>
+            ) : unsent ? (
+              <>
+                <strong>Only you can see this so far.</strong> Set up your business, then send it to
+                Ayaale for approval.
               </>
             ) : (
               <>
-                <strong>Waiting for Ayaale’s approval.</strong> You can set up your profile and
-                offers now. Guests will see them once your business is approved.
+                <strong>
+                  {review ? "Sent to Ayaale for approval." : "Waiting for Ayaale’s approval."}
+                </strong>{" "}
+                You can keep changing your profile and offers. Guests will see them once your
+                business is approved.
                 {emailed && " We’ll email " + emailed + " when it is."}
               </>
             )}
@@ -415,7 +507,21 @@ export default function Editor({
               <button onClick={() => setAsking({ kind: "discard", leave: true })}>Discard</button>
             </div>
           )}
-          {hotels && profile !== undefined && steps.some((s) => !s.done) && (
+          {sendable && (
+            <section className="ha-card ha-ready">
+              <div>
+                <h2>{refused ? "Changed what was needed?" : "You’re ready for approval"}</h2>
+                <p>
+                  Only you can see this so far. Ayaale checks each new business before guests can.
+                  {emailed && " We’ll email " + emailed + " with the answer."}
+                </p>
+              </div>
+              <button className="ha-main" disabled={busy} onClick={() => void sendForApproval()}>
+                {refused ? "Send again" : "Send for approval"}
+              </button>
+            </section>
+          )}
+          {!sendable && hotels && profile !== undefined && steps.some((s) => !s.done) && (
             <section className="ha-card ha-steps">
               <h2>Get started</h2>
               <ol>
@@ -427,8 +533,10 @@ export default function Editor({
                         {s.label}
                         <span className="sr-only">, done</span>
                       </>
-                    ) : (
+                    ) : s.act ? (
                       <button onClick={s.act}>{s.label}</button>
+                    ) : (
+                      s.label
                     )}
                   </li>
                 ))}
@@ -440,8 +548,7 @@ export default function Editor({
               profile={profile}
               hotels={hotels}
               now={now}
-              waiting={waiting}
-              declined={declined}
+              waiting={waiting ? toApprove : undefined}
               busy={busy}
               onAdd={() => open()}
               onEdit={open}
@@ -484,6 +591,7 @@ export default function Editor({
             unsaved={unsaved}
             error={signedOut ? <SignInAgain /> : formError && <p role="alert">{formError}</p>}
             onSave={() => void save()}
+            onProfile={() => go("profile")}
             onCancel={() => (unsaved ? setAsking({ kind: "discard", leave: true }) : go("offers"))}
           />
         </div>
@@ -505,6 +613,15 @@ export default function Editor({
             signedOut={signedOut}
             onSignedOut={() => setSignedOut(true)}
             onSave={profileSaved}
+            next={
+              unsaved && !draft.id
+                ? { label: "Continue your offer", act: () => go("offer") }
+                : !started
+                  ? { label: "Add your first offer", act: () => open() }
+                  : sendable
+                    ? { label: "Next: approval", act: () => go("offers") }
+                    : undefined
+            }
           />
           {account !== "original-hotel" && (
             <p className="ha-account">

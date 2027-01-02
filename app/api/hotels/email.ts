@@ -13,6 +13,27 @@ export const registeredEmail = (email: string): Email => ({
   button: "Review partners",
   link: site + "/super-admin#hotels",
 });
+export const submittedEmail = (email: string, name: string, offers: number): Email => ({
+  subject: (name || "A new partner") + " is ready for you to check",
+  lines: [
+    `${name || "A new partner"} (${email}) has finished setting up on Ayaale, with ` +
+      (offers === 1 ? "1 offer." : offers + " offers."),
+    "Guests won’t see anything until you approve them.",
+  ],
+  button: "Review partners",
+  link: site + "/super-admin#hotels",
+});
+export const declinedEmail = (name: string, reason: string): Email => ({
+  subject: "Your business needs a change before we can approve it",
+  lines: [
+    `Thank you for adding ${name || "your business"} to Ayaale. We can’t approve it yet.`,
+    ...(reason ? ["What we need: " + reason] : []),
+    "Make the changes in Partner Admin, then send it for approval again.",
+    "Any questions? Just reply to this email.",
+  ],
+  button: "Open Partner Admin",
+  link: site + "/admin",
+});
 export const approvedEmail = (name: string, live: number): Email => ({
   subject: "Your business is approved on Ayaale",
   lines: [
@@ -74,5 +95,9 @@ async function send(hotel: string, recipient: "owner" | "hotel", email: Email) {
   }
 }
 export const emailOwner = (hotel: string) => send(hotel, "owner", registeredEmail(hotel));
+export const emailSubmitted = (hotel: string, name: string, offers: number) =>
+  send(hotel, "owner", submittedEmail(hotel, name, offers));
+export const emailDeclined = (to: string, name: string, reason: string) =>
+  send(to, "hotel", declinedEmail(name, reason));
 export const emailApproved = (to: string, name: string, live: number) =>
   send(to, "hotel", approvedEmail(name, live));

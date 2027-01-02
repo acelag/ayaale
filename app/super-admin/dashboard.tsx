@@ -139,9 +139,11 @@ export default function Dashboard(props: Props) {
       .then(async (res) => {
         if (!res.ok) return;
         const { hotels } = (await res.json()) as {
-          hotels: { approved: boolean; declined: boolean }[];
+          hotels: { approved: boolean; declined: boolean; submitted?: boolean }[];
         };
-        setWaiting(hotels.filter((h) => !h.approved && !h.declined).length);
+        setWaiting(
+          hotels.filter((h) => !h.approved && !h.declined && h.submitted !== false).length,
+        );
       })
       // The Hotels page explains any problem.
       .catch(() => {});

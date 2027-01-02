@@ -163,3 +163,26 @@
   gap: 16px;
   margin-top: 12px;
 }
+.decline-reason {
+  display: grid;
+  gap: 6px;
+  margin-top: 16px;
+  font-weight: 600;
+}
+.decline-reason textarea {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid #8fa39a;
+  border-radius: 10px;
+  background: white;
+  font-size: 16px;
+  font-weight: 400;
+}
+.decline-reason small {
+  color: var(--muted);
+  font-weight: 400;
+}
+/* Leaves room for the reason and its buttons. */
+.review-hotel:has(+ form) {
+  max-height: 34dvh;
+}
