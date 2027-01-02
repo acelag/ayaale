@@ -173,7 +173,9 @@ const sections: Section[] = [
               <th scope="row">Needed to sign in</th>
               <td>
                 Cookies that keep you signed in, for up to 24 hours for travellers and 8 hours for
-                partners. Another lasts up to one hour while you wait for your sign-in email. A
+                partners. If you choose Remember me, this extends to 30 days for travellers or
+                7 days for partners. An email verification cookie lasts up to one hour and password
+                setup cookies last up to ten minutes. A
                 preview PIN is also remembered for up to 24 hours.
               </td>
             </tr>
@@ -253,7 +255,7 @@ const sections: Section[] = [
     title: "Keeping it safe",
     body: (
       <p>
-        Connections to the site are encrypted, sign-in doesn’t use a password, and only our server
+        Connections to the site are encrypted, Supabase handles password verification, and only our server
         can read the database directly. No website can promise perfect security. If something goes
         wrong that puts you at risk, we will tell you and the authorities as the law requires.
       </p>
