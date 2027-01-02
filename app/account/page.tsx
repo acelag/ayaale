@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { member, startedFlow } from "./session";
+import SignInIcon from "./sign-in-icon";
+import SignInForm from "./sign-in-form";
+import { member, startedFlow, setupCookie, verified } from "./session";
 import Forget from "./forget";
 import { messages } from "./messages";
 import SignInFrame from "./sign-in-frame";
@@ -11,9 +13,15 @@ export const metadata = { title: "Account | Ayaale", robots: { index: false, fol
 export default async function Account({
   searchParams,
 }: {
-  searchParams: Promise<{ role?: string; status?: string; test?: string; new?: string }>;
+  searchParams: Promise<{
+    role?: string;
+    status?: string;
+    test?: string;
+    new?: string;
+    mode?: string;
+  }>;
 }) {
-  const { role, status, test, new: fresh } = await searchParams;
+  const { role, status, test, new: fresh, mode } = await searchParams;
   if (test === "1" && status !== "closed" && (await testingOpen()))
     return <TestSignIn message={status && messages[status]} />;
   // Signed-in people see their account, unless they came to sign in another way.
@@ -34,51 +42,34 @@ export default async function Account({
       />
     );
   const hotel = role === "hotel";
+  const accountRole = hotel ? "hotel" : "traveller";
+  const base = "/account?role=" + accountRole;
   const flow = ["sent", "wrong"].includes(status ?? "") ? await startedFlow() : null;
-  const email = flow?.email;
-  const roleField = <input type="hidden" name="role" value={hotel ? "hotel" : "traveller"} />;
-  const ways = (
-    <>
-      <form method="post" action="/account/auth">
-        {roleField}
-        <button name="provider" value="google" formNoValidate>
-          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              fill="#4285F4"
-              d="M22.6 12.2c0-.8-.1-1.6-.2-2.2H12v4.2h6a5 5 0 0 1-2.2 3.4v2.8h3.6c2.1-2 3.2-4.8 3.2-8.2Z"
-            />
-            <path
-              fill="#34A853"
-              d="M12 23c3 0 5.6-1 7.4-2.6l-3.6-2.8A6.6 6.6 0 0 1 5.7 14H2v2.9A11 11 0 0 0 12 23Z"
-            />
-            <path fill="#FBBC05" d="M5.7 14a7 7 0 0 1 0-4H2a11 11 0 0 0 0 7Z" />
-            <path
-              fill="#EA4335"
-              d="M12 5.4c1.7 0 3.2.6 4.4 1.7l3.2-3.2A11 11 0 0 0 2 7l3.7 3A6.6 6.6 0 0 1 12 5.4Z"
-            />
-          </svg>
-          Continue with Google
-        </button>
-      </form>
-      <div className="divider">or</div>
-      <form method="post" action="/account/auth">
-        {roleField}
-        <label htmlFor="address">Email address</label>
-        <input
-          id="address"
-          name="email"
-          autoComplete="email"
-          type="email"
-          placeholder="you@example.com"
-          maxLength={254}
-          required
-        />
-        <button className="email" name="provider" value="email">
-          {email ? "Send a new email" : "Email me a sign-in code"}
-        </button>
-      </form>
-    </>
-  );
+  const email = flow?.role === accountRole ? flow.email : "";
+  const setup =
+    ["choose", "weak", "mismatch"].includes(status ?? "") &&
+    (await verified(setupCookie))?.role === accountRole;
+  const register = fresh === "1";
+  const recover = mode === "recover";
+  const codeOnly = mode === "code";
+
+  const roleField = <input type="hidden" name="role" value={accountRole} />;
+  const intent = register ? "register" : recover ? "recover" : codeOnly ? "email" : "password";
+  const heading = email
+    ? "Check your email"
+    : setup
+      ? "Choose a password"
+      : register
+        ? hotel
+          ? "Register your business"
+          : "Create an account"
+        : recover
+          ? "Set or reset your password"
+          : codeOnly
+            ? "Sign in with a code"
+            : hotel
+              ? "Partner portal"
+              : "Welcome back";
   return (
     <SignInFrame
       title={
@@ -86,14 +77,14 @@ export default async function Account({
           ? "Your island is waiting."
           : fresh
             ? "Put your business on the map."
-            : "Good to see you again."
+            : "Your business on Ayaale."
       }
       about={
         !hotel
           ? "Plan a trip, save the offers you love and pick up where you left off, on any device."
           : fresh
             ? "For hotels, villas, resorts, restaurants and day-out venues. Start with a free account, then add your details. We check each business before guests can see its offers."
-            : "Add offers, see how many guests view them and keep your details up to date."
+            : "Manage your offers, track guest interest and update your business profile."
       }
       back={
         hotel
@@ -104,22 +95,19 @@ export default async function Account({
     >
       {status === "deleted" && <Forget />}
       <nav className="si-who" aria-label="Who is signing in">
-        <Link href="/account" aria-current={hotel ? undefined : "page"}>
-          Traveller
+        <Link href="/account?role=traveller" aria-current={hotel ? undefined : "page"}>
+          <SignInIcon name="traveller" /> Traveller
         </Link>
         <Link href="/account?role=hotel" aria-current={hotel ? "page" : undefined}>
-          Partner
+          <SignInIcon name="partner" /> Partner
         </Link>
       </nav>
-      <h2>
-        {email
-          ? "Check your email"
-          : hotel && fresh
-            ? "Create your account"
-            : "Sign in or create an account"}
-      </h2>
+      <h2>{heading}</h2>
       {status && Object.hasOwn(messages, status) && messages[status] && (
-        <div className="message" role="status">
+        <div
+          className="message"
+          role={status === "deleted" || status === "kept" ? "status" : "alert"}
+        >
           {messages[status]}
           {status === "elsewhere" && !hotel && (
             <>
@@ -127,6 +115,11 @@ export default async function Account({
               <Link href="/account?role=hotel&status=elsewhere">I’m a partner</Link>
             </>
           )}
+        </div>
+      )}
+      {status === "choose" && !setup && (
+        <div className="message" role="status">
+          Your password setup has expired. Choose “Set or reset password” to try again.
         </div>
       )}
       {status === "sent" && !email && (
@@ -137,7 +130,13 @@ export default async function Account({
       {email && (
         <form method="post" action="/account/auth" className="code">
           {roleField}
-          <label htmlFor="code">Code from the email</label>
+          <p className="si-help">
+            {flow?.intent === "recover"
+              ? "If you have an account, we sent a code to "
+              : "We sent a code to "}
+            <strong>{email}</strong>. Enter it here or open the email link in this browser.
+          </p>
+          <label htmlFor="code">Verification code</label>
           <input
             id="code"
             name="code"
@@ -150,27 +149,26 @@ export default async function Account({
             required
           />
           <button className="email" name="provider" value="code">
-            Sign in
+            {flow?.intent === "email" ? "Sign in" : "Verify email"}
           </button>
-          <p>
-            Sent to <strong>{email}</strong>. It works for one hour. No code in the email? Open its
-            link in this browser instead.
-          </p>
         </form>
       )}
       {email ? (
-        <details className="si-again">
-          <summary>No email? Try again or use Google</summary>
-          {ways}
-        </details>
+        <Link
+          className="si-return"
+          href={
+            base +
+            (flow?.intent === "register"
+              ? "&new=1"
+              : flow?.intent === "recover"
+                ? "&mode=recover"
+                : "&mode=code")
+          }
+        >
+          Change email or request a new code
+        </Link>
       ) : (
-        <>
-          {ways}
-          <p className="si-note">
-            No password needed. New accounts are created when you verify your email.
-            {!hotel && " Trips you made as a guest stay in this browser until you import them."}
-          </p>
-        </>
+        <SignInForm key={accountRole} role={accountRole} intent={setup ? "set" : intent} />
       )}
     </SignInFrame>
   );

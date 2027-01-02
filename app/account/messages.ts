@@ -1,8 +1,14 @@
 /** What to say after coming back from a form, by the status in the address. */
 export const messages: Record<string, string> = {
   sent: "",
+  credentials: "The email or password didn’t match. Try again or request a sign-in code.",
+  partner: "Use your business email to sign in to the Partner Portal.",
+  verifyAgain: "Please sign in again before deleting your account.",
+  weak: "Use at least 15 characters and no more than 72 bytes. Some characters use multiple bytes.",
+  mismatch: "The passwords didn’t match. Enter them again.",
+  rejected: "That password couldn’t be saved. Request another code and try a different password.",
   wrong: "That code didn’t work. Check it, or ask for a new email below.",
-  tries: "Too many tries. Wait ten minutes, then ask for a new email.",
+  tries: "Too many tries. Wait ten minutes and try again.",
   elsewhere:
     "That link only works in the browser that asked for it, and only once. Ask for a new email here and finish in this browser.",
   google: "Google sign-in is not enabled yet. Continue with email instead.",

@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { rememberLocalLogin } from "../../api/users/directory";
 import { after, NextResponse } from "next/server";
 import { createHash, randomBytes } from "node:crypto";
@@ -5,6 +6,9 @@ import {
   accountCookie,
   flowCookie,
   flowValue,
+  setupCookie,
+  verified,
+  endDevice,
   options,
   sign,
   startedFlow,
@@ -14,7 +18,8 @@ import {
 import { cookieName } from "../../gate";
 import { emailOwner } from "../../api/hotels/email";
 import { hotelReviews, registerHotel } from "../../api/hotels/store";
-import { checkTester, testingOpen } from "../../api/testers/store";
+import { issue, device, revokeAll } from "../devices";
+import { checkTester, testingOpen, isTesterEmail } from "../../api/testers/store";
 const base = process.env.NEXT_PUBLIC_SUPABASE_URL + "/auth/v1";
 const redirect = (location: string) =>
   new NextResponse(null, {
@@ -49,8 +54,13 @@ function tooMany(key: string, most: number) {
   return n > most;
 }
 type User = { id: string; email?: string; email_confirmed_at?: string };
-async function finish(role: Role, user?: User) {
-  if (!user?.email_confirmed_at || !user.email || !/^[a-f0-9-]{36}$/i.test(user.id))
+async function finish(role: Role, user?: User, remember = false) {
+  if (
+    !user?.email_confirmed_at ||
+    !user.email ||
+    isTesterEmail(user.email.toLowerCase()) ||
+    !/^[a-f0-9-]{36}$/i.test(user.id)
+  )
     return fail(role, "expired");
   const { id, email } = user;
   // Ayaale hears about a new partner when it asks to be checked. Until the database can record
@@ -67,10 +77,17 @@ async function finish(role: Role, user?: User) {
     }
   }
   const res = redirect(role === "hotel" ? "/admin" : "/trips");
-  const ttl = role === "hotel" ? 28800 : 86400;
+  const ttl = remember ? (role === "hotel" ? 7 : 30) * 86400 : role === "hotel" ? 28800 : 86400;
+  await endDevice();
+  const key = await issue(id, ttl);
+  res.cookies.set("ayaale-password-proof", "", { ...options, path: "/account/auth", maxAge: 0 });
+  res.cookies.delete(setupCookie);
   res.cookies.delete(flowCookie);
   res.cookies.delete(cookieName("hotel"));
-  res.cookies.set(accountCookie, sign(accountCookie, role, id, ttl), { ...options, maxAge: ttl });
+  res.cookies.set(accountCookie, sign(accountCookie, role, [id, key, Date.now()].join("~"), ttl), {
+    ...options,
+    maxAge: ttl,
+  });
   return res;
 }
 /**
@@ -148,9 +165,81 @@ async function finishGoogle(req: Request, answer: URLSearchParams) {
       console.error("Google sign-in not accepted by Supabase", response.status);
       return fail(flow.role, "offline");
     }
-    return await finish(flow.role, (await response.json()).user);
+    return await complete(flow, await response.json());
   } catch {
     return fail(flow.role, "offline");
+  }
+}
+type Flow = NonNullable<Awaited<ReturnType<typeof startedFlow>>>;
+async function complete(flow: Flow, result: { user?: User; access_token?: string }) {
+  const { role, intent, remember } = flow;
+  if (intent !== "register" && intent !== "recover") return finish(role, result.user, remember);
+  const user = result.user;
+  if (
+    !user?.email_confirmed_at ||
+    !user.email ||
+    user.email.toLowerCase() !== flow.email ||
+    isTesterEmail(flow.email) ||
+    !/^[a-f0-9-]{36}$/i.test(user.id) ||
+    !result.access_token
+  )
+    return fail(role, "expired");
+  const key = await issue(user.id, 600);
+  const res = fail(role, "choose");
+  res.cookies.delete(flowCookie);
+  res.cookies.set(
+    setupCookie,
+    sign(
+      setupCookie,
+      role,
+      [
+        user.id,
+        key,
+        remember ? "1" : "0",
+        createHash("sha256").update(result.access_token).digest("hex"),
+      ].join("~"),
+      600,
+    ),
+    { ...options, maxAge: 600 },
+  );
+  // Keep the user's short-lived Supabase authorization out of page data and the database.
+  res.cookies.set("ayaale-password-proof", result.access_token, {
+    ...options,
+    path: "/account/auth",
+    maxAge: 600,
+  });
+  return res;
+}
+async function setPassword(form: FormData, role: Role) {
+  const setup = await verified(setupCookie);
+  const token = (await cookies()).get("ayaale-password-proof")?.value;
+  if (!setup || !token || setup.role !== role) return fail(role, "expired");
+  const [id, key, remember, binding] = setup.value.split("~");
+  if (createHash("sha256").update(token).digest("hex") !== binding) return fail(role, "expired");
+  const password = String(form.get("password") ?? "");
+  if ([...password].length < 15 || Buffer.byteLength(password) > 72) return fail(role, "weak");
+  if (password !== form.get("confirm")) return fail(role, "mismatch");
+  try {
+    if (!(await device(id, key, true))) return fail(role, "expired");
+    const response = await fetch(base + "/user", {
+      method: "PUT",
+      headers: {
+        apikey: process.env.SUPABASE_SECRET_KEY!,
+        Authorization: "Bearer " + token,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ password }),
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) return fail(role, "rejected");
+    const user = await response.json();
+    if (user.id !== id) return fail(role, "expired");
+    await revokeAll(id);
+    return await finish(role, user, remember === "1");
+  } catch {
+    return fail(role, "offline");
   }
 }
 /** Signs in someone testing the site, with the username and password from Super Admin. */
@@ -163,6 +252,8 @@ async function signInTester(username: string, password: string, ip: string) {
     if (!tester) return back("login");
     const res = redirect(tester.role === "hotel" ? "/admin" : "/");
     const ttl = 28800;
+    await endDevice();
+    res.cookies.delete(setupCookie);
     res.cookies.delete(flowCookie);
     res.cookies.delete(cookieName("hotel"));
     res.cookies.set(accountCookie, sign(accountCookie, tester.role, tester.id + testerMark, ttl), {
@@ -182,7 +273,7 @@ async function checkCode(role: Role, code: string) {
   if (tooMany("code " + flow.email, 8)) return fail(flow.role, "tries");
   try {
     const response = await auth("/verify", { type: "email", email: flow.email, token: code });
-    if (response.ok) return await finish(flow.role, (await response.json()).user);
+    if (response.ok) return await complete(flow, await response.json());
     return fail(flow.role, response.status >= 500 ? "offline" : "wrong");
   } catch {
     return fail(flow.role, "offline");
@@ -205,6 +296,40 @@ export async function POST(req: Request) {
   const form = await req.formData();
   const role = form.get("role") === "hotel" ? "hotel" : "traveller";
   const provider = form.get("provider");
+  const remember = form.get("remember") === "yes";
+  if (provider === "set") return setPassword(form, role);
+  if (provider === "google" && role === "hotel") return fail(role, "partner");
+  if (provider === "password") {
+    const email = String(form.get("email") ?? "")
+      .trim()
+      .toLowerCase();
+    const password = String(form.get("password") ?? "");
+    if (
+      !password ||
+      password.length > 256 ||
+      email.length > 254 ||
+      !/^\S+@\S+\.\S+$/.test(email) ||
+      isTesterEmail(email)
+    )
+      return fail(role, "credentials");
+    const ip = req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "local";
+    if (tooMany("password-ip " + ip, 40) || tooMany("password " + email, 8))
+      return fail(role, "tries");
+    try {
+      const result = await auth("/token?grant_type=password", { email, password });
+      if (!result.ok)
+        return fail(
+          role,
+          result.status === 429 ? "limit" : result.status >= 500 ? "offline" : "credentials",
+        );
+      const { user } = await result.json();
+      if (!user?.email_confirmed_at) return fail(role, "credentials");
+      attempts.delete("password " + email);
+      return await finish(role, user, remember);
+    } catch {
+      return fail(role, "offline");
+    }
+  }
   if (provider === "test")
     return signInTester(
       String(form.get("username") || "")
@@ -239,29 +364,41 @@ export async function POST(req: Request) {
       return fail(role, "offline");
     }
     res = redirect(base + "/authorize?" + params);
-  } else if (provider === "email") {
+  } else if (provider === "email" || provider === "register" || provider === "recover") {
     const email = String(form.get("email") || "")
       .trim()
       .toLowerCase();
-    if (email.length > 254 || !/^\S+@\S+\.\S+$/.test(email)) return fail(role, "email");
+    if (isTesterEmail(email) || email.length > 254 || !/^\S+@\S+\.\S+$/.test(email))
+      return fail(role, "email");
     const ip = req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "local";
     if (tooMany("send " + ip, 6)) return fail(role, "limit");
     try {
       const result = await auth(
         "/otp?redirect_to=" + encodeURIComponent(origin + "/account/auth"),
-        { email, create_user: true, code_challenge: challenge, code_challenge_method: "s256" },
+        {
+          email,
+          create_user: provider !== "recover",
+          code_challenge: challenge,
+          code_challenge_method: "s256",
+        },
       );
-      if (!result.ok) return fail(role, result.status === 429 ? "limit" : "delivery");
+      if (!result.ok && !(provider === "recover" && [400, 422].includes(result.status)))
+        return fail(role, result.status === 429 ? "limit" : "delivery");
     } catch {
       return fail(role, "offline");
     }
     sentTo = email;
     res = fail(role, "sent");
   } else return new Response(null, { status: 400 });
-  res.cookies.set(flowCookie, sign(flowCookie, role, flowValue(verifier, sentTo), 3600), {
-    ...options,
-    maxAge: 3600,
-  });
+  res.cookies.delete(setupCookie);
+  res.cookies.set(
+    flowCookie,
+    sign(flowCookie, role, flowValue(verifier, sentTo, String(provider), remember), 3600),
+    {
+      ...options,
+      maxAge: 3600,
+    },
+  );
   return res;
 }
 export async function GET(req: Request) {
@@ -279,7 +416,7 @@ export async function GET(req: Request) {
       code_verifier: flow.verifier,
     });
     if (!response.ok) return fail(flow.role, "expired");
-    return await finish(flow.role, (await response.json()).user);
+    return await complete(flow, await response.json());
   } catch {
     return fail(flow.role, "offline");
   }

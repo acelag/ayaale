@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { deleteAccount } from "../../api/account/store";
-import { accountCookie, flowCookie, member } from "../session";
+import { accountCookie, flowCookie, setupCookie, recentlySignedIn, member } from "../session";
 
 const go = (status: string) =>
   new NextResponse(null, {
@@ -18,6 +18,7 @@ export async function POST(req: Request) {
     return new Response(null, { status: 403 });
   const user = await member();
   if (!user) return go("expired");
+  if (!(await recentlySignedIn())) return go("verifyAgain&role=" + user.role);
   const typed = String((await req.formData()).get("confirm") ?? "");
   if (typed.trim().toLowerCase() !== "delete") return go("unconfirmed");
   try {
@@ -29,5 +30,6 @@ export async function POST(req: Request) {
   const res = go("deleted");
   res.cookies.delete(accountCookie);
   res.cookies.delete(flowCookie);
+  res.cookies.delete(setupCookie);
   return res;
 }

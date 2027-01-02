@@ -4,7 +4,14 @@ import { validBanners } from "../banners";
 import { validProgress } from "../roadmap";
 import { saveSeo, saveBanners, saveProgress } from "../gate";
 import { localHost, localTesting, previewToken } from "../local-testing";
-import { accountCookie, flowCookie, sign, options } from "../account/session";
+import {
+  endDevice,
+  setupCookie,
+  accountCookie,
+  flowCookie,
+  sign,
+  options,
+} from "../account/session";
 import { saveSnowfall } from "../gate";
 import { NextResponse } from "next/server";
 import { hash, matches, token, settings, session, saveSettings, cookieName } from "../gate";
@@ -55,7 +62,17 @@ export async function POST(req: Request) {
     }
   }
   if (action === "logout" || (localTesting && action === "lock-site")) {
-    const res = go("/");
+    let res = go("/");
+    try {
+      await endDevice();
+    } catch {
+      res = new NextResponse(
+        "Signed out in this browser. We could not revoke the server session. Reset your password to sign out on all devices.",
+        { status: 503 },
+      );
+    }
+    res.cookies.set("ayaale-password-proof", "", { ...options, path: "/account/auth", maxAge: 0 });
+    res.cookies.delete(setupCookie);
     res.cookies.delete(accountCookie);
     res.cookies.delete(flowCookie);
     if (!localTesting || action === "lock-site") res.cookies.delete(cookieName("guest"));

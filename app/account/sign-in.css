@@ -80,36 +80,13 @@
 }
 .si-card h2 {
   margin: 20px 0 16px;
-  font-size: 22px;
+  font-size: 26px;
+  line-height: 1.2;
+  font-weight: 700;
   letter-spacing: -0.03em;
 }
 .member.si-card .message {
   margin: 0 0 16px;
-}
-.member.si-card .divider {
-  margin: 12px 0;
-}
-.member.si-card .si-note {
-  margin: 14px 0 0;
-  color: var(--muted);
-  font-size: 13px;
-}
-.si-again {
-  margin-top: 16px;
-  border-top: 1px solid var(--line);
-}
-.si-again summary {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  margin-top: 6px;
-  color: var(--green);
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.si-again[open] summary {
-  margin-bottom: 8px;
 }
 .si-who {
   display: grid;
@@ -121,17 +98,19 @@
   background: #e9f1ed;
 }
 .member.si-card .si-who a {
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   min-height: 44px;
   border-radius: 11px;
   color: #456159;
   text-decoration: none;
 }
 .member.si-card .si-who a[aria-current] {
-  background: white;
-  color: var(--green);
-  box-shadow: 0 1px 4px #10292126;
+  background: var(--green);
+  color: white;
+  box-shadow: 0 2px 5px #1029211f;
 }
 .sign-in :is(a, button):focus-visible {
   outline: 3px solid #bf8528;
@@ -310,5 +289,189 @@
   }
   .si-post {
     display: none;
+  }
+}
+
+.member.si-card .si-google button {
+  background: white;
+  gap: 10px;
+  font-size: 15px;
+}
+.member.si-card .si-google button:hover {
+  background: #f5faf7;
+  border-color: var(--green);
+}
+.member.si-card .divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+  font-size: 13px;
+  color: #596e66;
+}
+.si-google .divider::before,
+.si-google .divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.member.si-card .si-help {
+  margin: 0 0 14px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.si-input {
+  position: relative;
+}
+.si-input > svg {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  left: 14px;
+  pointer-events: none;
+  color: #57756b;
+}
+.member.si-card .si-input input:not([type="hidden"]) {
+  padding-left: 43px;
+  font-size: 16px;
+  border-color: #cddbd5;
+  background: #fcfdfc;
+}
+.member.si-card .si-input input::placeholder {
+  color: #667970;
+  font-size: 14px;
+}
+.member.si-card .si-input input:focus,
+.member.si-card .code input:focus {
+  outline: 3px solid #15886022;
+  border-color: var(--green);
+  background: white;
+}
+.si-input:focus-within > svg {
+  color: var(--green);
+}
+.si-password {
+  margin-top: 14px;
+}
+.si-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 8px;
+  padding-bottom: 7px;
+}
+.member .si-label label {
+  padding: 0;
+}
+.member.si-card .si-label a:not(.wordmark) {
+  font-size: 13px;
+  text-decoration: none;
+}
+.member.si-card .si-label a:hover {
+  text-decoration: underline;
+}
+.member.si-card .si-password input:not([type="hidden"]) {
+  padding-right: 46px;
+}
+.member .si-password button {
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--green);
+}
+.member .si-password button:hover {
+  background: #edf5f1;
+}
+.member.si-card .si-remember {
+  width: fit-content;
+  gap: 9px;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 0;
+  min-height: 44px;
+  font-weight: 500;
+  color: #405950;
+  margin: 3px 0;
+}
+.member .si-remember input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--green);
+}
+.member.si-card .si-form .email {
+  margin: 0;
+  font-size: 16px;
+  position: relative;
+  min-height: 48px;
+  height: auto;
+  padding: 10px 38px;
+}
+.member.si-card .si-form .email svg {
+  position: absolute;
+  right: 16px;
+}
+.member.si-card .si-password + .email {
+  margin-top: 18px;
+}
+.si-actions {
+  text-align: center;
+}
+.member.si-card .si-code,
+.member.si-card .si-return {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 6px;
+  border-radius: 10px;
+  text-decoration: none;
+}
+.member.si-card :is(.si-code, .si-return):hover {
+  background: #eff7f3;
+}
+.member.si-card .si-actions .si-note {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  margin: 6px 0 0;
+  font-size: 14px;
+}
+.si-note a {
+  text-underline-offset: 3px;
+}
+.member.si-card .message[role="alert"] {
+  background: #fff2ea;
+  color: #833e1f;
+}
+@media (max-width: 600px) {
+  .sign-in .soon-body:has(.si-who) .si-words {
+    display: none;
+  }
+  .sign-in .soon-body:has(.si-who) {
+    padding-top: 18px;
+  }
+  .si-card h2 {
+    margin: 16px 0 14px;
+    font-size: 23px;
+  }
+  .member.si-card .divider {
+    margin: 12px 0;
+  }
+  .member.si-card .si-who a {
+    gap: 6px;
+  }
+  .member.si-card .si-actions .si-note {
+    padding-top: 12px;
   }
 }
