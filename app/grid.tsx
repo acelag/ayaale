@@ -201,7 +201,7 @@ export default function Grid({ onlySaved, first }: { onlySaved: boolean; first?:
   if (sort === "Ending soon") visible.sort((a, b) => a.expires - b.expires);
   if (sort === "Lowest price") visible.sort((a, b) => price(a) - price(b));
   if (sort === "Biggest discount") visible.sort((a, b) => b.discount - a.discount);
-  if (!hotels && !error) return <JourneyLoader label="Loading offers" />;
+  if (!hotels && !error) return <JourneyLoader context="offers" />;
   if (!onlySaved && !everything.length)
     return (
       <main>

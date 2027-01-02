@@ -1,23 +1,112 @@
 .journey-loader {
   display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 16px;
+  place-items: center;
   min-height: 100svh;
 }
-.loader-mark {
-  font-size: 72px;
+.journey-loader:is([data-context="map"], [data-context="route"], [data-context="trips"]) {
+  min-height: 0;
+  height: 100%;
 }
-.loader-name {
-  font-size: 34px;
+.journey-art {
+  position: relative;
+  width: min(240px, 75vw);
+  color: #386354;
+  animation: journey-show 180ms 300ms both;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .loader-mark {
-    animation: loader-pulse 1.4s ease-in-out infinite;
+.journey-loader:is([data-context="map"], [data-context="route"], [data-context="trips"])
+  .journey-art {
+  width: min(184px, 60vw);
+}
+.journey-art svg {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+.journey-word {
+  position: absolute;
+  width: 66.6667%;
+  left: 16.6667%;
+  top: 51.35135%;
+}
+.journey-word .ayaale-logo {
+  width: 100%;
+  height: auto;
+}
+.journey-caption {
+  position: absolute;
+  width: 100%;
+  text-align: center;
+  font: 500 14px/1.5 var(--font-sans);
+  animation: journey-show 250ms 2s both;
+}
+.journey-dot,
+.journey-path {
+  display: none;
+}
+@keyframes journey-show {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
-@keyframes loader-pulse {
-  50% {
-    transform: translateY(-5px);
+@media (prefers-reduced-motion: no-preference) {
+  .journey-word {
+    clip-path: inset(0 6% 0 0);
+  }
+  .journey-dot,
+  .journey-path {
+    display: inline;
+  }
+  .journey-dot {
+    animation: journey-show 1ms 300ms both;
+  }
+  .journey-path {
+    animation: journey-trail 3.6s 300ms infinite both;
+  }
+  .journey-pin {
+    animation: journey-pin 3.6s 300ms infinite both;
+  }
+  .journey-bounce {
+    animation: journey-bounce 3.6s 300ms infinite both;
+  }
+}
+@keyframes journey-trail {
+  0%,
+  7%,
+  92%,
+  100% {
+    opacity: 0;
+  }
+  19%,
+  80% {
+    opacity: 0.72;
+  }
+}
+@keyframes journey-pin {
+  0%,
+  40%,
+  57%,
+  100% {
+    transform: scale(0);
+  }
+  45% {
+    transform: scale(1.1);
+  }
+  48%,
+  53% {
+    transform: scale(1);
+  }
+}
+@keyframes journey-bounce {
+  0%,
+  89%,
+  97%,
+  100% {
+    transform: translateY(0);
+  }
+  93% {
+    transform: translateY(-4px);
   }
 }

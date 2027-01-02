@@ -1,4 +1,5 @@
 "use client";
+import JourneyLoader from "../journey-loader";
 import DatePicker from "../calendar/date-picker";
 import HotelLogo from "../hotel-logo";
 import { nextTrip, toImport } from "./home-model";
@@ -51,8 +52,8 @@ import "./route-map.css";
 const RouteMap = dynamic(() => import("./route-map"), {
   ssr: false,
   loading: () => (
-    <div className="route-panel" role="status">
-      Loading route map…
+    <div className="route-panel">
+      <JourneyLoader context="route" />
     </div>
   ),
 });
@@ -890,7 +891,7 @@ export default function Planner({
             )}
             {!yours && !!trips.length && !listed.length && <p>No trips in this group.</p>}
           </div>
-          {notice && <p role="alert">{notice}</p>}
+          {notice === "Loading trips…" ? <JourneyLoader context="trips" /> : notice && <p role="alert">{notice}</p>}
           {/* Kept in place, so coming back finds the trip as it was left. */}
           <div hidden={yours}>
             {!current && !notice && (!!selected || (!trips.length && !ready)) && (
