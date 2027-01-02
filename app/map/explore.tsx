@@ -1,4 +1,5 @@
 "use client";
+import JourneyLoader from "../journey-loader";
 import { placePhoto, starterPhotos } from "./photos";
 import HotelLogo from "../hotel-logo";
 import { offerLine } from "../offer-sold";
@@ -22,7 +23,7 @@ import type { Addition } from "../trips/additions";
 import "./places.css";
 const PlaceMap = dynamic(() => import("./map"), {
   ssr: false,
-  loading: () => <div className="place-map">Loading map…</div>,
+  loading: () => <div className="place-map"><JourneyLoader context="map" /></div>,
 });
 export default function Explore({
   items,

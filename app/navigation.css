@@ -184,7 +184,7 @@
   outline: 3px solid #bf8528;
   outline-offset: 2px;
 }
-.journey-loader {
+.site-head ~ .journey-loader {
   min-height: calc(100svh - 78px);
 }
 @media (min-width: 881px) {
