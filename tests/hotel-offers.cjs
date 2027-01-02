@@ -30,6 +30,7 @@ const offers = require("../app/api/offers/route.ts"),
   profiles = require("../app/api/hotel-profile/route.ts");
 const { save, read, ownOffer } = require("../app/api/offers/store.ts");
 const hotels = require("../app/api/hotels/route.ts"),
+  asking = require("../app/api/hotel-approval/route.ts"),
   accounts = require("../app/api/hotels/store.ts"),
   analytics = require("../app/api/analytics/route.ts");
 const { matchesVenue } = require("../app/hotel-profile.ts");
@@ -154,7 +155,32 @@ async function test() {
   assert((await accounts.declinedHotels()).has(account), "signing in again doesn't undo it");
   seen = await req(hotels.POST, "POST", decline(false));
   assert.equal(seen.hotels[0].declined, false);
+  assert.equal(seen.hotels[0].submitted, true, "moved back means waiting to be checked");
+  // Turned down with a reason, a partner can change things and ask again, once at a time.
+  const ask = (status = 200, account = h.accountId) =>
+    req(asking.POST, "POST", { account }, status);
+  await req(hotels.POST, "POST", { ...decline(true), reason: "x".repeat(501) }, 400);
+  seen = await req(hotels.POST, "POST", { ...decline(true), reason: " Add your address " });
+  assert.equal(seen.hotels[0].reason, "Add your address");
+  assert.equal(seen.hotels[0].submitted, false);
+  assert.equal(seen.emailed, false, "nothing is emailed from this computer");
+  assert.equal((await accounts.hotelReviews()).get(account).reason, "Add your address");
+  await ask(401, "someone-else");
+  account = null;
+  await ask(401);
+  account = h.accountId;
+  save([{ ...h, sample: true }]);
+  await ask(400);
+  save([h]);
+  assert.deepEqual(await ask(), { submitted: true });
+  seen = await req(hotels.GET);
+  assert.deepEqual(
+    [seen.hotels[0].submitted, seen.hotels[0].declined, seen.hotels[0].reason],
+    [true, false, ""],
+  );
+  assert.equal(await accounts.submitHotel(account), false, "asking twice tells Ayaale once");
   seen = await req(hotels.POST, "POST", approval(true));
+  assert.equal(await accounts.submitHotel(account), false, "nothing to ask once approved");
   assert.equal(seen.emailed, false, "nothing is emailed from this computer");
   assert.equal((await req(hotels.POST, "POST", approval(true))).emailed, undefined);
   assert.equal(seen.hotels[0].review, undefined);
@@ -310,6 +336,15 @@ async function test() {
   assert.equal((await read())[0].rate, 9000);
   assert.equal((await read())[0].version, undefined, "worked out, never stored");
   assert.equal((await list())[0].version, undefined);
+  // An exact offer price is kept, and sets the percentage whatever the page sent.
+  const exact = { ...h, rate: 32000, deal: 25000, discount: 90 };
+  await req(offers.POST, "POST", exact);
+  assert.deepEqual([(await list())[0].deal, (await list())[0].discount], [25000, 21]);
+  assert(card((await list())[0]).includes("25,000"));
+  await req(offers.POST, "POST", { ...exact, deal: 32000 }, 400);
+  await req(offers.POST, "POST", { ...exact, deal: 100.5 }, 400);
+  await req(offers.POST, "POST", h);
+  assert.equal((await read())[0].deal, undefined);
   // A page left open can't save into another hotel that has signed in since.
   await req(offers.POST, "POST", { ...h, id: "", account: "someone-else" }, 401);
   await req(offers.GET, "GET", undefined, 401, "?manage=1&account=someone-else");

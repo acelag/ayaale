@@ -183,7 +183,7 @@ const sections: Section[] = [
                 Your browser remembers saved offers, trips made without an account, your currency
                 and your analytics choice until you clear them. If you’re signed in, saved offers
                 are also kept with your account. For partners, it also remembers the menu size, and
-                an unfinished offer for up to a week.
+                an unfinished offer and its photo for up to a week.
               </td>
             </tr>
             <tr>

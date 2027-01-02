@@ -1,7 +1,7 @@
 import AyaaleLogo from "../ayaale-logo";
 import TestLogin from "../test-login";
 import { emailsOn } from "../api/hotels/email";
-import { declinedHotels, hotelAccounts, originalHotel } from "../api/hotels/store";
+import { declinedHotels, hotelAccounts, hotelReviews, originalHotel } from "../api/hotels/store";
 import { hotelProfile } from "../api/hotel-profile/store";
 import { hotelAccount } from "../gate";
 import Login from "../login";
@@ -44,10 +44,11 @@ export default async function Admin({
         </Link>
       </main>
     );
-  const [profile, accounts, declined, jar] = await Promise.all([
+  const [profile, accounts, declined, reviews, jar] = await Promise.all([
     hotelProfile(owner).catch(() => undefined),
     hotelAccounts().catch(() => null),
     declinedHotels(),
+    hotelReviews(),
     cookies(),
   ]);
   const account = accounts?.find((a) => a.id === owner);
@@ -58,6 +59,9 @@ export default async function Admin({
       initialProfile={profile}
       waiting={waiting}
       declined={waiting && !!declined?.has(owner)}
+      review={
+        waiting && reviews ? (reviews.get(owner) ?? { submitted: false, reason: "" }) : undefined
+      }
       emailed={emailsOn(account?.email) ? account?.email : undefined}
       smallMenu={jar.get(hotelMenu.name)?.value === "small"}
     />

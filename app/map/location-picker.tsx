@@ -26,7 +26,11 @@ export default function LocationPicker({
           maxLength={64}
           placeholder="Latitude, longitude"
           value={value}
+          data-field="pin"
           aria-invalid={!!value.trim() && !point}
+          ref={(el) =>
+            el?.setCustomValidity(value.trim() && !point ? "Pick the place on the map." : "")
+          }
           onChange={(e) => onChange(e.target.value)}
         />
       </label>

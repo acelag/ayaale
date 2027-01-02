@@ -33,7 +33,6 @@ export default function OfferList({
   profile,
   now,
   waiting,
-  declined,
   busy,
   onAdd,
   onEdit,
@@ -45,8 +44,8 @@ export default function OfferList({
   hotels: Hotel[];
   profile?: Profile | null;
   now: number;
-  waiting: boolean;
-  declined: boolean;
+  /** What a live offer is called while its partner isn’t approved yet. */
+  waiting?: string;
   busy: boolean;
   onAdd: () => void;
   onEdit: (h: Hotel) => void;
@@ -56,9 +55,7 @@ export default function OfferList({
   onDelete: (h: Hotel) => void;
 }) {
   // Nothing is live until the hotel is approved.
-  const names = waiting
-    ? { ...labels, Published: declined ? "Not approved" : "Awaiting approval" }
-    : labels;
+  const names = waiting ? { ...labels, Published: waiting } : labels;
   const [filter, setFilter] = useState<Status | "">("");
   const [search, setSearch] = useState("");
   const views = hotels.reduce((sum, h) => sum + (h.views ?? 0), 0);

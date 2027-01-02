@@ -491,7 +491,129 @@
   background: radial-gradient(circle at 31px 13px, white 9px, transparent 10px), var(--green);
 }
 
+.ha-ready {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+  margin-bottom: 18px;
+  border-color: #a9d8c5;
+  background: var(--mint);
+}
+.ha-ready p {
+  margin-top: 2px;
+  color: var(--deep);
+}
+
 /* Forms */
+.ha-stepper {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 720px;
+  margin: 0 0 18px;
+}
+.ha-stepper button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 4px;
+  border-top: 4px solid #d5dfd9;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: start;
+  scroll-margin: 20px;
+}
+.ha-stepper button > span:first-child {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #e4ebe6;
+  font-size: 13px;
+  font-weight: 700;
+}
+.ha-stepper [data-done] {
+  border-color: #7fbda8;
+}
+.ha-stepper [aria-current] {
+  border-color: var(--green);
+  color: var(--ink);
+}
+.ha-stepper [aria-current] > span:first-child {
+  background: var(--green);
+  color: white;
+}
+.ha-stepper [data-bad] {
+  border-color: var(--bad);
+}
+.ha-step {
+  display: grid;
+  gap: 16px;
+}
+.field-problem {
+  display: block;
+}
+.ha-shell .field-problem,
+.ha-form .field-problem {
+  color: var(--bad);
+  font-weight: 600;
+}
+.ha-file:has([aria-invalid="true"]),
+[data-bad] > .date-picker-trigger {
+  border-color: var(--bad) !important;
+}
+.ha-picks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ha-picks span {
+  color: var(--muted);
+  font-size: 14px;
+}
+.ha-picks button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #b9c9c1;
+  border-radius: 24px;
+  background: white;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ha-picks button:disabled {
+  color: #8a9a93;
+}
+.ha-picks [aria-pressed="true"] {
+  border-color: var(--green);
+  background: var(--mint);
+  color: var(--deep);
+}
+.offer-date .ha-picks {
+  margin: 6px 0 8px;
+}
+.ha-link-photo summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+/* Nothing is shown for a price that hasn't been typed yet. */
+.ha-preview[data-unpriced] :is(.photo > b, .deal-price, .comparison) {
+  display: none;
+}
+.ha-form .ha-peek {
+  display: none;
+}
 .ha-editor {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
@@ -860,10 +982,9 @@
   .ha-editor {
     grid-template-columns: minmax(0, 1fr) 380px;
   }
-  .ha-form fieldset:not(.ha-terms fieldset) {
+  .ha-profile fieldset {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .ha-form .ha-terms,
   .ha-profile .ha-card:last-child {
     grid-column: 1 / -1;
   }
@@ -872,9 +993,14 @@
   .ha-editor {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* The preview opens from a button instead, where it is easy to find. */
   .ha-editor aside {
-    position: static;
-    max-width: 380px;
+    display: none;
+  }
+  .ha-form .ha-peek {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
 }
 /* Phones and small tablets: a slim top bar, with the menu within reach of a thumb. */
@@ -990,6 +1116,14 @@
 @media (max-width: 560px) {
   .ha-top .ha-main {
     display: none;
+  }
+  .ha-ready {
+    display: grid;
+  }
+  .ha-stepper button {
+    gap: 7px;
+    font-size: 13px;
+    line-height: 1.2;
   }
   .ha-card {
     padding: 18px 16px;

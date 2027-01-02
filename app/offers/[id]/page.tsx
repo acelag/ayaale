@@ -196,6 +196,7 @@ export default async function Offer({ params, searchParams }: Props) {
                 meal: h.meal,
                 room: h.room,
                 rate: h.rate,
+                deal: h.deal,
                 discount: h.discount,
                 expires: h.expires,
                 contact: h.contact,

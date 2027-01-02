@@ -41,6 +41,8 @@ const id = "11111111-1111-4111-8111-111111111111",
 const user = { id, email, email_confirmed_at: "2026-12-31T00:00:00Z" };
 let known = false,
   brevoWorks = true;
+// Whether the database can record who asked to be checked.
+let reviewed = false;
 const mail = [],
   checks = [];
 const swaps = [],
@@ -65,6 +67,8 @@ global.fetch = async (url, { body } = {}) => {
   }
   if (url.includes("/settings")) return Response.json({ external: { google: true } });
   if (url.includes("/token")) return Response.json({ user });
+  if (url.includes("select=id,submitted_at"))
+    return Response.json([], { status: reviewed ? 200 : 400 });
   if (url.includes("ayaale_hotel_accounts")) {
     const rows = known ? [] : [data];
     known = true;
@@ -123,6 +127,25 @@ test("sign-in works with a code or a link, and new hotels are announced once", a
   for (let i = 0; i < 12; i++) last = await post({ provider: "code", code: "000000" });
   assert.equal(last, "/account?role=hotel&status=tries");
   assert(checks.length - before < 9, "guessing is cut off");
+});
+
+test("a new partner is announced when it asks to be checked, once that can be recorded", async () => {
+  const start = mail.length;
+  reviewed = true;
+  known = false;
+  await post({ provider: "email", email });
+  assert.equal(await open(), "/admin");
+  await Promise.all(later);
+  assert.equal(mail.length, start, "not at sign-up");
+  reviewed = false;
+  const { emailDeclined, emailSubmitted } = require("../app/api/hotels/email.ts");
+  assert.equal(await emailSubmitted(email, "<b>Inn</b>", 1), true);
+  assert.equal(mail.at(-1).to[0].email, "owner@example.invalid");
+  assert(mail.at(-1).htmlContent.includes("&lt;b&gt;Inn&lt;/b&gt;"));
+  assert(mail.at(-1).textContent.includes("with 1 offer."));
+  assert.equal(await emailDeclined(email, "Inn", "Add your <address>"), true);
+  assert.equal(mail.at(-1).to[0].email, email);
+  assert(mail.at(-1).htmlContent.includes("What we need: Add your &lt;address&gt;"));
 });
 
 test("Google sign-in goes straight through ayaale.com once it is set up", async () => {

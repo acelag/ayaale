@@ -1,15 +1,17 @@
 import { logoAddress } from "../hotel-logo/logos";
+import { price } from "../../card";
 import { hotelProfiles } from "../hotel-profile/store";
 import { matchesVenue, type Profile } from "../../hotel-profile";
 import { session } from "../../gate";
 import { offerStatus, published } from "../../offer-status";
 import { read, removeOffer, removeOffersOf } from "../offers/store";
 import { isTesterEmail } from "../testers/store";
-import { emailApproved } from "./email";
+import { emailApproved, emailDeclined } from "./email";
 import {
   declinedHotels,
   hotelAccounts,
   hotelIdOK,
+  hotelReviews,
   originalHotel,
   removeHotel,
   setApproval,
@@ -19,10 +21,11 @@ const reply = (value: unknown, status = 200) =>
   Response.json(value, { status, headers: { "Cache-Control": "private, no-store" } });
 const fail = (message: string, status: number) => reply({ message }, status);
 async function overview() {
-  const [accounts, offers, declined] = await Promise.all([
+  const [accounts, offers, declined, reviews] = await Promise.all([
     hotelAccounts(),
     read(),
     declinedHotels(),
+    hotelReviews(),
   ]);
   const known = new Set(accounts.map((a) => a.id));
   // Never hide a hotel that has offers but no account record.
@@ -54,6 +57,9 @@ async function overview() {
       tester: isTesterEmail(a.email ?? ""),
       approved: a.approved,
       declined: !a.approved && !!declined?.has(a.id),
+      // Whether it has asked to be checked. Unknown until the database can record it.
+      submitted: reviews ? !!reviews.get(a.id)?.submitted : undefined,
+      reason: a.approved ? "" : (reviews?.get(a.id)?.reason ?? ""),
       // What there is to look at before approving.
       review: a.approved ? undefined : review(profiles.get(a.id), a.id),
       joined: a.created_at,
@@ -74,6 +80,7 @@ async function overview() {
         room: h.room,
         meal: h.meal,
         rate: h.rate,
+        price: price(h),
         discount: h.discount,
         phone: h.contact?.phone || h.contact?.whatsapp || "",
         sample: !!h.sample,
@@ -105,8 +112,15 @@ export async function POST(req: Request) {
     !(await session("super"))
   )
     return fail("Please sign in.", 403);
-  const { action, id, approved, declined } = (await req.json().catch(() => null)) ?? {};
-  if (!hotelIdOK(id)) return fail("Invalid request.", 400);
+  const {
+    action,
+    id,
+    approved,
+    declined,
+    reason = "",
+  } = (await req.json().catch(() => null)) ?? {};
+  if (!hotelIdOK(id) || typeof reason !== "string" || reason.length > 500)
+    return fail("Invalid request.", 400);
   try {
     if (action === "approval" && typeof approved === "boolean" && id !== originalHotel) {
       const before = (await hotelAccounts()).find((a) => a.id === id);
@@ -118,9 +132,15 @@ export async function POST(req: Request) {
       const name = data.hotels.find((h) => h.id === id)?.name ?? "";
       return reply({ ...data, emailed: await emailApproved(before.email, name, live.length) });
     } else if (action === "decline" && typeof declined === "boolean" && id !== originalHotel) {
-      if ((await hotelAccounts()).find((a) => a.id === id)?.approved)
+      const account = (await hotelAccounts()).find((a) => a.id === id);
+      if (account?.approved)
         return fail("This partner is already approved. Refresh and try again.", 409);
-      await setDeclined(id, declined);
+      const already = !!(await declinedHotels())?.has(id);
+      await setDeclined(id, declined, reason.trim());
+      const data = await overview();
+      if (!declined || already || !account?.email) return reply(data);
+      const name = data.hotels.find((h) => h.id === id)?.name ?? "";
+      return reply({ ...data, emailed: await emailDeclined(account.email, name, reason.trim()) });
     } else if (action === "remove-hotel" && id !== originalHotel) {
       const email = (await hotelAccounts()).find((a) => a.id === id)?.email;
       if (isTesterEmail(email ?? "")) return fail("Remove this test partner under Testers.", 409);
